@@ -8,6 +8,13 @@
       "when": 1796127770818,
       "tag": "0000_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796132098115,
+      "tag": "0001_create_site_management_tables",
+      "breakpoints": true
     }
   ]
 }
