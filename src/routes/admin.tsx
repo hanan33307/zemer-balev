@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import {
+  ArrowRight,
   CircleCheck,
   LogOut,
   Mail,
@@ -183,41 +184,57 @@ function Login({
   }
 
   return (
-    <div className="mx-auto mt-24 max-w-sm rounded-3xl border border-border bg-card p-8 shadow-sm">
-      <h1 className="text-center font-display text-2xl font-bold">אזור ניהול</h1>
-      <p className="mt-1 text-center text-sm text-muted-foreground">{SITE.name}</p>
-      <form onSubmit={(e) => { void submit(e); }} className="mt-6 grid gap-4">
-        <div className="grid gap-1.5">
-          <Label htmlFor="code">קוד ניהול</Label>
-          <Input
-            id="code"
-            type="password"
-            value={code}
-            onChange={(e) => {
-              setCode(e.target.value);
-            }}
-            className="h-12 bg-background text-center"
-            autoComplete="current-password"
-          />
-        </div>
-        {error.length > 0 && (
-          <p className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</p>
-        )}
-        {cookieBlocked && (
-          <p className="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm leading-relaxed">
-            הקוד התקבל, אבל הדפדפן חסם את שמירת ההתחברות. זה קורה כשפותחים את אזור
-            הניהול בתוך התצוגה המקדימה של Lovable. פתחו את כתובת האתר בלשונית רגילה
-            בדפדפן, והוסיפו <span dir="ltr">/admin</span> בסוף.
-          </p>
-        )}
-        <button
-          type="submit"
-          disabled={busy}
-          className="h-12 rounded-xl bg-primary font-semibold text-primary-foreground disabled:opacity-60"
+    <div className="mx-auto mt-24 max-w-sm">
+      <a
+        href="/"
+        className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-primary"
+      >
+        <ArrowRight className="size-4" />
+        חזרה לאתר
+      </a>
+      <div className="rounded-3xl border border-border bg-card p-8 shadow-sm">
+        <h1 className="text-center font-display text-2xl font-bold">אזור ניהול</h1>
+        <p className="mt-1 text-center text-sm text-muted-foreground">{SITE.name}</p>
+        <form
+          onSubmit={(e) => {
+            void submit(e);
+          }}
+          className="mt-6 grid gap-4"
         >
-          {busy ? "בודק…" : "כניסה"}
-        </button>
-      </form>
+          <div className="grid gap-1.5">
+            <Label htmlFor="code">קוד ניהול</Label>
+            <Input
+              id="code"
+              type="password"
+              value={code}
+              onChange={(e) => {
+                setCode(e.target.value);
+              }}
+              className="h-12 bg-background text-center"
+              autoComplete="current-password"
+            />
+          </div>
+          {error.length > 0 && (
+            <p className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
+              {error}
+            </p>
+          )}
+          {cookieBlocked && (
+            <p className="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm leading-relaxed">
+              הקוד התקבל, אבל הדפדפן חסם את שמירת ההתחברות. זה קורה כשפותחים את אזור
+              הניהול בתוך התצוגה המקדימה של Lovable. פתחו את כתובת האתר בלשונית רגילה
+              בדפדפן, והוסיפו <span dir="ltr">/admin</span> בסוף.
+            </p>
+          )}
+          <button
+            type="submit"
+            disabled={busy}
+            className="h-12 rounded-xl bg-primary font-semibold text-primary-foreground disabled:opacity-60"
+          >
+            {busy ? "בודק…" : "כניסה"}
+          </button>
+        </form>
+      </div>
     </div>
   );
 }
@@ -885,7 +902,14 @@ function AdminPage(): ReactElement {
           <h1 className="font-display text-2xl font-bold">אזור ניהול</h1>
           <p className="text-sm text-muted-foreground">{SITE.name}</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <a
+            href="/"
+            className="inline-flex h-10 items-center gap-2 rounded-full border border-border px-4 text-sm font-medium transition-colors hover:border-neon/60 hover:text-primary"
+          >
+            <ArrowRight className="size-4" />
+            לאתר
+          </a>
           <button
             type="button"
             onClick={refresh}

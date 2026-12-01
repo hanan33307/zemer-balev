@@ -11,7 +11,7 @@ import {
 } from "@/components/site/stage-decor";
 import { eventDate, formatDay, formatTime, googleCalendarUrl, wazeUrl } from "@/lib/events";
 import type { ShowEvent } from "@/lib/events";
-import { EVENT_KINDS, SITE } from "@/lib/site";
+import { SITE } from "@/lib/site";
 
 function timeText(event: ShowEvent): string {
   if (event.timeLabel.length > 0) {
@@ -57,18 +57,6 @@ export function Hero({ event }: { event: ShowEvent }): ReactElement {
           </p>
 
           <WaveLine className="mt-6 h-8 max-w-sm opacity-70" />
-
-          <div className="mt-6 flex flex-wrap gap-2">
-            {EVENT_KINDS.slice(0, 4).map((kind) => (
-              <a
-                key={kind}
-                href="#contact"
-                className="rounded-full border border-hero-foreground/15 px-3.5 py-1.5 text-sm text-hero-foreground/75 transition-all hover:border-neon/70 hover:text-neon"
-              >
-                {kind}
-              </a>
-            ))}
-          </div>
         </div>
 
         <div

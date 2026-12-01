@@ -13,7 +13,9 @@ export function SiteFooter(): ReactElement {
       <GridBackdrop />
 
       <Container className="relative z-10">
-        <BrandMark className="animate-drift mx-auto h-28" tone="onDark" />
+        <div className="signal-ring animate-drift mx-auto inline-flex rounded-full bg-card/90 p-4">
+          <BrandMark className="h-24" />
+        </div>
         <p className="neon-text mt-3 font-display text-2xl font-extrabold">{SITE.name}</p>
         <p className="mono-nums mt-1 text-xs tracking-wider text-hero-foreground/50">
           {SITE.tagline}

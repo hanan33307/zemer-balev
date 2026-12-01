@@ -327,12 +327,23 @@
     z-index: -1;
   }
 
-  .logo-on-dark {
-    filter: invert(1) brightness(1.15);
+  /* A horizontal strip of picks (the video filmstrip): a thin, themed scrollbar instead of the OS default. */
+  .filmstrip {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklch, var(--neon) 50%, transparent) transparent;
   }
 
-  .dark .logo-auto {
-    filter: invert(1) brightness(1.15);
+  .filmstrip::-webkit-scrollbar {
+    height: 6px;
+  }
+
+  .filmstrip::-webkit-scrollbar-thumb {
+    background: color-mix(in oklch, var(--neon) 50%, transparent);
+    border-radius: 999px;
+  }
+
+  .filmstrip::-webkit-scrollbar-track {
+    background: transparent;
   }
 
   /* Scroll reveal: the element waits, then rises once it is seen. */
