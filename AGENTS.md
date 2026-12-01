@@ -52,3 +52,7 @@ belong to this project, so change one only when the user asks for a different
 standard. Only Oxlint loads `tools/oxlint/`, `@cloudflare/oxlint-config`,
 `@oxlint/plugins` and `oxlint-tsgolint`, so keep them even when a tool reports
 them unused.
+
+## Project rules
+- Event list and info-line number live in src/lib/events.ts (static) — why: owner has no admin yet; move to a table if editing is requested.
+- Update sign-ups insert from the browser into `update_subscribers` (anon insert-only RLS, DB check constraints) — why: no secrets needed, visitors can't read rows.
