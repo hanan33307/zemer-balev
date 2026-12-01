@@ -14,6 +14,142 @@ export type Database = {
   }
   public: {
     Tables: {
+      site_events: {
+        Row: {
+          address: string | null
+          city: string | null
+          created_at: string
+          date_label: string | null
+          description: string | null
+          doors: string | null
+          id: string
+          kicker: string | null
+          lineup: string | null
+          note: string | null
+          price: string | null
+          published: boolean
+          starts: string
+          time_label: string | null
+          title: string
+          venue: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          address?: string | null
+          city?: string | null
+          created_at?: string
+          date_label?: string | null
+          description?: string | null
+          doors?: string | null
+          id?: string
+          kicker?: string | null
+          lineup?: string | null
+          note?: string | null
+          price?: string | null
+          published?: boolean
+          starts: string
+          time_label?: string | null
+          title: string
+          venue?: string | null
+        }
+        Update: {
+          address?: string | null
+          city?: string | null
+          created_at?: string
+          date_label?: string | null
+          description?: string | null
+          doors?: string | null
+          id?: string
+          kicker?: string | null
+          lineup?: string | null
+          note?: string | null
+          price?: string | null
+          published?: boolean
+          starts?: string
+          time_label?: string | null
+          title?: string
+          venue?: string | null
+        }
+        Relationships: []
+      }
+      site_messages: {
+        Row: {
+          body: string
+          created_at: string
+          email: string | null
+          handled: boolean
+          id: string
+          kind: string | null
+          name: string
+          phone: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          email?: string | null
+          handled?: boolean
+          id?: string
+          kind?: string | null
+          name: string
+          phone: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          email?: string | null
+          handled?: boolean
+          id?: string
+          kind?: string | null
+          name?: string
+          phone?: string
+        }
+        Relationships: []
+      }
+      site_settings: {
+        Row: {
+          key: string
+          value: string
+        }
+        ComputedFields: never
+        Insert: {
+          key: string
+          value: string
+        }
+        Update: {
+          key?: string
+          value?: string
+        }
+        Relationships: []
+      }
+      site_videos: {
+        Row: {
+          created_at: string
+          id: string
+          published: boolean
+          sort_order: number
+          title: string
+          youtube_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          published?: boolean
+          sort_order?: number
+          title: string
+          youtube_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          published?: boolean
+          sort_order?: number
+          title?: string
+          youtube_id?: string
+        }
+        Relationships: []
+      }
       update_subscribers: {
         Row: {
           created_at: string
