@@ -2,7 +2,10 @@ export interface ShowEvent {
   id: string;
   title: string;
   kicker: string;
+  description: string;
   starts: string;
+  dateLabel: string;
+  timeLabel: string;
   doors: string;
   venue: string;
   address: string;
@@ -15,45 +18,20 @@ export interface ShowEvent {
 
 export const EVENTS: Array<ShowEvent> = [
   {
-    id: "kislev-niggunim",
-    title: "ערב שירה וזיצים — ניגוני חסידות",
-    kicker: "ערב פתיחה",
-    starts: "2026-12-17T20:30:00+02:00",
-    doors: "20:00",
-    venue: "אולם בית הכנסת הגדול",
-    address: "רחוב הרב קוק 12, ירושלים",
-    city: "ירושלים",
-    price: "₪60",
-    lineup: ["תזמורת הבית", "מקהלת הנערים"],
-    note: "ישיבה בהפרדה · חניה בחצר",
-    soldOut: false,
-  },
-  {
-    id: "chanuka-zitz",
-    title: "זיץ חנוכה — ניגונים ליד הנרות",
-    kicker: "מוצאי שבת חנוכה",
-    starts: "2026-12-26T21:00:00+02:00",
-    doors: "20:30",
-    venue: "מרכז קהילתי נווה",
-    address: "שדרות הנשיא 5, בני ברק",
-    city: "בני ברק",
-    price: "₪50",
-    lineup: ["כליזמרים"],
-    note: "הדלקת נרות ציבורית בפתיחה",
-    soldOut: false,
-  },
-  {
-    id: "tu-bishvat",
-    title: "ערב שירה ט״ו בשבט",
-    kicker: "בחצר האומנים",
-    starts: "2027-02-02T20:00:00+02:00",
-    doors: "19:30",
-    venue: "חצר האומנים",
-    address: "רחוב החלוצים 30, צפת",
-    city: "צפת",
-    price: "₪70",
-    lineup: ["אורח מיוחד"],
-    note: "מספר מקומות מוגבל",
+    id: "miketz-5787",
+    title: "ערב שירה לתוך הלילה",
+    kicker: "לכל בני הישיבות הקדושים",
+    description: "נתאסף כולנו להודות ולהלל להשם על הניסים בימים ההם בזמן הזה.",
+    starts: "2026-12-12T20:30:00+02:00",
+    dateLabel: "מוצ״ש פרשת מקץ · ב׳ טבת · 12.12",
+    timeLabel: "השעה תפורסם בהמשך",
+    doors: "",
+    venue: "",
+    address: "",
+    city: "",
+    price: "",
+    lineup: [],
+    note: "פרטים נוספים יבואו בהמשך…",
     soldOut: false,
   },
 ];
@@ -62,7 +40,10 @@ export interface EventRowLike {
   id: string;
   title: string;
   kicker: string | null;
+  description: string | null;
   starts: string;
+  date_label: string | null;
+  time_label: string | null;
   doors: string | null;
   venue: string | null;
   address: string | null;
@@ -81,7 +62,10 @@ export function fromRow(row: EventRowLike): ShowEvent {
     id: row.id,
     title: row.title,
     kicker: row.kicker ?? "",
+    description: row.description ?? "",
     starts: row.starts,
+    dateLabel: row.date_label ?? "",
+    timeLabel: row.time_label ?? "",
     doors: row.doors ?? "",
     venue: row.venue ?? "",
     address: row.address ?? "",
@@ -119,6 +103,9 @@ export function eventDate(event: ShowEvent): Date {
 }
 
 export function formatDay(event: ShowEvent): string {
+  if (event.dateLabel.length > 0) {
+    return event.dateLabel;
+  }
   const d = eventDate(event);
   const day = DAYS[d.getDay()] ?? "";
   const month = MONTHS[d.getMonth()] ?? "";

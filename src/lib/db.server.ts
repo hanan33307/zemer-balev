@@ -16,7 +16,10 @@ export type EventRow = {
   id: string;
   title: string;
   kicker: string | null;
+  description: string | null;
   starts: string;
+  date_label: string | null;
+  time_label: string | null;
   doors: string | null;
   venue: string | null;
   address: string | null;
@@ -57,7 +60,10 @@ export type EventInsert = {
   id?: string;
   title: string;
   kicker?: string | null;
+  description?: string | null;
   starts: string;
+  date_label?: string | null;
+  time_label?: string | null;
   doors?: string | null;
   venue?: string | null;
   address?: string | null;

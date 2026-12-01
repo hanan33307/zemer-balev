@@ -14,6 +14,7 @@ import type { ReactElement, SyntheticEvent } from "react";
 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   adminLogin,
   adminLogout,
@@ -49,7 +50,10 @@ interface EventForm {
   id: string | null;
   title: string;
   kicker: string;
+  description: string;
   starts: string;
+  dateLabel: string;
+  timeLabel: string;
   doors: string;
   venue: string;
   address: string;
@@ -64,7 +68,10 @@ const BLANK_EVENT: EventForm = {
   id: null,
   title: "",
   kicker: "",
+  description: "",
   starts: "",
+  dateLabel: "",
+  timeLabel: "",
   doors: "",
   venue: "",
   address: "",
@@ -93,7 +100,10 @@ function eventToForm(row: EventRow): EventForm {
     id: row.id,
     title: row.title,
     kicker: row.kicker ?? "",
+    description: row.description ?? "",
     starts: toLocalInput(row.starts),
+    dateLabel: row.date_label ?? "",
+    timeLabel: row.time_label ?? "",
     doors: row.doors ?? "",
     venue: row.venue ?? "",
     address: row.address ?? "",
@@ -318,12 +328,28 @@ function EventsPanel({
             placeholder="ערב פתיחה"
           />
           <Field
-            label="תאריך ושעה"
+            label="תאריך ושעה (לספירה לאחור וליומן)"
             type="datetime-local"
             value={form.starts}
             onChange={(v) => {
               setForm({ ...form, starts: v });
             }}
+          />
+          <Field
+            label="תאריך להצגה (עברי)"
+            value={form.dateLabel}
+            onChange={(v) => {
+              setForm({ ...form, dateLabel: v });
+            }}
+            placeholder="מוצ״ש פרשת מקץ · ב׳ טבת · 12.12"
+          />
+          <Field
+            label="טקסט שעה (אם עוד אין שעה)"
+            value={form.timeLabel}
+            onChange={(v) => {
+              setForm({ ...form, timeLabel: v });
+            }}
+            placeholder="השעה תפורסם בהמשך"
           />
           <Field
             label="פתיחת דלתות"
@@ -375,7 +401,21 @@ function EventsPanel({
             onChange={(v) => {
               setForm({ ...form, note: v });
             }}
-            placeholder="ישיבה בהפרדה · חניה בחצר"
+            placeholder="פרטים נוספים יבואו בהמשך…"
+          />
+        </div>
+
+        <div className="mt-4 grid gap-1.5">
+          <Label>תיאור האירוע</Label>
+          <Textarea
+            value={form.description}
+            maxLength={600}
+            rows={3}
+            placeholder="נתאסף כולנו להודות ולהלל…"
+            onChange={(e) => {
+              setForm({ ...form, description: e.target.value });
+            }}
+            className="bg-background"
           />
         </div>
 

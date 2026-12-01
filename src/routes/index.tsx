@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
 import type { ReactElement } from "react";
 
 import { About } from "@/components/site/about";
@@ -14,7 +15,6 @@ import { Subscribe } from "@/components/site/subscribe";
 import { Testimonials } from "@/components/site/testimonials";
 import { Upcoming } from "@/components/site/upcoming";
 import { Videos } from "@/components/site/videos";
-import { WhatsappFloat } from "@/components/site/whatsapp-float";
 import { loadPublicData } from "@/lib/api";
 import { VIDEOS } from "@/lib/content";
 import type { VideoClip } from "@/lib/content";
@@ -44,6 +44,12 @@ export const Route = createFileRoute("/")({
 
 function Index(): ReactElement {
   const data = Route.useLoaderData();
+  const [songWish, setSongWish] = useState("");
+
+  function requestSong(song: string): void {
+    setSongWish(song);
+    globalThis.document.querySelector("#contact")?.scrollIntoView({ behavior: "smooth" });
+  }
 
   const events: Array<ShowEvent> =
     data.ready && data.events.length > 0 ? data.events.map(fromRow) : EVENTS;
@@ -79,13 +85,12 @@ function Index(): ReactElement {
         <About />
         <Videos clips={clips} />
         <Testimonials />
-        <SongRequest />
-        <Contact />
+        <SongRequest onRequest={requestSong} />
+        <Contact prefill={songWish} />
         <Subscribe />
         <Faq />
         <SiteFooter />
       </main>
-      <WhatsappFloat />
     </div>
   );
 }

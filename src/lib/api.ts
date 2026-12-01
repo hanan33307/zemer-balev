@@ -172,7 +172,10 @@ export const saveEvent = createServerFn({ method: "POST" })
     const row = {
       title: data.title,
       kicker: data.kicker,
+      description: data.description,
       starts: new Date(data.starts).toISOString(),
+      date_label: data.dateLabel,
+      time_label: data.timeLabel,
       doors: data.doors,
       venue: data.venue,
       address: data.address,

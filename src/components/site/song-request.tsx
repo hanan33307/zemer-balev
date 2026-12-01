@@ -4,11 +4,10 @@ import type { ReactElement, SyntheticEvent } from "react";
 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { whatsappHref } from "@/lib/site";
 
 const POPULAR = ["ניגון שמחה", "כי הנה כחומר", "ממקומך", "ניגון דביקות", "אנא בכח"];
 
-export function SongRequest(): ReactElement {
+export function SongRequest({ onRequest }: { onRequest: (song: string) => void }): ReactElement {
   const [song, setSong] = useState("");
 
   function onSubmit(ev: SyntheticEvent<HTMLFormElement>): void {
@@ -17,8 +16,8 @@ export function SongRequest(): ReactElement {
     if (trimmed.length === 0) {
       return;
     }
-    const url = whatsappHref(`שלום! אשמח שתנגנו באירוע הקרוב: ${trimmed}`);
-    globalThis.open(url, "_blank", "noopener,noreferrer");
+    onRequest(trimmed);
+    setSong("");
   }
 
   return (

@@ -27,7 +27,9 @@ Create these four tables in the public schema:
 2. `site_events`
    - id uuid primary key default gen_random_uuid()
    - title text not null, at most 160 characters
-   - kicker text null, starts timestamptz not null, doors text null
+   - kicker text null, description text null
+   - starts timestamptz not null
+   - date_label text null, time_label text null, doors text null
    - venue text null, address text null, city text null, price text null
    - lineup text null, note text null
    - published boolean not null default true

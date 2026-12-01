@@ -1,7 +1,7 @@
-import { MessageCircle, Phone, Radio } from "lucide-react";
+import { Phone, Radio } from "lucide-react";
 import type { ReactElement } from "react";
 
-import { SITE, telHref, whatsappHref } from "@/lib/site";
+import { SITE, telHref } from "@/lib/site";
 
 const USES = [
   "לשמוע מתי ואיפה האירוע הקרוב",
@@ -48,13 +48,10 @@ export function InfoLine(): ReactElement {
             {SITE.infoLine}
           </a>
           <a
-            href={whatsappHref("שלום, יש לי שאלה על האירוע הקרוב")}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground underline-offset-4 hover:text-primary hover:underline"
+            href="#contact"
+            className="text-sm font-medium text-muted-foreground underline-offset-4 hover:text-primary hover:underline"
           >
-            <MessageCircle className="size-4" />
-            או שלחו הודעה בוואטסאפ
+            או שלחו הודעה מהאתר
           </a>
         </div>
       </div>

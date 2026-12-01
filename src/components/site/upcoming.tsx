@@ -20,28 +20,34 @@ function EventRow({ event }: { event: ShowEvent }): ReactElement {
           <p className="text-xs font-medium tracking-wide text-primary">{event.kicker}</p>
           <h3 className="mt-0.5 font-display text-xl font-bold">{event.title}</h3>
           <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-            <span className="inline-flex items-center gap-1.5">
-              <MapPin className="size-4" />
-              {`${event.venue}, ${event.city}`}
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Ticket className="size-4" />
-              {event.price}
-            </span>
+            {event.venue.length > 0 && (
+              <span className="inline-flex items-center gap-1.5">
+                <MapPin className="size-4" />
+                {[event.venue, event.city].filter((p) => p.length > 0).join(", ")}
+              </span>
+            )}
+            {event.price.length > 0 && (
+              <span className="inline-flex items-center gap-1.5">
+                <Ticket className="size-4" />
+                {event.price}
+              </span>
+            )}
           </p>
         </div>
 
         <div className="flex shrink-0 gap-2">
-          <a
-            href={wazeUrl(event.address)}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`ניווט בוויז אל ${event.venue}`}
-            className="inline-flex h-11 items-center gap-2 rounded-full bg-secondary px-4 text-sm font-medium transition-colors hover:bg-accent"
-          >
-            <Navigation className="size-4" />
-            וויז
-          </a>
+          {event.address.length > 0 && (
+            <a
+              href={wazeUrl(event.address)}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`ניווט בוויז אל ${event.venue}`}
+              className="inline-flex h-11 items-center gap-2 rounded-full bg-secondary px-4 text-sm font-medium transition-colors hover:bg-accent"
+            >
+              <Navigation className="size-4" />
+              וויז
+            </a>
+          )}
           <a
             href={googleCalendarUrl(event)}
             target="_blank"

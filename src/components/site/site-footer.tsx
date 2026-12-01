@@ -1,9 +1,9 @@
-import { CirclePlay, MessageCircle, Phone } from "lucide-react";
+import { CirclePlay, Mail, Phone } from "lucide-react";
 import type { ReactElement } from "react";
 
 import { BrandMark } from "@/components/site/brand";
 import { WaveRule } from "@/components/site/stage-decor";
-import { SITE, telHref, whatsappHref } from "@/lib/site";
+import { SITE, telHref } from "@/lib/site";
 
 const YOUTUBE_CHANNEL = "https://www.youtube.com/channel/UCLgr-bi3sBu3OcxhSKxqF1A";
 
@@ -25,13 +25,11 @@ export function SiteFooter(): ReactElement {
           <span dir="ltr">{SITE.infoLine}</span>
         </a>
         <a
-          href={whatsappHref("שלום, אשמח לפרטים")}
-          target="_blank"
-          rel="noopener noreferrer"
+          href="#contact"
           className="inline-flex h-11 items-center gap-2 rounded-full border border-hero-foreground/25 px-5 font-medium"
         >
-          <MessageCircle className="size-4" />
-          וואטסאפ
+          <Mail className="size-4" />
+          שליחת הודעה
         </a>
         <a
           href={YOUTUBE_CHANNEL}

@@ -1,5 +1,5 @@
 import { CircleCheck, Phone, Send } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ReactElement, SyntheticEvent } from "react";
 
 import { Input } from "@/components/ui/input";
@@ -9,7 +9,7 @@ import { sendMessage } from "@/lib/api";
 import { messageSchema } from "@/lib/schemas";
 import { EVENT_KINDS, SITE, telHref } from "@/lib/site";
 
-export function Contact(): ReactElement {
+export function Contact({ prefill }: { prefill: string }): ReactElement {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
@@ -18,6 +18,15 @@ export function Contact(): ReactElement {
   const [sending, setSending] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (prefill.length === 0) {
+      return;
+    }
+    setBody(`אשמח שתנגנו באירוע הקרוב: ${prefill}`);
+    setKind("בקשת שיר");
+    setDone(false);
+  }, [prefill]);
 
   async function onSubmit(ev: SyntheticEvent<HTMLFormElement>): Promise<void> {
     ev.preventDefault();

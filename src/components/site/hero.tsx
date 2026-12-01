@@ -1,4 +1,4 @@
-import { CalendarDays, CalendarPlus, Clock, MapPin, Navigation, Ticket } from "lucide-react";
+import { Bell, CalendarDays, CalendarPlus, Clock, MapPin, Navigation, Ticket } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
 
 import { Countdown } from "@/components/site/countdown";
@@ -6,6 +6,20 @@ import { EqualizerBars, FloatingNotes } from "@/components/site/stage-decor";
 import { eventDate, formatDay, formatTime, googleCalendarUrl, wazeUrl } from "@/lib/events";
 import type { ShowEvent } from "@/lib/events";
 import { EVENT_KINDS, SITE } from "@/lib/site";
+
+function timeText(event: ShowEvent): string {
+  if (event.timeLabel.length > 0) {
+    return event.timeLabel;
+  }
+  if (event.doors.length > 0) {
+    return `פתיחת דלתות ${event.doors} · מתחילים ב־${formatTime(event)}`;
+  }
+  return `מתחילים ב־${formatTime(event)}`;
+}
+
+function venueText(event: ShowEvent): string {
+  return [event.venue, event.address].filter((part) => part.length > 0).join(", ");
+}
 
 function Detail({ icon, children }: { icon: ReactNode; children: string }): ReactElement {
   return (
@@ -57,16 +71,18 @@ export function Hero({ event }: { event: ShowEvent }): ReactElement {
             {event.title}
           </h2>
 
+          {event.description.length > 0 && (
+            <p className="mt-3 text-lg leading-relaxed text-hero-foreground/80">
+              {event.description}
+            </p>
+          )}
+
           <div className="mt-6 grid gap-3.5 text-base sm:grid-cols-2">
             <Detail icon={<CalendarDays className="size-5" />}>{formatDay(event)}</Detail>
-            <Detail icon={<Clock className="size-5" />}>
-              {event.doors.length > 0
-                ? `פתיחת דלתות ${event.doors} · מתחילים ב־${formatTime(event)}`
-                : `מתחילים ב־${formatTime(event)}`}
-            </Detail>
-            <Detail
-              icon={<MapPin className="size-5" />}
-            >{`${event.venue}, ${event.address}`}</Detail>
+            <Detail icon={<Clock className="size-5" />}>{timeText(event)}</Detail>
+            {venueText(event).length > 0 && (
+              <Detail icon={<MapPin className="size-5" />}>{venueText(event)}</Detail>
+            )}
             {event.price.length > 0 && (
               <Detail icon={<Ticket className="size-5" />}>{`כניסה ${event.price}`}</Detail>
             )}
@@ -89,15 +105,25 @@ export function Hero({ event }: { event: ShowEvent }): ReactElement {
             <Countdown target={eventDate(event)} />
 
             <div className="flex flex-col gap-3 sm:flex-row">
-              <a
-                href={wazeUrl(event.address)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-14 items-center justify-center gap-2 rounded-full bg-gold px-8 text-lg font-bold text-ink shadow-lg shadow-gold/20 transition-transform hover:scale-[1.03]"
-              >
-                <Navigation className="size-5" />
-                ניווט בוויז
-              </a>
+              {event.address.length > 0 ? (
+                <a
+                  href={wazeUrl(event.address)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-14 items-center justify-center gap-2 rounded-full bg-gold px-8 text-lg font-bold text-ink shadow-lg shadow-gold/20 transition-transform hover:scale-[1.03]"
+                >
+                  <Navigation className="size-5" />
+                  ניווט בוויז
+                </a>
+              ) : (
+                <a
+                  href="#subscribe"
+                  className="inline-flex h-14 items-center justify-center gap-2 rounded-full bg-gold px-8 text-lg font-bold text-ink shadow-lg shadow-gold/20 transition-transform hover:scale-[1.03]"
+                >
+                  <Bell className="size-5" />
+                  עדכנו אותי כשיפורסמו פרטים
+                </a>
+              )}
               <a
                 href={googleCalendarUrl(event)}
                 target="_blank"
