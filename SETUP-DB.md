@@ -1,4 +1,26 @@
-# מה שצריך לעשות ב-Lovable פעם אחת
+# מה שצריך לעשות ב-Lovable
+
+## עדכון: עמודת מייל להרשמה לעדכונים
+
+ההרשמה לעדכונים אוספת עכשיו **מייל** במקום טלפון. צריך להוסיף את העמודה.
+מדביקים ב-Lovable ושולחים:
+
+---
+
+Database migration only. Do not change any code and do not touch any file in src/.
+
+Alter the existing table `public.update_subscribers`:
+- Add a column `email text` with a check that its length is at most 150.
+- Make the existing `phone` column nullable (drop its NOT NULL).
+- Grant all on the table to service_role.
+
+Leave the existing row level security policy and the anon insert grant as they are.
+
+---
+
+(השאר למטה כבר בוצע — שמור לתיעוד.)
+
+# מה שכבר בוצע ב-Lovable
 
 כדי שאזור הניהול יעבוד (הודעות, עריכת אירועים, הוספת סרטונים), צריך ליצור טבלאות
 במסד הנתונים. את זה **רק Lovable יכול לעשות** — הקוד כאן לא רשאי ליצור טבלאות בעצמו.
