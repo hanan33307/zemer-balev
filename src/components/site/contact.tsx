@@ -2,7 +2,7 @@ import { CircleCheck, Send } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { ReactElement, SyntheticEvent } from "react";
 
-import { GridBackdrop } from "@/components/site/stage-decor";
+import { Container, GridBackdrop } from "@/components/site/stage-decor";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -50,10 +50,10 @@ export function Contact({ prefill }: { prefill: string }): ReactElement {
   return (
     <section
       id="contact"
-      className="console relative scroll-mt-24 overflow-hidden rounded-[2rem] p-6 text-hero-foreground sm:p-10"
+      className="console relative scroll-mt-24 overflow-hidden py-14 text-hero-foreground sm:py-20"
     >
       <GridBackdrop />
-      <div className="relative z-10 mx-auto max-w-2xl">
+      <Container className="relative z-10 max-w-2xl">
         <div className="text-center">
           <p className="mono-nums inline-flex items-center gap-2 text-xs tracking-widest text-neon">
             <span className="animate-glow-pulse size-1.5 rounded-full bg-neon" />
@@ -176,7 +176,7 @@ export function Contact({ prefill }: { prefill: string }): ReactElement {
             </button>
           </form>
         )}
-      </div>
+      </Container>
     </section>
   );
 }

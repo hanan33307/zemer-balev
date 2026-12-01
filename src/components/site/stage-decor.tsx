@@ -32,6 +32,16 @@ export function EqualizerBars({ className = "" }: { className?: string }): React
   );
 }
 
+export function Container({
+  children,
+  className = "",
+}: {
+  children: ReactNode;
+  className?: string;
+}): ReactElement {
+  return <div className={`mx-auto w-full max-w-7xl px-4 sm:px-6 ${className}`}>{children}</div>;
+}
+
 export function GridBackdrop(): ReactElement {
   return <div aria-hidden="true" className="grid-rule pointer-events-none absolute inset-0" />;
 }

@@ -2,17 +2,17 @@ import { CirclePlay, Mail } from "lucide-react";
 import type { ReactElement } from "react";
 
 import { BrandMark } from "@/components/site/brand";
-import { EqualizerBars, GridBackdrop, WaveRule } from "@/components/site/stage-decor";
+import { Container, EqualizerBars, GridBackdrop, WaveRule } from "@/components/site/stage-decor";
 import { SITE } from "@/lib/site";
 
 const YOUTUBE_CHANNEL = "https://www.youtube.com/channel/UCLgr-bi3sBu3OcxhSKxqF1A";
 
 export function SiteFooter(): ReactElement {
   return (
-    <footer className="console relative mt-4 overflow-hidden rounded-[2rem] px-6 pt-10 pb-24 text-center text-hero-foreground">
+    <footer className="console relative overflow-hidden pt-12 pb-24 text-center text-hero-foreground">
       <GridBackdrop />
 
-      <div className="relative z-10">
+      <Container className="relative z-10">
         <BrandMark className="animate-drift mx-auto h-28" tone="onDark" />
         <p className="neon-text mt-3 font-display text-2xl font-extrabold">{SITE.name}</p>
         <p className="mono-nums mt-1 text-xs tracking-wider text-hero-foreground/50">
@@ -43,7 +43,7 @@ export function SiteFooter(): ReactElement {
         <p className="mono-nums mt-8 text-[11px] text-hero-foreground/30">
           {`© ${String(new Date().getFullYear())} ${SITE.name} · כל הזכויות שמורות`}
         </p>
-      </div>
+      </Container>
 
       <EqualizerBars className="absolute inset-x-0 bottom-0 h-16 opacity-60" />
     </footer>

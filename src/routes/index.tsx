@@ -8,6 +8,7 @@ import { Faq } from "@/components/site/faq";
 import { Hero } from "@/components/site/hero";
 import { Services } from "@/components/site/services";
 import { SiteFooter } from "@/components/site/site-footer";
+import { Container } from "@/components/site/stage-decor";
 import { SiteHeader } from "@/components/site/site-header";
 import { SongRequest } from "@/components/site/song-request";
 import { Subscribe } from "@/components/site/subscribe";
@@ -63,14 +64,11 @@ function Index(): ReactElement {
   return (
     <div>
       <SiteHeader />
-      <main className="mx-auto grid max-w-6xl gap-14 px-4 py-6 sm:gap-20 sm:py-10">
+      <main className="grid gap-16 sm:gap-24">
         {next === undefined ? (
-          <section
-            id="top"
-            className="stage-surface rounded-[2rem] p-10 text-center text-hero-foreground"
-          >
-            <h1 className="font-display text-4xl font-bold">{SITE.name}</h1>
-            <p className="mt-3 font-display text-xl text-neon">{SITE.tagline}</p>
+          <section id="top" className="console py-20 text-center text-hero-foreground">
+            <h1 className="font-display text-4xl font-extrabold">{SITE.name}</h1>
+            <p className="neon-text mt-3 font-display text-xl font-semibold">{SITE.tagline}</p>
             <p className="mt-4 text-hero-foreground/70">
               התאריכים הבאים בדרך. השאירו פרטים ונעדכן אתכם ראשונים.
             </p>
@@ -78,15 +76,34 @@ function Index(): ReactElement {
         ) : (
           <Hero event={next} />
         )}
-        <Services />
-        <Upcoming events={rest} />
-        <About />
-        <Videos clips={clips} />
-        <Testimonials />
+
+        <Container>
+          <Services />
+        </Container>
+        <Container>
+          <Upcoming events={rest} />
+        </Container>
+        <Container>
+          <About />
+        </Container>
+        <Container>
+          <Videos clips={clips} />
+        </Container>
+        <Container>
+          <Testimonials />
+        </Container>
+
         <SongRequest onRequest={requestSong} />
+
         <Contact prefill={songWish} />
-        <Subscribe />
-        <Faq />
+
+        <Container>
+          <Subscribe />
+        </Container>
+        <Container className="pb-4">
+          <Faq />
+        </Container>
+
         <SiteFooter />
       </main>
     </div>

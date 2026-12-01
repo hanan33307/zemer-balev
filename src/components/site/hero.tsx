@@ -2,7 +2,13 @@ import { Bell, CalendarDays, CalendarPlus, Clock, MapPin, Navigation, Ticket } f
 import type { ReactElement, ReactNode } from "react";
 
 import { Countdown } from "@/components/site/countdown";
-import { EqualizerBars, GridBackdrop, ScanSweep, WaveLine } from "@/components/site/stage-decor";
+import {
+  Container,
+  EqualizerBars,
+  GridBackdrop,
+  ScanSweep,
+  WaveLine,
+} from "@/components/site/stage-decor";
 import { eventDate, formatDay, formatTime, googleCalendarUrl, wazeUrl } from "@/lib/events";
 import type { ShowEvent } from "@/lib/events";
 import { EVENT_KINDS, SITE } from "@/lib/site";
@@ -32,14 +38,11 @@ function Detail({ icon, children }: { icon: ReactNode; children: string }): Reac
 
 export function Hero({ event }: { event: ShowEvent }): ReactElement {
   return (
-    <section
-      id="top"
-      className="console relative overflow-hidden rounded-[2rem] text-hero-foreground"
-    >
+    <section id="top" className="console relative overflow-hidden text-hero-foreground">
       <GridBackdrop />
       <ScanSweep />
 
-      <div className="relative z-10 px-6 pt-12 pb-28 sm:px-12 sm:pt-16 sm:pb-32">
+      <Container className="relative z-10 pt-12 pb-28 sm:pt-20 sm:pb-32">
         <div className="animate-rise-in">
           <p className="mono-nums inline-flex items-center gap-2 rounded-full border border-neon/30 bg-neon/10 px-3.5 py-1.5 text-[11px] tracking-[0.2em] text-neon">
             <span className="animate-glow-pulse size-1.5 rounded-full bg-neon" />
@@ -157,7 +160,7 @@ export function Hero({ event }: { event: ShowEvent }): ReactElement {
         </div>
 
         <p className="mt-8 max-w-xl leading-relaxed text-hero-foreground/65">{SITE.blurb}</p>
-      </div>
+      </Container>
 
       <EqualizerBars className="absolute inset-x-0 bottom-0 h-24" />
     </section>
