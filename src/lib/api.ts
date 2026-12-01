@@ -121,9 +121,16 @@ export const subscribeToUpdates = createServerFn({ method: "POST" })
 export const adminLogin = createServerFn({ method: "POST" })
   .validator(adminCodeSchema)
   .handler(async ({ data }): Promise<ActionResult> => {
-    const { ADMIN_COOKIE, codeMatches, cookieOptions, sessionToken } = await import(
+    const { ADMIN_COOKIE, adminCodeIsSet, codeMatches, cookieOptions, sessionToken } = await import(
       "@/lib/admin.server"
     );
+    if (!adminCodeIsSet()) {
+      return {
+        ok: false,
+        error:
+          "קוד הניהול לא הוגדר. ב-Lovable: Settings ← Secrets ← להוסיף סוד בשם ADMIN_CODE, ואז Publish.",
+      };
+    }
     try {
       if (!(await codeMatches(data.code))) {
         return { ok: false, error: "קוד שגוי" };
@@ -131,7 +138,7 @@ export const adminLogin = createServerFn({ method: "POST" })
       setCookie(ADMIN_COOKIE, await sessionToken(), cookieOptions);
       return { ok: true, error: "" };
     } catch {
-      return { ok: false, error: "קוד הניהול לא הוגדר עדיין בהגדרות של Lovable." };
+      return { ok: false, error: "ההתחברות נכשלה. נסו שוב." };
     }
   });
 

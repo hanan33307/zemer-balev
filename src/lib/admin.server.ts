@@ -3,11 +3,16 @@ export const ADMIN_COOKIE = "hp_admin";
 const COOKIE_MAX_AGE = 60 * 60 * 12;
 
 function adminCode(): string {
-  const code = process.env["ADMIN_CODE"];
+  const code = process.env["ADMIN_CODE"]?.trim();
   if (code === undefined || code.length === 0) {
     throw new Error("ADMIN_CODE secret is not set");
   }
   return code;
+}
+
+export function adminCodeIsSet(): boolean {
+  const code = process.env["ADMIN_CODE"]?.trim();
+  return code !== undefined && code.length > 0;
 }
 
 async function sha256Hex(value: string): Promise<string> {
@@ -44,9 +49,15 @@ export async function tokenIsValid(token: string | undefined): Promise<boolean> 
   return sameString(await sessionToken(), token);
 }
 
+/*
+ * SameSite=None so the session survives inside Lovable's preview frame, which is a
+ * third-party context: Strict and Lax are both dropped there, and the login silently
+ * bounces back to the code screen. Server functions are already CSRF-guarded in
+ * src/start.ts, which is what SameSite would otherwise be protecting.
+ */
 export const cookieOptions = {
   httpOnly: true,
-  sameSite: "strict",
+  sameSite: "none",
   secure: true,
   path: "/",
   maxAge: COOKIE_MAX_AGE,

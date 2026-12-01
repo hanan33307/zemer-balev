@@ -145,7 +145,13 @@ function Field({
   );
 }
 
-function Login({ onDone }: { onDone: () => void }): ReactElement {
+function Login({
+  onDone,
+  cookieBlocked,
+}: {
+  onDone: () => void;
+  cookieBlocked: boolean;
+}): ReactElement {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -183,6 +189,13 @@ function Login({ onDone }: { onDone: () => void }): ReactElement {
         </div>
         {error.length > 0 && (
           <p className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</p>
+        )}
+        {cookieBlocked && (
+          <p className="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm leading-relaxed">
+            הקוד התקבל, אבל הדפדפן חסם את שמירת ההתחברות. זה קורה כשפותחים את אזור
+            הניהול בתוך התצוגה המקדימה של Lovable. פתחו את כתובת האתר בלשונית רגילה
+            בדפדפן, והוסיפו <span dir="ltr">/admin</span> בסוף.
+          </p>
         )}
         <button
           type="submit"
@@ -715,12 +728,16 @@ function AdminPage(): ReactElement {
   const [data, setData] = useState<AdminData>(EMPTY);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<Tab>("messages");
+  const [cookieBlocked, setCookieBlocked] = useState(false);
 
-  function refresh(): void {
+  function load(afterLogin: boolean): void {
     setLoading(true);
     void loadAdminData()
       .then((next) => {
         setData(next);
+        if (afterLogin && !next.authorized) {
+          setCookieBlocked(true);
+        }
         return null;
       })
       .finally(() => {
@@ -728,8 +745,12 @@ function AdminPage(): ReactElement {
       });
   }
 
+  function refresh(): void {
+    load(false);
+  }
+
   useEffect(() => {
-    refresh();
+    load(false);
   }, []);
 
   if (loading) {
@@ -737,7 +758,14 @@ function AdminPage(): ReactElement {
   }
 
   if (!data.authorized) {
-    return <Login onDone={refresh} />;
+    return (
+      <Login
+        onDone={() => {
+          load(true);
+        }}
+        cookieBlocked={cookieBlocked}
+      />
+    );
   }
 
   const unread = data.messages.filter((m) => !m.handled).length;
