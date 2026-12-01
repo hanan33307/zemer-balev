@@ -12,8 +12,8 @@ export const SITE = {
 } as const;
 
 export const EVENT_KINDS = [
-  "חופה",
   "ערב שירה / זיץ",
+  "חופה",
   "תפילת חג",
   "אירוע קהילתי",
   "שמחה פרטית",
