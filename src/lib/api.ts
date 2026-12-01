@@ -1,14 +1,22 @@
 import { createServerFn } from "@tanstack/react-start";
 import { deleteCookie, getCookie, setCookie } from "@tanstack/react-start/server";
 
-import type { EventRow, MessageRow, SubscriberRow, VideoRow } from "@/lib/db.server";
+import type {
+  EventRow,
+  MessageRow,
+  SubscriberRow,
+  TestimonialRow,
+  VideoRow,
+} from "@/lib/db.server";
 import {
   adminCodeSchema,
   eventSchema,
   handledSchema,
   idSchema,
+  approvalSchema,
   messageSchema,
   songRequestSchema,
+  testimonialSchema,
   videoSchema,
 } from "@/lib/schemas";
 import { subscribeSchema } from "@/lib/subscribe";
@@ -16,6 +24,7 @@ import { subscribeSchema } from "@/lib/subscribe";
 export interface PublicData {
   events: Array<EventRow>;
   videos: Array<VideoRow>;
+  testimonials: Array<TestimonialRow>;
   ready: boolean;
 }
 
@@ -26,6 +35,7 @@ export interface AdminData {
   events: Array<EventRow>;
   videos: Array<VideoRow>;
   subscribers: Array<SubscriberRow>;
+  testimonials: Array<TestimonialRow>;
   error: string;
 }
 
@@ -57,7 +67,7 @@ export const loadPublicData = createServerFn({ method: "GET" }).handler(
     const { appDb } = await import("@/lib/db.server");
     try {
       const db = appDb();
-      const [eventsResult, videosResult] = await Promise.all([
+      const [eventsResult, videosResult, praiseResult] = await Promise.all([
         db
           .from("site_events")
           .select("*")
@@ -68,16 +78,87 @@ export const loadPublicData = createServerFn({ method: "GET" }).handler(
           .select("*")
           .eq("published", true)
           .order("sort_order", { ascending: true }),
+        db
+          .from("site_testimonials")
+          .select("*")
+          .eq("approved", true)
+          .order("created_at", { ascending: false }),
       ]);
       if (eventsResult.error !== null || videosResult.error !== null) {
-        return { events: [], videos: [], ready: false };
+        return { events: [], videos: [], testimonials: [], ready: false };
       }
-      return { events: eventsResult.data, videos: videosResult.data, ready: true };
+      return {
+        events: eventsResult.data,
+        videos: videosResult.data,
+        testimonials: praiseResult.error === null ? praiseResult.data : [],
+        ready: true,
+      };
     } catch {
-      return { events: [], videos: [], ready: false };
+      return { events: [], videos: [], testimonials: [], ready: false };
     }
   },
 );
+
+export const sendTestimonial = createServerFn({ method: "POST" })
+  .validator(testimonialSchema)
+  .handler(async ({ data }): Promise<ActionResult> => {
+    const { appDb } = await import("@/lib/db.server");
+    try {
+      const { error } = await appDb()
+        .from("site_testimonials")
+        .insert({
+          name: data.name,
+          role: data.role.length > 0 ? data.role : null,
+          quote: data.quote,
+          approved: false,
+        });
+      if (error !== null) {
+        return { ok: false, error: failureText(error.message) };
+      }
+      return { ok: true, error: "" };
+    } catch {
+      return { ok: false, error: NOT_READY };
+    }
+  });
+
+export const approveTestimonial = createServerFn({ method: "POST" })
+  .validator(approvalSchema)
+  .handler(async ({ data }): Promise<ActionResult> => {
+    if (!(await authorized())) {
+      return { ok: false, error: DENIED };
+    }
+    const { appDb } = await import("@/lib/db.server");
+    try {
+      const { error } = await appDb()
+        .from("site_testimonials")
+        .update({ approved: data.approved })
+        .eq("id", data.id);
+      if (error !== null) {
+        return { ok: false, error: failureText(error.message) };
+      }
+      return { ok: true, error: "" };
+    } catch {
+      return { ok: false, error: NOT_READY };
+    }
+  });
+
+export const deleteTestimonial = createServerFn({ method: "POST" })
+  .validator(idSchema)
+  .handler(async ({ data }): Promise<ActionResult> => {
+    if (!(await authorized())) {
+      return { ok: false, error: DENIED };
+    }
+    const { appDb } = await import("@/lib/db.server");
+    try {
+      const { error } = await appDb().from("site_testimonials").delete().eq("id", data.id);
+      if (error !== null) {
+        return { ok: false, error: failureText(error.message) };
+      }
+      return { ok: true, error: "" };
+    } catch {
+      return { ok: false, error: NOT_READY };
+    }
+  });
 
 export const sendMessage = createServerFn({ method: "POST" })
   .validator(messageSchema)
@@ -182,6 +263,7 @@ export const loadAdminData = createServerFn({ method: "GET" }).handler(
       events: [],
       videos: [],
       subscribers: [],
+      testimonials: [],
       error: "",
     };
     if (!(await authorized())) {
@@ -190,11 +272,12 @@ export const loadAdminData = createServerFn({ method: "GET" }).handler(
     const { appDb } = await import("@/lib/db.server");
     try {
       const db = appDb();
-      const [messages, events, videos, subscribers] = await Promise.all([
+      const [messages, events, videos, subscribers, praise] = await Promise.all([
         db.from("site_messages").select("*").order("created_at", { ascending: false }),
         db.from("site_events").select("*").order("starts", { ascending: true }),
         db.from("site_videos").select("*").order("sort_order", { ascending: true }),
         db.from("update_subscribers").select("*").order("created_at", { ascending: false }),
+        db.from("site_testimonials").select("*").order("created_at", { ascending: false }),
       ]);
       if (messages.error !== null || events.error !== null || videos.error !== null) {
         return { ...empty, authorized: true, error: NOT_READY };
@@ -206,6 +289,7 @@ export const loadAdminData = createServerFn({ method: "GET" }).handler(
         events: events.data,
         videos: videos.data,
         subscribers: subscribers.error === null ? subscribers.data : [],
+        testimonials: praise.error === null ? praise.data : [],
         error: "",
       };
     } catch {

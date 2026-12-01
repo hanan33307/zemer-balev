@@ -1,18 +1,168 @@
-import { Quote } from "lucide-react";
-import type { ReactElement } from "react";
+import { CircleCheck, Quote, Send } from "lucide-react";
+import { useState } from "react";
+import type { ReactElement, SyntheticEvent } from "react";
 
 import { Reveal, SectionHead } from "@/components/site/stage-decor";
-import { TESTIMONIALS } from "@/lib/content";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { sendTestimonial } from "@/lib/api";
+import type { Testimonial } from "@/lib/content";
+import { testimonialSchema } from "@/lib/schemas";
 
-export function Testimonials(): ReactElement {
+function SubmitForm(): ReactElement {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [role, setRole] = useState("");
+  const [quote, setQuote] = useState("");
+  const [sending, setSending] = useState(false);
+  const [done, setDone] = useState(false);
+  const [error, setError] = useState("");
+
+  async function onSubmit(ev: SyntheticEvent<HTMLFormElement>): Promise<void> {
+    ev.preventDefault();
+    setError("");
+    const parsed = testimonialSchema.safeParse({ name, role, quote });
+    if (!parsed.success) {
+      setError(parsed.error.issues[0]?.message ?? "נא לבדוק את הפרטים");
+      return;
+    }
+    setSending(true);
+    const result = await sendTestimonial({ data: parsed.data });
+    setSending(false);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    setName("");
+    setRole("");
+    setQuote("");
+    setDone(true);
+  }
+
+  if (done) {
+    return (
+      <div className="mt-8 rounded-3xl border border-neon/40 bg-card p-7 text-center">
+        <CircleCheck className="mx-auto size-9 text-neon" />
+        <p className="mt-3 text-lg font-bold">תודה רבה!</p>
+        <p className="mt-1 text-muted-foreground">
+          ההמלצה התקבלה ותופיע באתר אחרי שנעבור עליה.
+        </p>
+      </div>
+    );
+  }
+
+  if (!open) {
+    return (
+      <div className="mt-8 text-center">
+        <button
+          type="button"
+          onClick={() => {
+            setOpen(true);
+          }}
+          className="inline-flex h-12 items-center gap-2 rounded-full border border-border px-7 font-semibold transition-all hover:border-neon/60 hover:text-primary"
+        >
+          <Quote className="size-4" />
+          הייתם אצלנו? שלחו המלצה
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <form
+      onSubmit={(e) => {
+        void onSubmit(e);
+      }}
+      className="mx-auto mt-8 grid max-w-2xl gap-4 rounded-3xl border border-neon/25 bg-card p-6 sm:p-8"
+    >
+      <p className="font-display text-xl font-bold">שלחו המלצה</p>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-1.5">
+          <Label htmlFor="t-name">השם שלכם</Label>
+          <Input
+            id="t-name"
+            value={name}
+            maxLength={80}
+            onChange={(e) => {
+              setName(e.target.value);
+            }}
+            className="h-11 bg-background"
+          />
+        </div>
+        <div className="grid gap-1.5">
+          <Label htmlFor="t-role">
+            תיאור קצר <span className="text-muted-foreground">(לא חובה)</span>
+          </Label>
+          <Input
+            id="t-role"
+            value={role}
+            maxLength={80}
+            placeholder="למשל: אבי החתן"
+            onChange={(e) => {
+              setRole(e.target.value);
+            }}
+            className="h-11 bg-background"
+          />
+        </div>
+      </div>
+
+      <div className="grid gap-1.5">
+        <Label htmlFor="t-quote">ההמלצה</Label>
+        <Textarea
+          id="t-quote"
+          value={quote}
+          maxLength={600}
+          rows={4}
+          placeholder="ספרו איך היה…"
+          onChange={(e) => {
+            setQuote(e.target.value);
+          }}
+          className="bg-background"
+        />
+      </div>
+
+      {error.length > 0 && (
+        <p className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</p>
+      )}
+
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="submit"
+          disabled={sending}
+          className="neon-glow inline-flex h-12 items-center gap-2 rounded-xl bg-primary px-6 font-semibold text-primary-foreground disabled:opacity-60"
+        >
+          <Send className="size-4" />
+          {sending ? "שולח…" : "שליחה"}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setOpen(false);
+          }}
+          className="h-12 rounded-xl border border-border px-5 font-medium"
+        >
+          ביטול
+        </button>
+      </div>
+
+      <p className="text-xs text-muted-foreground">
+        ההמלצה תפורסם באתר רק אחרי שנעבור עליה.
+      </p>
+    </form>
+  );
+}
+
+export function Testimonials({ items }: { items: Array<Testimonial> }): ReactElement {
   return (
     <section id="testimonials" className="scroll-mt-24">
       <Reveal>
-        <SectionHead index="05 / FEEDBACK" title="לקוחות ממליצים" />
+        <SectionHead index="05 / FEEDBACK" title="המלצות עלינו" />
       </Reveal>
 
       <div className="mt-8 grid gap-4 sm:grid-cols-3">
-        {TESTIMONIALS.map((item, i) => (
+        {items.map((item, i) => (
           <Reveal key={item.id} delay={i * 90} className="h-full">
             <figure className="group relative flex h-full flex-col overflow-hidden rounded-3xl border border-border bg-card p-6 transition-all duration-300 hover:-translate-y-1.5 hover:border-neon/50">
               <span
@@ -27,12 +177,16 @@ export function Testimonials(): ReactElement {
               <blockquote className="mt-3 flex-1 leading-relaxed">{item.quote}</blockquote>
               <figcaption className="mt-5 border-t border-border pt-4">
                 <p className="font-semibold">{item.name}</p>
-                <p className="text-sm text-muted-foreground">{item.role}</p>
+                {item.role.length > 0 && (
+                  <p className="text-sm text-muted-foreground">{item.role}</p>
+                )}
               </figcaption>
             </figure>
           </Reveal>
         ))}
       </div>
+
+      <SubmitForm />
     </section>
   );
 }

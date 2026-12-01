@@ -16,8 +16,8 @@ import { Testimonials } from "@/components/site/testimonials";
 import { Upcoming } from "@/components/site/upcoming";
 import { Videos } from "@/components/site/videos";
 import { loadPublicData } from "@/lib/api";
-import { VIDEOS } from "@/lib/content";
-import type { VideoClip } from "@/lib/content";
+import { TESTIMONIALS, VIDEOS } from "@/lib/content";
+import type { Testimonial, VideoClip } from "@/lib/content";
 import { EVENTS, fromRow, upcoming } from "@/lib/events";
 import type { ShowEvent } from "@/lib/events";
 import { SITE } from "@/lib/site";
@@ -52,6 +52,16 @@ function Index(): ReactElement {
       ? data.videos.map((row) => ({ id: row.id, youtubeId: row.youtube_id, title: row.title }))
       : VIDEOS;
 
+  const praise: Array<Testimonial> =
+    data.testimonials.length > 0
+      ? data.testimonials.map((row) => ({
+          id: row.id,
+          quote: row.quote,
+          name: row.name,
+          role: row.role ?? "",
+        }))
+      : TESTIMONIALS;
+
   const list = upcoming(events, new Date());
   const [next, ...rest] = list;
 
@@ -84,7 +94,7 @@ function Index(): ReactElement {
           <Videos clips={clips} />
         </Container>
         <Container>
-          <Testimonials />
+          <Testimonials items={praise} />
         </Container>
 
         <SongRequest />

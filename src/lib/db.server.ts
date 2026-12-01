@@ -45,6 +45,24 @@ export type SettingRow = {
   value: string;
 };
 
+export type TestimonialRow = {
+  id: string;
+  name: string;
+  role: string | null;
+  quote: string;
+  approved: boolean;
+  created_at: string;
+};
+
+export type TestimonialInsert = {
+  id?: string;
+  name: string;
+  role?: string | null;
+  quote: string;
+  approved?: boolean;
+  created_at?: string;
+};
+
 export type SubscriberRow = {
   id: string;
   name: string;
@@ -130,6 +148,13 @@ export type AppDatabase = {
         ComputedFields: never;
         Insert: SettingRow;
         Update: Partial<SettingRow>;
+        Relationships: [];
+      };
+      site_testimonials: {
+        Row: TestimonialRow;
+        ComputedFields: never;
+        Insert: TestimonialInsert;
+        Update: Partial<TestimonialInsert>;
         Relationships: [];
       };
       update_subscribers: {

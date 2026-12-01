@@ -68,6 +68,20 @@ export const songRequestSchema = z.object({
 
 export type SongRequestInput = z.infer<typeof songRequestSchema>;
 
+export const testimonialSchema = z.object({
+  name: z.string().trim().min(2, { message: "נא למלא שם" }).max(80, { message: "השם ארוך מדי" }),
+  role: z.string().trim().max(80, { message: "התיאור ארוך מדי" }),
+  quote: z
+    .string()
+    .trim()
+    .min(10, { message: "נא לכתוב קצת יותר" })
+    .max(600, { message: "ההמלצה ארוכה מדי" }),
+});
+
+export type TestimonialInput = z.infer<typeof testimonialSchema>;
+
+export const approvalSchema = z.object({ id: z.uuid(), approved: z.boolean() });
+
 export const adminCodeSchema = z.object({
   code: z.string().min(1, { message: "נא להקליד קוד" }).max(200),
 });

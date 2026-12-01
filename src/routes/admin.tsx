@@ -18,9 +18,11 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
   adminLogin,
+  approveTestimonial,
   adminLogout,
   deleteEvent,
   deleteMessage,
+  deleteTestimonial,
   deleteVideo,
   loadAdminData,
   markMessage,
@@ -29,7 +31,13 @@ import {
 } from "@/lib/api";
 import type { AdminData } from "@/lib/api";
 import { youtubeIdFromUrl } from "@/lib/content";
-import type { EventRow, MessageRow, SubscriberRow, VideoRow } from "@/lib/db.server";
+import type {
+  EventRow,
+  MessageRow,
+  SubscriberRow,
+  TestimonialRow,
+  VideoRow,
+} from "@/lib/db.server";
 import { eventSchema, videoSchema } from "@/lib/schemas";
 import { SITE } from "@/lib/site";
 
@@ -45,6 +53,7 @@ const EMPTY: AdminData = {
   events: [],
   videos: [],
   subscribers: [],
+  testimonials: [],
   error: "",
 };
 
@@ -742,7 +751,78 @@ function SubscribersPanel({ rows }: { rows: Array<SubscriberRow> }): ReactElemen
   );
 }
 
-type Tab = "messages" | "events" | "videos" | "subscribers";
+function TestimonialsPanel({
+  rows,
+  onChanged,
+}: {
+  rows: Array<TestimonialRow>;
+  onChanged: () => void;
+}): ReactElement {
+  if (rows.length === 0) {
+    return (
+      <p className="rounded-2xl bg-card p-6 text-muted-foreground">
+        אין עדיין המלצות. כל עוד אין, האתר מציג את שלוש ההמלצות הקבועות.
+      </p>
+    );
+  }
+  return (
+    <ul className="grid gap-3">
+      {rows.map((t) => (
+        <li
+          key={t.id}
+          className={
+            t.approved
+              ? "rounded-2xl border border-border bg-card p-5"
+              : "rounded-2xl border border-neon/50 bg-card p-5"
+          }
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="font-bold">{t.name}</p>
+              {t.role !== null && t.role.length > 0 && (
+                <p className="text-sm text-muted-foreground">{t.role}</p>
+              )}
+            </div>
+            <span
+              className={
+                t.approved
+                  ? "rounded-full bg-secondary px-3 py-1 text-xs"
+                  : "rounded-full bg-neon/20 px-3 py-1 text-xs font-semibold text-primary"
+              }
+            >
+              {t.approved ? "מופיעה באתר" : "ממתינה לאישור"}
+            </span>
+          </div>
+          <p className="mt-3 whitespace-pre-wrap leading-relaxed">{t.quote}</p>
+          <div className="mt-4 flex gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                runThen(approveTestimonial({ data: { id: t.id, approved: !t.approved } }), onChanged);
+              }}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-secondary px-4 text-sm font-medium"
+            >
+              <CircleCheck className="size-4" />
+              {t.approved ? "הסרה מהאתר" : "אישור לפרסום"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                runThen(deleteTestimonial({ data: { id: t.id } }), onChanged);
+              }}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-sm font-medium text-destructive hover:bg-destructive/10"
+            >
+              <Trash2 className="size-4" />
+              מחיקה
+            </button>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+type Tab = "messages" | "events" | "videos" | "subscribers" | "testimonials";
 
 function AdminPage(): ReactElement {
   const [data, setData] = useState<AdminData>(EMPTY);
@@ -789,11 +869,13 @@ function AdminPage(): ReactElement {
   }
 
   const unread = data.messages.filter((m) => !m.handled).length;
+  const pendingPraise = data.testimonials.filter((t) => !t.approved).length;
   const TABS: Array<{ id: Tab; label: string }> = [
     { id: "messages", label: unread > 0 ? `הודעות (${String(unread)})` : "הודעות" },
     { id: "events", label: "אירועים" },
     { id: "videos", label: "סרטונים" },
     { id: "subscribers", label: "נרשמים" },
+    { id: "testimonials", label: pendingPraise > 0 ? `המלצות (${String(pendingPraise)})` : "המלצות" },
   ];
 
   return (
@@ -857,6 +939,9 @@ function AdminPage(): ReactElement {
         {tab === "events" && <EventsPanel events={data.events} onChanged={refresh} />}
         {tab === "videos" && <VideosPanel videos={data.videos} onChanged={refresh} />}
         {tab === "subscribers" && <SubscribersPanel rows={data.subscribers} />}
+        {tab === "testimonials" && (
+          <TestimonialsPanel rows={data.testimonials} onChanged={refresh} />
+        )}
       </div>
 
       <p className="mt-10 flex items-center justify-center gap-2 text-center text-xs text-muted-foreground">
