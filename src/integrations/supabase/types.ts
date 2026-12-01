@@ -153,22 +153,25 @@ export type Database = {
       update_subscribers: {
         Row: {
           created_at: string
+          email: string | null
           id: string
           name: string
-          phone: string
+          phone: string | null
         }
         ComputedFields: never
         Insert: {
           created_at?: string
+          email?: string | null
           id?: string
           name: string
-          phone: string
+          phone?: string | null
         }
         Update: {
           created_at?: string
+          email?: string | null
           id?: string
           name?: string
-          phone?: string
+          phone?: string | null
         }
         Relationships: []
       }
