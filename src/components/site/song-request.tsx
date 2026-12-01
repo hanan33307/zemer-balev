@@ -1,24 +1,43 @@
-import { Send } from "lucide-react";
+import { CircleCheck, Send } from "lucide-react";
 import { useState } from "react";
 import type { ReactElement, SyntheticEvent } from "react";
 
 import { Container, GridBackdrop } from "@/components/site/stage-decor";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { sendSongRequest } from "@/lib/api";
+import { songRequestSchema } from "@/lib/schemas";
 
 const POPULAR = ["ניגון שמחה", "כי הנה כחומר", "ממקומך", "ניגון דביקות", "אנא בכח"];
 
-export function SongRequest({ onRequest }: { onRequest: (song: string) => void }): ReactElement {
-  const [song, setSong] = useState("");
+const FIELD_CLASS =
+  "h-13 rounded-xl border-hero-foreground/20 bg-white/5 text-hero-foreground placeholder:text-hero-foreground/35";
 
-  function onSubmit(ev: SyntheticEvent<HTMLFormElement>): void {
+export function SongRequest(): ReactElement {
+  const [song, setSong] = useState("");
+  const [name, setName] = useState("");
+  const [sending, setSending] = useState(false);
+  const [done, setDone] = useState(false);
+  const [error, setError] = useState("");
+
+  async function onSubmit(ev: SyntheticEvent<HTMLFormElement>): Promise<void> {
     ev.preventDefault();
-    const trimmed = song.trim();
-    if (trimmed.length === 0) {
+    setError("");
+    const parsed = songRequestSchema.safeParse({ name, song });
+    if (!parsed.success) {
+      setError(parsed.error.issues[0]?.message ?? "נא לבדוק את הפרטים");
       return;
     }
-    onRequest(trimmed);
+    setSending(true);
+    const result = await sendSongRequest({ data: parsed.data });
+    setSending(false);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
     setSong("");
+    setName("");
+    setDone(true);
   }
 
   return (
@@ -40,42 +59,82 @@ export function SongRequest({ onRequest }: { onRequest: (song: string) => void }
           כתבו שם של שיר או ניגון, ונשתדל לנגן אותו בערב הקרוב.
         </p>
 
-        <form onSubmit={onSubmit} className="mt-7 flex flex-col gap-3 sm:flex-row">
-          <div className="flex-1 text-right">
-            <Label htmlFor="song" className="sr-only">
-              שם השיר
-            </Label>
-            <Input
-              id="song"
-              value={song}
-              maxLength={80}
-              placeholder="לדוגמה: ניגון שמחה"
-              onChange={(e) => {
-                setSong(e.target.value);
-              }}
-              className="h-13 rounded-xl border-hero-foreground/20 bg-white/5 text-hero-foreground placeholder:text-hero-foreground/35"
-            />
-          </div>
-          <button
-            type="submit"
-            className="neon-glow inline-flex h-13 items-center justify-center gap-2 rounded-xl bg-neon px-7 font-bold text-ink transition-transform hover:scale-[1.03]"
-          >
-            <Send className="size-4" />
-            שליחת בקשה
-          </button>
-        </form>
-
-        <div className="mt-5 flex flex-wrap justify-center gap-2">
-          {POPULAR.map((name) => (
+        {done ? (
+          <div className="mt-8 rounded-2xl border border-neon/40 bg-white/5 p-7">
+            <CircleCheck className="mx-auto size-9 text-neon" />
+            <p className="mt-3 text-lg font-bold">הבקשה נשלחה!</p>
             <button
-              key={name}
               type="button"
               onClick={() => {
-                setSong(name);
+                setDone(false);
+              }}
+              className="mt-3 text-sm text-neon underline-offset-4 hover:underline"
+            >
+              לבקש עוד שיר
+            </button>
+          </div>
+        ) : (
+          <form onSubmit={(e) => { void onSubmit(e); }} className="mt-7 grid gap-3">
+            <div className="text-right">
+              <Label htmlFor="song" className="sr-only">
+                שם השיר
+              </Label>
+              <Input
+                id="song"
+                value={song}
+                maxLength={120}
+                placeholder="שם השיר או הניגון"
+                onChange={(e) => {
+                  setSong(e.target.value);
+                }}
+                className={FIELD_CLASS}
+              />
+            </div>
+
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <div className="flex-1 text-right">
+                <Label htmlFor="song-name" className="sr-only">
+                  השם שלכם
+                </Label>
+                <Input
+                  id="song-name"
+                  value={name}
+                  maxLength={60}
+                  placeholder="השם שלכם (לא חובה)"
+                  onChange={(e) => {
+                    setName(e.target.value);
+                  }}
+                  className={FIELD_CLASS}
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={sending}
+                className="neon-glow inline-flex h-13 items-center justify-center gap-2 rounded-xl bg-neon px-7 font-bold text-ink transition-transform hover:scale-[1.03] disabled:opacity-60"
+              >
+                <Send className="size-4" />
+                {sending ? "שולח…" : "שליחת בקשה"}
+              </button>
+            </div>
+
+            {error.length > 0 && (
+              <p className="rounded-xl bg-destructive/20 px-4 py-3 text-sm">{error}</p>
+            )}
+          </form>
+        )}
+
+        <div className="mt-5 flex flex-wrap justify-center gap-2">
+          {POPULAR.map((item) => (
+            <button
+              key={item}
+              type="button"
+              onClick={() => {
+                setSong(item);
+                setDone(false);
               }}
               className="rounded-full border border-hero-foreground/15 px-3.5 py-1.5 text-sm text-hero-foreground/70 transition-all hover:border-neon/70 hover:text-neon"
             >
-              {name}
+              {item}
             </button>
           ))}
         </div>

@@ -8,6 +8,7 @@ import {
   handledSchema,
   idSchema,
   messageSchema,
+  songRequestSchema,
   videoSchema,
 } from "@/lib/schemas";
 import { subscribeSchema } from "@/lib/subscribe";
@@ -91,6 +92,28 @@ export const sendMessage = createServerFn({ method: "POST" })
           email: data.email.length > 0 ? data.email : null,
           kind: data.kind.length > 0 ? data.kind : null,
           body: data.body,
+        });
+      if (error !== null) {
+        return { ok: false, error: failureText(error.message) };
+      }
+      return { ok: true, error: "" };
+    } catch {
+      return { ok: false, error: NOT_READY };
+    }
+  });
+
+export const sendSongRequest = createServerFn({ method: "POST" })
+  .validator(songRequestSchema)
+  .handler(async ({ data }): Promise<ActionResult> => {
+    const { appDb } = await import("@/lib/db.server");
+    try {
+      const { error } = await appDb()
+        .from("site_messages")
+        .insert({
+          name: data.name.length > 0 ? data.name : null,
+          phone: null,
+          kind: "בקשת שיר",
+          body: data.song,
         });
       if (error !== null) {
         return { ok: false, error: failureText(error.message) };

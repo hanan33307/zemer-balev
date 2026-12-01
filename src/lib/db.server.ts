@@ -3,8 +3,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type MessageRow = {
   id: string;
-  name: string;
-  phone: string;
+  name: string | null;
+  phone: string | null;
   email: string | null;
   kind: string | null;
   body: string;
@@ -63,8 +63,8 @@ export type SubscriberInsert = {
 
 export type MessageInsert = {
   id?: string;
-  name: string;
-  phone: string;
+  name?: string | null;
+  phone?: string | null;
   email?: string | null;
   kind?: string | null;
   body: string;

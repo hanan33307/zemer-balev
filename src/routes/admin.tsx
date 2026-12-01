@@ -12,6 +12,7 @@ import {
 import { useEffect, useState } from "react";
 import type { ReactElement, SyntheticEvent } from "react";
 
+import { HebrewDateField } from "@/components/site/hebrew-date-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -48,6 +49,7 @@ const EMPTY: AdminData = {
 };
 
 interface EventForm {
+  labelTouched: boolean;
   id: string | null;
   title: string;
   kicker: string;
@@ -66,6 +68,7 @@ interface EventForm {
 }
 
 const BLANK_EVENT: EventForm = {
+  labelTouched: false,
   id: null,
   title: "",
   kicker: "",
@@ -99,6 +102,7 @@ function toLocalInput(iso: string): string {
 function eventToForm(row: EventRow): EventForm {
   return {
     id: row.id,
+    labelTouched: true,
     title: row.title,
     kicker: row.kicker ?? "",
     description: row.description ?? "",
@@ -232,14 +236,18 @@ function MessagesPanel({
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p className="font-bold">{m.name}</p>
+              <p className="font-bold">
+                {m.name !== null && m.name.length > 0 ? m.name : "ללא שם"}
+              </p>
               <p className="text-sm text-muted-foreground">
-                <a href={`tel:${m.phone}`} dir="ltr" className="hover:text-primary">
-                  {m.phone}
-                </a>
+                {m.phone !== null && m.phone.length > 0 ? (
+                  <a href={`tel:${m.phone}`} dir="ltr" className="hover:text-primary">
+                    {m.phone}
+                  </a>
+                ) : null}
                 {m.email !== null && m.email.length > 0 ? (
                   <>
-                    {" · "}
+                    {m.phone !== null && m.phone.length > 0 ? " · " : ""}
                     <a href={`mailto:${m.email}`} dir="ltr" className="hover:text-primary">
                       {m.email}
                     </a>
@@ -342,22 +350,6 @@ function EventsPanel({
             placeholder="ערב פתיחה"
           />
           <Field
-            label="תאריך ושעה (לספירה לאחור וליומן)"
-            type="datetime-local"
-            value={form.starts}
-            onChange={(v) => {
-              setForm({ ...form, starts: v });
-            }}
-          />
-          <Field
-            label="תאריך להצגה (עברי)"
-            value={form.dateLabel}
-            onChange={(v) => {
-              setForm({ ...form, dateLabel: v });
-            }}
-            placeholder="מוצ״ש פרשת מקץ · ב׳ טבת · 12.12"
-          />
-          <Field
             label="טקסט שעה (אם עוד אין שעה)"
             value={form.timeLabel}
             onChange={(v) => {
@@ -417,6 +409,34 @@ function EventsPanel({
             }}
             placeholder="פרטים נוספים יבואו בהמשך…"
           />
+        </div>
+
+        <div className="mt-4">
+          <HebrewDateField
+            value={form.starts}
+            onChange={(v) => {
+              setForm((prev) => ({ ...prev, starts: v }));
+            }}
+            onLabel={(label) => {
+              setForm((prev) => (prev.labelTouched ? prev : { ...prev, dateLabel: label }));
+            }}
+          />
+        </div>
+
+        <div className="mt-4 grid gap-1.5">
+          <Label>תאריך להצגה באתר</Label>
+          <Input
+            value={form.dateLabel}
+            maxLength={120}
+            placeholder="מוצ״ש פרשת מקץ · ב׳ טבת · 12.12"
+            onChange={(e) => {
+              setForm({ ...form, dateLabel: e.target.value, labelTouched: true });
+            }}
+            className="h-11 bg-background"
+          />
+          <p className="text-xs text-muted-foreground">
+            מתמלא לבד מהתאריך שבחרתם. אפשר לערוך — למשל להוסיף שם פרשה.
+          </p>
         </div>
 
         <div className="mt-4 grid gap-1.5">

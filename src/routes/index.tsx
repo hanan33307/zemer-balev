@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+
 import type { ReactElement } from "react";
 
 import { About } from "@/components/site/about";
@@ -44,12 +44,6 @@ export const Route = createFileRoute("/")({
 
 function Index(): ReactElement {
   const data = Route.useLoaderData();
-  const [songWish, setSongWish] = useState("");
-
-  function requestSong(song: string): void {
-    setSongWish(song);
-    globalThis.document.querySelector("#contact")?.scrollIntoView({ behavior: "smooth" });
-  }
 
   const events: Array<ShowEvent> =
     data.ready && data.events.length > 0 ? data.events.map(fromRow) : EVENTS;
@@ -93,9 +87,9 @@ function Index(): ReactElement {
           <Testimonials />
         </Container>
 
-        <SongRequest onRequest={requestSong} />
+        <SongRequest />
 
-        <Contact prefill={songWish} />
+        <Contact />
 
         <Container>
           <Subscribe />

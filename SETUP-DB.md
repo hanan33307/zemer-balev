@@ -1,5 +1,23 @@
 # מה שצריך לעשות ב-Lovable
 
+## עדכון: בקשות שיר נשלחות בלי טלפון
+
+בקשת שיר מהאתר נשמרת עכשיו כהודעה נפרדת, בלי שם ובלי טלפון חובה.
+מדביקים ב-Lovable ושולחים:
+
+---
+
+Database migration only. Do not change any code and do not touch any file in src/.
+
+Alter the existing table `public.site_messages`:
+- Make the `name` column nullable (drop its NOT NULL).
+- Make the `phone` column nullable (drop its NOT NULL).
+
+Keep every existing check constraint and grant as they are.
+
+---
+
+
 ## עדכון: עמודת מייל להרשמה לעדכונים
 
 ההרשמה לעדכונים אוספת עכשיו **מייל** במקום טלפון. צריך להוסיף את העמודה.

@@ -57,6 +57,17 @@ export const videoSchema = z.object({
 
 export type VideoInput = z.infer<typeof videoSchema>;
 
+export const songRequestSchema = z.object({
+  name: z.string().trim().max(60, { message: "השם ארוך מדי" }),
+  song: z
+    .string()
+    .trim()
+    .min(2, { message: "נא לכתוב שם של שיר" })
+    .max(120, { message: "השם ארוך מדי" }),
+});
+
+export type SongRequestInput = z.infer<typeof songRequestSchema>;
+
 export const adminCodeSchema = z.object({
   code: z.string().min(1, { message: "נא להקליד קוד" }).max(200),
 });
