@@ -45,6 +45,22 @@ export type SettingRow = {
   value: string;
 };
 
+export type SubscriberRow = {
+  id: string;
+  name: string;
+  phone: string | null;
+  email: string | null;
+  created_at: string;
+};
+
+export type SubscriberInsert = {
+  id?: string;
+  name: string;
+  phone?: string | null;
+  email?: string | null;
+  created_at?: string;
+};
+
 export type MessageInsert = {
   id?: string;
   name: string;
@@ -114,6 +130,13 @@ export type AppDatabase = {
         ComputedFields: never;
         Insert: SettingRow;
         Update: Partial<SettingRow>;
+        Relationships: [];
+      };
+      update_subscribers: {
+        Row: SubscriberRow;
+        ComputedFields: never;
+        Insert: SubscriberInsert;
+        Update: Partial<SubscriberInsert>;
         Relationships: [];
       };
     };

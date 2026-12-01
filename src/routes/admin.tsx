@@ -28,7 +28,7 @@ import {
 } from "@/lib/api";
 import type { AdminData } from "@/lib/api";
 import { youtubeIdFromUrl } from "@/lib/content";
-import type { EventRow, MessageRow, VideoRow } from "@/lib/db.server";
+import type { EventRow, MessageRow, SubscriberRow, VideoRow } from "@/lib/db.server";
 import { eventSchema, videoSchema } from "@/lib/schemas";
 import { SITE } from "@/lib/site";
 
@@ -43,6 +43,7 @@ const EMPTY: AdminData = {
   messages: [],
   events: [],
   videos: [],
+  subscribers: [],
   error: "",
 };
 
@@ -613,7 +614,102 @@ function VideosPanel({
   );
 }
 
-type Tab = "messages" | "events" | "videos";
+function SubscribersPanel({ rows }: { rows: Array<SubscriberRow> }): ReactElement {
+  const [copied, setCopied] = useState(false);
+  const [subject, setSubject] = useState("");
+  const [body, setBody] = useState("");
+
+  if (rows.length === 0) {
+    return <p className="rounded-2xl bg-card p-6 text-muted-foreground">אין עדיין נרשמים.</p>;
+  }
+
+  const addresses = rows
+    .map((r) => r.email)
+    .filter((e): e is string => e !== null && e.length > 0)
+    .join(",");
+
+  function openMailApp(): void {
+    const url = `mailto:?bcc=${encodeURIComponent(addresses)}&subject=${encodeURIComponent(
+      subject,
+    )}&body=${encodeURIComponent(body)}`;
+    globalThis.location.href = url;
+  }
+
+  return (
+    <div className="grid gap-5">
+      {addresses.length > 0 && (
+        <div className="rounded-3xl border border-border bg-card p-6">
+          <h3 className="font-display text-lg font-bold">שליחת הודעה לכל הנרשמים</h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {`${String(rows.length)} נרשמים. ההודעה תיפתח בתוכנת המייל שלכם, עם כל הכתובות בעותק מוסתר (BCC) — כך אף אחד לא רואה את הכתובות של האחרים.`}
+          </p>
+
+          <div className="mt-4 grid gap-4">
+            <Field label="נושא" value={subject} onChange={setSubject} placeholder="ערב שירה קרוב" />
+            <div className="grid gap-1.5">
+              <Label>תוכן ההודעה</Label>
+              <Textarea
+                value={body}
+                rows={6}
+                placeholder="שלום, ביום חמישי הקרוב…"
+                onChange={(e) => {
+                  setBody(e.target.value);
+                }}
+                className="bg-background"
+              />
+            </div>
+          </div>
+
+          <div className="mt-5 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={openMailApp}
+              disabled={subject.trim().length === 0}
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-6 font-semibold text-primary-foreground disabled:opacity-60"
+            >
+              <Mail className="size-4" />
+              פתיחה בתוכנת המייל
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                void globalThis.navigator.clipboard.writeText(addresses).then(
+                  () => {
+                    setCopied(true);
+                    return null;
+                  },
+                  () => null,
+                );
+              }}
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-border px-5 font-medium"
+            >
+              {copied ? "הכתובות הועתקו!" : "העתקת הכתובות"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      <ul className="grid gap-2">
+        {rows.map((r) => (
+          <li
+            key={r.id}
+            className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-card px-4 py-3"
+          >
+            <span className="font-medium">{r.name}</span>
+            <span dir="ltr" className="text-sm text-muted-foreground">
+              {r.email ?? r.phone ?? ""}
+            </span>
+            <span className="text-xs text-muted-foreground">
+              {new Date(r.created_at).toLocaleDateString("he-IL")}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+type Tab = "messages" | "events" | "videos" | "subscribers";
 
 function AdminPage(): ReactElement {
   const [data, setData] = useState<AdminData>(EMPTY);
@@ -649,6 +745,7 @@ function AdminPage(): ReactElement {
     { id: "messages", label: unread > 0 ? `הודעות (${String(unread)})` : "הודעות" },
     { id: "events", label: "אירועים" },
     { id: "videos", label: "סרטונים" },
+    { id: "subscribers", label: "נרשמים" },
   ];
 
   return (
@@ -711,6 +808,7 @@ function AdminPage(): ReactElement {
         {tab === "messages" && <MessagesPanel messages={data.messages} onChanged={refresh} />}
         {tab === "events" && <EventsPanel events={data.events} onChanged={refresh} />}
         {tab === "videos" && <VideosPanel videos={data.videos} onChanged={refresh} />}
+        {tab === "subscribers" && <SubscribersPanel rows={data.subscribers} />}
       </div>
 
       <p className="mt-10 flex items-center justify-center gap-2 text-center text-xs text-muted-foreground">

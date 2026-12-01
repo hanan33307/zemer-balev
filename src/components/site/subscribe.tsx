@@ -4,28 +4,29 @@ import type { ReactElement, SyntheticEvent } from "react";
 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { supabase } from "@/integrations/supabase/client";
+import { subscribeToUpdates } from "@/lib/api";
 import { subscribeSchema } from "@/lib/subscribe";
-import { toast } from "sonner";
 
 export function Subscribe(): ReactElement {
   const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
   const [sending, setSending] = useState(false);
   const [done, setDone] = useState(false);
+  const [error, setError] = useState("");
 
   async function onSubmit(ev: SyntheticEvent<HTMLFormElement>): Promise<void> {
     ev.preventDefault();
-    const parsed = subscribeSchema.safeParse({ name, phone });
+    setError("");
+    const parsed = subscribeSchema.safeParse({ name, email });
     if (!parsed.success) {
-      toast.error(parsed.error.issues[0]?.message ?? "נא לבדוק את הפרטים");
+      setError(parsed.error.issues[0]?.message ?? "נא לבדוק את הפרטים");
       return;
     }
     setSending(true);
-    const { error } = await supabase.from("update_subscribers").insert(parsed.data);
+    const result = await subscribeToUpdates({ data: parsed.data });
     setSending(false);
-    if (error !== null) {
-      toast.error("משהו השתבש, נסו שוב");
+    if (!result.ok) {
+      setError(result.error);
       return;
     }
     setDone(true);
@@ -39,7 +40,7 @@ export function Subscribe(): ReactElement {
       <div className="mx-auto max-w-2xl text-center">
         <h2 className="font-display text-3xl font-bold">שלא תפספסו ערב</h2>
         <p className="mt-2 text-muted-foreground">
-          השאירו שם וטלפון — נעדכן בהודעה קצרה לפני כל אירוע, בלי הצפה.
+          השאירו שם וכתובת מייל — נעדכן אתכם במייל לפני כל אירוע, בלי הצפה.
         </p>
       </div>
 
@@ -56,11 +57,12 @@ export function Subscribe(): ReactElement {
           className="mx-auto mt-7 grid max-w-2xl gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
         >
           <div className="grid gap-2 text-right">
-            <Label htmlFor="name">שם</Label>
+            <Label htmlFor="s-name">שם</Label>
             <Input
-              id="name"
+              id="s-name"
               value={name}
               maxLength={100}
+              autoComplete="name"
               onChange={(e) => {
                 setName(e.target.value);
               }}
@@ -68,15 +70,16 @@ export function Subscribe(): ReactElement {
             />
           </div>
           <div className="grid gap-2 text-right">
-            <Label htmlFor="phone">טלפון</Label>
+            <Label htmlFor="s-email">מייל</Label>
             <Input
-              id="phone"
-              type="tel"
+              id="s-email"
+              type="email"
               dir="ltr"
-              value={phone}
-              maxLength={15}
+              value={email}
+              maxLength={150}
+              autoComplete="email"
               onChange={(e) => {
-                setPhone(e.target.value);
+                setEmail(e.target.value);
               }}
               className="h-12 bg-card text-right"
             />
@@ -91,8 +94,14 @@ export function Subscribe(): ReactElement {
         </form>
       )}
 
+      {error.length > 0 && (
+        <p className="mx-auto mt-4 max-w-2xl rounded-xl bg-destructive/10 px-4 py-3 text-center text-sm text-destructive">
+          {error}
+        </p>
+      )}
+
       <p className="mt-4 text-center text-xs text-muted-foreground">
-        המספר נשמר רק לעדכונים על אירועים, ואפשר לבקש להסיר בכל עת.
+        הכתובת נשמרת רק לעדכונים על אירועים, ואפשר לבקש להסיר בכל עת.
       </p>
     </section>
   );

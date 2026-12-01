@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { deleteCookie, getCookie, setCookie } from "@tanstack/react-start/server";
 
-import type { EventRow, MessageRow, VideoRow } from "@/lib/db.server";
+import type { EventRow, MessageRow, SubscriberRow, VideoRow } from "@/lib/db.server";
 import {
   adminCodeSchema,
   eventSchema,
@@ -10,6 +10,7 @@ import {
   messageSchema,
   videoSchema,
 } from "@/lib/schemas";
+import { subscribeSchema } from "@/lib/subscribe";
 
 export interface PublicData {
   events: Array<EventRow>;
@@ -23,6 +24,7 @@ export interface AdminData {
   messages: Array<MessageRow>;
   events: Array<EventRow>;
   videos: Array<VideoRow>;
+  subscribers: Array<SubscriberRow>;
   error: string;
 }
 
@@ -99,6 +101,23 @@ export const sendMessage = createServerFn({ method: "POST" })
     }
   });
 
+export const subscribeToUpdates = createServerFn({ method: "POST" })
+  .validator(subscribeSchema)
+  .handler(async ({ data }): Promise<ActionResult> => {
+    const { appDb } = await import("@/lib/db.server");
+    try {
+      const { error } = await appDb()
+        .from("update_subscribers")
+        .insert({ name: data.name, email: data.email });
+      if (error !== null) {
+        return { ok: false, error: failureText(error.message) };
+      }
+      return { ok: true, error: "" };
+    } catch {
+      return { ok: false, error: NOT_READY };
+    }
+  });
+
 export const adminLogin = createServerFn({ method: "POST" })
   .validator(adminCodeSchema)
   .handler(async ({ data }): Promise<ActionResult> => {
@@ -132,6 +151,7 @@ export const loadAdminData = createServerFn({ method: "GET" }).handler(
       messages: [],
       events: [],
       videos: [],
+      subscribers: [],
       error: "",
     };
     if (!(await authorized())) {
@@ -140,10 +160,11 @@ export const loadAdminData = createServerFn({ method: "GET" }).handler(
     const { appDb } = await import("@/lib/db.server");
     try {
       const db = appDb();
-      const [messages, events, videos] = await Promise.all([
+      const [messages, events, videos, subscribers] = await Promise.all([
         db.from("site_messages").select("*").order("created_at", { ascending: false }),
         db.from("site_events").select("*").order("starts", { ascending: true }),
         db.from("site_videos").select("*").order("sort_order", { ascending: true }),
+        db.from("update_subscribers").select("*").order("created_at", { ascending: false }),
       ]);
       if (messages.error !== null || events.error !== null || videos.error !== null) {
         return { ...empty, authorized: true, error: NOT_READY };
@@ -154,6 +175,7 @@ export const loadAdminData = createServerFn({ method: "GET" }).handler(
         messages: messages.data,
         events: events.data,
         videos: videos.data,
+        subscribers: subscribers.error === null ? subscribers.data : [],
         error: "",
       };
     } catch {
