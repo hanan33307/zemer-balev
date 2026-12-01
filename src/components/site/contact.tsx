@@ -1,4 +1,4 @@
-import { CircleCheck, Phone, Send } from "lucide-react";
+import { CircleCheck, Send } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { ReactElement, SyntheticEvent } from "react";
 
@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { sendMessage } from "@/lib/api";
 import { messageSchema } from "@/lib/schemas";
-import { EVENT_KINDS, SITE, telHref } from "@/lib/site";
+import { EVENT_KINDS } from "@/lib/site";
 
 export function Contact({ prefill }: { prefill: string }): ReactElement {
   const [name, setName] = useState("");
@@ -124,13 +124,12 @@ export function Contact({ prefill }: { prefill: string }): ReactElement {
             </div>
 
             <div className="grid gap-2">
-              <Label htmlFor="c-email">
-                מייל <span className="text-hero-foreground/50">(לא חובה)</span>
-              </Label>
+              <Label htmlFor="c-email">מייל</Label>
               <Input
                 id="c-email"
                 type="email"
                 dir="ltr"
+                required
                 value={email}
                 maxLength={150}
                 autoComplete="email"
@@ -162,23 +161,14 @@ export function Contact({ prefill }: { prefill: string }): ReactElement {
               </p>
             )}
 
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-              <button
-                type="submit"
-                disabled={sending}
-                className="inline-flex h-13 flex-1 items-center justify-center gap-2 rounded-xl bg-gold px-7 text-lg font-bold text-ink transition-transform hover:scale-[1.02] disabled:opacity-60"
-              >
-                <Send className="size-5" />
-                {sending ? "שולח…" : "שלחו לי הצעה"}
-              </button>
-              <a
-                href={telHref(SITE.infoLine)}
-                className="inline-flex h-13 items-center justify-center gap-2 rounded-xl border border-hero-foreground/25 px-6 font-medium transition-colors hover:bg-white/10"
-              >
-                <Phone className="size-4" />
-                או התקשרו
-              </a>
-            </div>
+            <button
+              type="submit"
+              disabled={sending}
+              className="inline-flex h-13 w-full items-center justify-center gap-2 rounded-xl bg-gold px-7 text-lg font-bold text-ink transition-transform hover:scale-[1.02] disabled:opacity-60"
+            >
+              <Send className="size-5" />
+              {sending ? "שולח…" : "שלחו לי הצעה"}
+            </button>
           </form>
         )}
       </div>

@@ -11,10 +11,9 @@ export const messageSchema = z.object({
   email: z
     .string()
     .trim()
+    .min(1, { message: "נא למלא כתובת מייל" })
     .max(150, { message: "המייל ארוך מדי" })
-    .refine((v) => v.length === 0 || /^[^@\s]+@[^@\s]+\.[^@\s]+$/u.test(v), {
-      message: "נא למלא כתובת מייל תקינה",
-    }),
+    .regex(/^[^@\s]+@[^@\s]+\.[^@\s]+$/u, { message: "נא למלא כתובת מייל תקינה" }),
   kind: z.string().trim().max(60),
   body: z
     .string()

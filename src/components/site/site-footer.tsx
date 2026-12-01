@@ -1,9 +1,9 @@
-import { CirclePlay, Mail, Phone } from "lucide-react";
+import { CirclePlay, Mail } from "lucide-react";
 import type { ReactElement } from "react";
 
 import { BrandMark } from "@/components/site/brand";
 import { WaveRule } from "@/components/site/stage-decor";
-import { SITE, telHref } from "@/lib/site";
+import { SITE } from "@/lib/site";
 
 const YOUTUBE_CHANNEL = "https://www.youtube.com/channel/UCLgr-bi3sBu3OcxhSKxqF1A";
 
@@ -18,15 +18,8 @@ export function SiteFooter(): ReactElement {
 
       <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
         <a
-          href={telHref(SITE.infoLine)}
-          className="inline-flex h-11 items-center gap-2 rounded-full bg-gold px-5 font-semibold text-ink"
-        >
-          <Phone className="size-4" />
-          <span dir="ltr">{SITE.infoLine}</span>
-        </a>
-        <a
           href="#contact"
-          className="inline-flex h-11 items-center gap-2 rounded-full border border-hero-foreground/25 px-5 font-medium"
+          className="inline-flex h-11 items-center gap-2 rounded-full bg-gold px-5 font-semibold text-ink"
         >
           <Mail className="size-4" />
           שליחת הודעה

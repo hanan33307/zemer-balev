@@ -7,7 +7,6 @@ export const SITE = {
   nameStory:
     "בחרנו בשם “השם הפקות” מתוך הכרת הטוב לבורא עולם, ומתוך אמונה שכל כישרון וכל צליל הם מתנה מלמעלה.",
   promise: "הקפדה על איכות, רגישות לאווירה ולציבור, והתאמה אישית לכל קהל.",
-  infoLine: "03-555-1234",
   email: "",
 } as const;
 
@@ -20,6 +19,3 @@ export const EVENT_KINDS = [
   "משהו אחר",
 ] as const;
 
-export function telHref(phone: string): string {
-  return `tel:${phone.replaceAll(/[^0-9+]/gu, "")}`;
-}

@@ -6,7 +6,6 @@ import { About } from "@/components/site/about";
 import { Contact } from "@/components/site/contact";
 import { Faq } from "@/components/site/faq";
 import { Hero } from "@/components/site/hero";
-import { InfoLine } from "@/components/site/info-line";
 import { Services } from "@/components/site/services";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
@@ -73,14 +72,13 @@ function Index(): ReactElement {
             <h1 className="font-display text-4xl font-bold">{SITE.name}</h1>
             <p className="mt-3 font-display text-xl text-gold">{SITE.tagline}</p>
             <p className="mt-4 text-hero-foreground/70">
-              התאריכים הבאים בדרך. התקשרו לקו המידע לשמוע מתי האירוע הקרוב.
+              התאריכים הבאים בדרך. השאירו פרטים ונעדכן אתכם ראשונים.
             </p>
           </section>
         ) : (
           <Hero event={next} />
         )}
         <Services />
-        <InfoLine />
         <Upcoming events={rest} />
         <About />
         <Videos clips={clips} />

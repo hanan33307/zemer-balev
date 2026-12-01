@@ -1,9 +1,9 @@
-import { Phone } from "lucide-react";
+import { Mail } from "lucide-react";
 import type { ReactElement } from "react";
 
 import { BrandMark } from "@/components/site/brand";
 import { ThemeToggle } from "@/components/site/theme-toggle";
-import { SITE, telHref } from "@/lib/site";
+import { SITE } from "@/lib/site";
 
 const LINKS = [
   { href: "#services", label: "שירותים" },
@@ -42,12 +42,12 @@ export function SiteHeader(): ReactElement {
         <div className="flex items-center gap-2">
           <ThemeToggle />
           <a
-            href={telHref(SITE.infoLine)}
+            href="#contact"
             className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground transition-transform hover:scale-[1.03]"
           >
-            <Phone className="size-4" />
-            <span className="hidden sm:inline">חייגו אלינו</span>
-            <span className="sm:hidden">חייגו</span>
+            <Mail className="size-4" />
+            <span className="hidden sm:inline">שליחת הודעה</span>
+            <span className="sm:hidden">הודעה</span>
           </a>
         </div>
       </div>
