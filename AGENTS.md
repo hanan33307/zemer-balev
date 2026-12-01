@@ -54,5 +54,9 @@ standard. Only Oxlint loads `tools/oxlint/`, `@cloudflare/oxlint-config`,
 them unused.
 
 ## Project rules
-- Event list and info-line number live in src/lib/events.ts (static) — why: owner has no admin yet; move to a table if editing is requested.
+- Event list lives in src/lib/events.ts and brand/phone/WhatsApp in src/lib/site.ts (both static) — why: owner has no admin yet; move to a table if editing is requested.
+- Page sections are one component each under src/components/site/, assembled by src/routes/index.tsx — why: the owner asks for sections to be added, reordered or dropped.
+- Design tokens (warm parchment, candlelit stage, gold) and the keyframes live in src/styles.css — why: sections share them, so a colour changes in one place.
+- Target older phone browsers: no toSorted/at-style recent APIs in shipped code, and every animation stops under prefers-reduced-motion.
+- Song requests open WhatsApp instead of saving to the database — why: a new table needs a Lovable migration, which this repo must not write by hand.
 - Update sign-ups insert from the browser into `update_subscribers` (anon insert-only RLS, DB check constraints) — why: no secrets needed, visitors can't read rows.
