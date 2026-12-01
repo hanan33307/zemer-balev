@@ -21,14 +21,21 @@ function partsUntil(target: Date, now: Date): Parts {
 
 function Cell({ value, label }: { value: number; label: string }): ReactElement {
   return (
-    <div className="flex min-w-16 flex-col items-center rounded-2xl border border-gold/25 bg-white/5 px-3 py-2 backdrop-blur-sm sm:min-w-20 sm:px-4 sm:py-3">
+    <div className="relative flex min-w-[4.25rem] flex-col items-center overflow-hidden rounded-xl border border-neon/25 bg-ink/60 px-3 py-2.5 sm:min-w-20 sm:px-4">
       <span
-        dir="ltr"
-        className="font-display text-2xl font-bold tabular-nums text-gold sm:text-3xl"
-      >
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 h-px"
+        style={{
+          background:
+            "linear-gradient(90deg, transparent, color-mix(in oklch, var(--neon) 80%, transparent), transparent)",
+        }}
+      />
+      <span dir="ltr" className="mono-nums text-2xl font-semibold text-neon sm:text-3xl">
         {String(value).padStart(2, "0")}
       </span>
-      <span className="mt-0.5 text-[11px] text-hero-foreground/60 sm:text-xs">{label}</span>
+      <span className="mt-1 text-[10px] tracking-wider text-hero-foreground/45 sm:text-[11px]">
+        {label}
+      </span>
     </div>
   );
 }
@@ -52,15 +59,15 @@ export function Countdown({ target }: { target: Date }): ReactElement | null {
 
   const parts = partsUntil(target, now);
   if (target.getTime() <= now.getTime()) {
-    return (
-      <p className="text-lg font-medium text-gold">האירוע מתקיים עכשיו — מוזמנים להצטרף!</p>
-    );
+    return <p className="text-lg font-medium text-neon">האירוע מתקיים עכשיו — מוזמנים להצטרף!</p>;
   }
 
   return (
     <div>
-      <p className="text-sm text-hero-foreground/60">נותרו עד האירוע</p>
-      <div className="mt-2 flex gap-2 sm:gap-3" dir="rtl">
+      <p className="mono-nums text-[11px] tracking-[0.18em] text-hero-foreground/45">
+        T–MINUS
+      </p>
+      <div className="mt-2 flex gap-2 sm:gap-2.5" dir="rtl">
         <Cell value={parts.days} label="ימים" />
         <Cell value={parts.hours} label="שעות" />
         <Cell value={parts.minutes} label="דקות" />

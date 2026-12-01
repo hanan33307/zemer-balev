@@ -2,7 +2,7 @@ import { Bell, CalendarDays, CalendarPlus, Clock, MapPin, Navigation, Ticket } f
 import type { ReactElement, ReactNode } from "react";
 
 import { Countdown } from "@/components/site/countdown";
-import { EqualizerBars, FloatingNotes } from "@/components/site/stage-decor";
+import { EqualizerBars, GridBackdrop, ScanSweep, WaveLine } from "@/components/site/stage-decor";
 import { eventDate, formatDay, formatTime, googleCalendarUrl, wazeUrl } from "@/lib/events";
 import type { ShowEvent } from "@/lib/events";
 import { EVENT_KINDS, SITE } from "@/lib/site";
@@ -24,8 +24,8 @@ function venueText(event: ShowEvent): string {
 function Detail({ icon, children }: { icon: ReactNode; children: string }): ReactElement {
   return (
     <div className="flex items-start gap-2.5">
-      <span className="mt-0.5 shrink-0 text-gold">{icon}</span>
-      <span className="min-w-0 text-hero-foreground/90">{children}</span>
+      <span className="mt-0.5 shrink-0 text-neon">{icon}</span>
+      <span className="min-w-0 text-hero-foreground/85">{children}</span>
     </div>
   );
 }
@@ -34,23 +34,33 @@ export function Hero({ event }: { event: ShowEvent }): ReactElement {
   return (
     <section
       id="top"
-      className="stage-surface grain relative overflow-hidden rounded-[2rem] text-hero-foreground shadow-2xl"
+      className="console relative overflow-hidden rounded-[2rem] text-hero-foreground"
     >
-      <FloatingNotes />
+      <GridBackdrop />
+      <ScanSweep />
 
-      <div className="relative z-10 px-6 pt-10 pb-28 sm:px-12 sm:pt-16 sm:pb-32">
+      <div className="relative z-10 px-6 pt-12 pb-28 sm:px-12 sm:pt-16 sm:pb-32">
         <div className="animate-rise-in">
-          <h1 className="text-balance font-display text-4xl font-bold leading-[1.1] sm:text-6xl">
+          <p className="mono-nums inline-flex items-center gap-2 rounded-full border border-neon/30 bg-neon/10 px-3.5 py-1.5 text-[11px] tracking-[0.2em] text-neon">
+            <span className="animate-glow-pulse size-1.5 rounded-full bg-neon" />
+            LIVE MUSIC
+          </p>
+
+          <h1 className="text-balance mt-5 font-display text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-6xl">
             {SITE.name}
           </h1>
-          <p className="mt-3 font-display text-xl text-gold sm:text-2xl">{SITE.tagline}</p>
+          <p className="neon-text mt-3 font-display text-xl font-semibold sm:text-2xl">
+            {SITE.tagline}
+          </p>
+
+          <WaveLine className="mt-6 h-8 max-w-sm opacity-70" />
 
           <div className="mt-6 flex flex-wrap gap-2">
             {EVENT_KINDS.slice(0, 4).map((kind) => (
               <a
                 key={kind}
                 href="#contact"
-                className="rounded-full border border-hero-foreground/20 px-3.5 py-1.5 text-sm text-hero-foreground/80 transition-colors hover:border-gold/70 hover:text-gold"
+                className="rounded-full border border-hero-foreground/15 px-3.5 py-1.5 text-sm text-hero-foreground/75 transition-all hover:border-neon/70 hover:text-neon"
               >
                 {kind}
               </a>
@@ -59,25 +69,30 @@ export function Hero({ event }: { event: ShowEvent }): ReactElement {
         </div>
 
         <div
-          className="animate-rise-in mt-9 rounded-3xl border border-gold/25 bg-white/5 p-5 sm:p-7"
-          style={{ animationDelay: "0.08s" }}
+          className="signal-ring animate-rise-in glass-dark mt-10 rounded-3xl p-5 sm:p-7"
+          style={{ animationDelay: "0.1s" }}
         >
-          <p className="inline-flex items-center gap-2 rounded-full border border-gold/30 bg-gold/10 px-4 py-1.5 text-xs font-medium tracking-wide text-gold">
-            <span className="animate-glow-pulse size-1.5 rounded-full bg-gold" />
-            {event.kicker.length > 0 ? `${event.kicker} · האירוע הקרוב` : "האירוע הקרוב"}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="mono-nums text-[11px] tracking-[0.18em] text-neon">
+              {event.kicker.length > 0 ? event.kicker : "האירוע הקרוב"}
+            </p>
+            <span className="mono-nums flex items-center gap-1.5 text-[11px] text-hero-foreground/50">
+              <span className="animate-glow-pulse size-1.5 rounded-full bg-neon" />
+              ON AIR
+            </span>
+          </div>
 
-          <h2 className="text-balance mt-4 font-display text-2xl font-bold leading-tight sm:text-3xl">
+          <h2 className="text-balance mt-3 font-display text-2xl font-bold leading-tight sm:text-4xl">
             {event.title}
           </h2>
 
           {event.description.length > 0 && (
-            <p className="mt-3 text-lg leading-relaxed text-hero-foreground/80">
+            <p className="mt-3 leading-relaxed text-hero-foreground/75 sm:text-lg">
               {event.description}
             </p>
           )}
 
-          <div className="mt-6 grid gap-3.5 text-base sm:grid-cols-2">
+          <div className="mt-6 grid gap-3.5 border-t border-hero-foreground/10 pt-6 text-base sm:grid-cols-2">
             <Detail icon={<CalendarDays className="size-5" />}>{formatDay(event)}</Detail>
             <Detail icon={<Clock className="size-5" />}>{timeText(event)}</Detail>
             {venueText(event).length > 0 && (
@@ -93,7 +108,7 @@ export function Hero({ event }: { event: ShowEvent }): ReactElement {
               {event.lineup.map((name) => (
                 <span
                   key={name}
-                  className="rounded-full border border-hero-foreground/15 px-3 py-1 text-sm text-hero-foreground/75"
+                  className="rounded-full border border-hero-foreground/15 px-3 py-1 text-sm text-hero-foreground/70"
                 >
                   {name}
                 </span>
@@ -110,7 +125,7 @@ export function Hero({ event }: { event: ShowEvent }): ReactElement {
                   href={wazeUrl(event.address)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex h-14 items-center justify-center gap-2 rounded-full bg-gold px-8 text-lg font-bold text-ink shadow-lg shadow-gold/20 transition-transform hover:scale-[1.03]"
+                  className="neon-glow inline-flex h-14 items-center justify-center gap-2 rounded-2xl bg-neon px-8 text-lg font-bold text-ink transition-transform hover:scale-[1.03]"
                 >
                   <Navigation className="size-5" />
                   ניווט בוויז
@@ -118,7 +133,7 @@ export function Hero({ event }: { event: ShowEvent }): ReactElement {
               ) : (
                 <a
                   href="#subscribe"
-                  className="inline-flex h-14 items-center justify-center gap-2 rounded-full bg-gold px-8 text-lg font-bold text-ink shadow-lg shadow-gold/20 transition-transform hover:scale-[1.03]"
+                  className="neon-glow inline-flex h-14 items-center justify-center gap-2 rounded-2xl bg-neon px-7 text-base font-bold text-ink transition-transform hover:scale-[1.03] sm:text-lg"
                 >
                   <Bell className="size-5" />
                   עדכנו אותי כשיפורסמו פרטים
@@ -128,7 +143,7 @@ export function Hero({ event }: { event: ShowEvent }): ReactElement {
                 href={googleCalendarUrl(event)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-14 items-center justify-center gap-2 rounded-full border border-hero-foreground/25 px-6 text-base font-medium text-hero-foreground transition-colors hover:bg-white/10"
+                className="inline-flex h-14 items-center justify-center gap-2 rounded-2xl border border-hero-foreground/20 px-6 text-base font-medium text-hero-foreground transition-colors hover:border-neon/60 hover:text-neon"
               >
                 <CalendarPlus className="size-5" />
                 הוספה ליומן
@@ -137,14 +152,14 @@ export function Hero({ event }: { event: ShowEvent }): ReactElement {
           </div>
 
           {event.note.length > 0 && (
-            <p className="mt-5 text-sm text-hero-foreground/55">{event.note}</p>
+            <p className="mono-nums mt-5 text-sm text-hero-foreground/45">{event.note}</p>
           )}
         </div>
 
-        <p className="mt-8 max-w-xl text-base text-hero-foreground/70 sm:text-lg">{SITE.blurb}</p>
+        <p className="mt-8 max-w-xl leading-relaxed text-hero-foreground/65">{SITE.blurb}</p>
       </div>
 
-      <EqualizerBars className="absolute inset-x-0 bottom-0 h-24 opacity-70" />
+      <EqualizerBars className="absolute inset-x-0 bottom-0 h-24" />
     </section>
   );
 }

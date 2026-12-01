@@ -70,7 +70,7 @@ function Index(): ReactElement {
             className="stage-surface rounded-[2rem] p-10 text-center text-hero-foreground"
           >
             <h1 className="font-display text-4xl font-bold">{SITE.name}</h1>
-            <p className="mt-3 font-display text-xl text-gold">{SITE.tagline}</p>
+            <p className="mt-3 font-display text-xl text-neon">{SITE.tagline}</p>
             <p className="mt-4 text-hero-foreground/70">
               התאריכים הבאים בדרך. השאירו פרטים ונעדכן אתכם ראשונים.
             </p>

@@ -1,23 +1,27 @@
 import { CalendarPlus, MapPin, Navigation, Ticket } from "lucide-react";
 import type { ReactElement } from "react";
 
-import { WaveRule } from "@/components/site/stage-decor";
+import { Reveal, SectionHead } from "@/components/site/stage-decor";
 import { formatShortDate, formatTime, googleCalendarUrl, wazeUrl } from "@/lib/events";
 import type { ShowEvent } from "@/lib/events";
 
 function EventRow({ event }: { event: ShowEvent }): ReactElement {
   return (
-    <li className="group relative rounded-3xl bg-card p-5 shadow-sm transition-shadow hover:shadow-md sm:p-6">
+    <li className="group relative overflow-hidden rounded-3xl border border-border bg-card p-5 transition-all duration-300 hover:-translate-y-1 hover:border-neon/60 sm:p-6">
       <div className="grid gap-5 sm:grid-cols-[auto_1fr_auto] sm:items-center">
-        <div className="flex size-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-hero text-hero-foreground">
-          <span dir="ltr" className="font-display text-lg font-bold text-gold">
+        <div className="flex size-16 shrink-0 flex-col items-center justify-center rounded-2xl border border-neon/25 bg-ink">
+          <span dir="ltr" className="mono-nums text-lg font-semibold text-neon">
             {formatShortDate(event)}
           </span>
-          <span className="text-[11px] text-hero-foreground/60">{formatTime(event)}</span>
+          <span className="mono-nums text-[10px] text-hero-foreground/45">
+            {formatTime(event)}
+          </span>
         </div>
 
         <div className="min-w-0">
-          <p className="text-xs font-medium tracking-wide text-primary">{event.kicker}</p>
+          {event.kicker.length > 0 && (
+            <p className="mono-nums text-[11px] tracking-wider text-primary">{event.kicker}</p>
+          )}
           <h3 className="mt-0.5 font-display text-xl font-bold">{event.title}</h3>
           <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
             {event.venue.length > 0 && (
@@ -42,7 +46,7 @@ function EventRow({ event }: { event: ShowEvent }): ReactElement {
               target="_blank"
               rel="noopener noreferrer"
               aria-label={`ניווט בוויז אל ${event.venue}`}
-              className="inline-flex h-11 items-center gap-2 rounded-full bg-secondary px-4 text-sm font-medium transition-colors hover:bg-accent"
+              className="inline-flex h-11 items-center gap-2 rounded-xl bg-secondary px-4 text-sm font-medium transition-colors hover:bg-neon hover:text-ink"
             >
               <Navigation className="size-4" />
               וויז
@@ -53,7 +57,7 @@ function EventRow({ event }: { event: ShowEvent }): ReactElement {
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`הוספת ${event.title} ליומן`}
-            className="inline-flex h-11 items-center gap-2 rounded-full border border-border px-4 text-sm font-medium transition-colors hover:bg-secondary"
+            className="inline-flex h-11 items-center gap-2 rounded-xl border border-border px-4 text-sm font-medium transition-colors hover:border-neon/60 hover:text-primary"
           >
             <CalendarPlus className="size-4" />
             ליומן
@@ -70,15 +74,19 @@ export function Upcoming({ events }: { events: Array<ShowEvent> }): ReactElement
   }
   return (
     <section id="events" className="scroll-mt-24">
-      <div className="text-center">
-        <h2 className="font-display text-3xl font-bold">האירועים הבאים</h2>
-        <p className="mt-2 text-muted-foreground">כל הערבים הקרובים — שמרו את התאריך</p>
-        <WaveRule className="mx-auto mt-5 max-w-xs" />
-      </div>
+      <Reveal>
+        <SectionHead
+          index="02 / SCHEDULE"
+          title="האירועים הבאים"
+          subtitle="כל הערבים הקרובים — שמרו את התאריך"
+        />
+      </Reveal>
 
-      <ul className="mt-7 grid gap-4">
-        {events.map((event) => (
-          <EventRow key={event.id} event={event} />
+      <ul className="mt-8 grid gap-4">
+        {events.map((event, i) => (
+          <Reveal key={event.id} delay={i * 80}>
+            <EventRow event={event} />
+          </Reveal>
         ))}
       </ul>
     </section>

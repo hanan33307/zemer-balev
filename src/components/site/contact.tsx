@@ -2,6 +2,7 @@ import { CircleCheck, Send } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { ReactElement, SyntheticEvent } from "react";
 
+import { GridBackdrop } from "@/components/site/stage-decor";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -49,12 +50,16 @@ export function Contact({ prefill }: { prefill: string }): ReactElement {
   return (
     <section
       id="contact"
-      className="stage-surface grain relative scroll-mt-24 overflow-hidden rounded-[2rem] p-6 text-hero-foreground sm:p-10"
+      className="console relative scroll-mt-24 overflow-hidden rounded-[2rem] p-6 text-hero-foreground sm:p-10"
     >
+      <GridBackdrop />
       <div className="relative z-10 mx-auto max-w-2xl">
         <div className="text-center">
-          <p className="text-sm font-semibold tracking-wide text-gold">בואו נדבר</p>
-          <h2 className="mt-2 font-display text-3xl font-bold sm:text-4xl">
+          <p className="mono-nums inline-flex items-center gap-2 text-xs tracking-widest text-neon">
+            <span className="animate-glow-pulse size-1.5 rounded-full bg-neon" />
+            07 / CONTACT
+          </p>
+          <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
             מגיעים להרים לכם את האירוע
           </h2>
           <p className="mt-2 text-hero-foreground/70">
@@ -63,8 +68,8 @@ export function Contact({ prefill }: { prefill: string }): ReactElement {
         </div>
 
         {done ? (
-          <div className="mt-8 rounded-3xl border border-gold/40 bg-white/5 p-8 text-center">
-            <CircleCheck className="mx-auto size-10 text-gold" />
+          <div className="mt-8 rounded-3xl border border-neon/40 bg-white/5 p-8 text-center">
+            <CircleCheck className="mx-auto size-10 text-neon" />
             <p className="mt-3 text-xl font-bold">ההודעה נשלחה!</p>
             <p className="mt-1 text-hero-foreground/70">נחזור אליכם בהקדם.</p>
           </div>
@@ -82,8 +87,8 @@ export function Contact({ prefill }: { prefill: string }): ReactElement {
                     }}
                     className={
                       kind === option
-                        ? "rounded-full border border-gold bg-gold px-4 py-2 text-sm font-semibold text-ink"
-                        : "rounded-full border border-hero-foreground/25 px-4 py-2 text-sm text-hero-foreground/80 transition-colors hover:border-gold/60"
+                        ? "neon-glow rounded-full border border-neon bg-neon px-4 py-2 text-sm font-semibold text-ink"
+                        : "rounded-full border border-hero-foreground/15 px-4 py-2 text-sm text-hero-foreground/75 transition-all hover:border-neon/70 hover:text-neon"
                     }
                   >
                     {option}
@@ -103,7 +108,7 @@ export function Contact({ prefill }: { prefill: string }): ReactElement {
                   onChange={(e) => {
                     setName(e.target.value);
                   }}
-                  className="h-12 border-hero-foreground/20 bg-white/10 text-hero-foreground"
+                  className="h-12 rounded-xl border-hero-foreground/20 bg-white/5 text-hero-foreground"
                 />
               </div>
               <div className="grid gap-2">
@@ -118,7 +123,7 @@ export function Contact({ prefill }: { prefill: string }): ReactElement {
                   onChange={(e) => {
                     setPhone(e.target.value);
                   }}
-                  className="h-12 border-hero-foreground/20 bg-white/10 text-right text-hero-foreground"
+                  className="h-12 rounded-xl border-hero-foreground/20 bg-white/5 text-right text-hero-foreground"
                 />
               </div>
             </div>
@@ -136,7 +141,7 @@ export function Contact({ prefill }: { prefill: string }): ReactElement {
                 onChange={(e) => {
                   setEmail(e.target.value);
                 }}
-                className="h-12 border-hero-foreground/20 bg-white/10 text-right text-hero-foreground"
+                className="h-12 rounded-xl border-hero-foreground/20 bg-white/5 text-right text-hero-foreground"
               />
             </div>
 
@@ -151,7 +156,7 @@ export function Contact({ prefill }: { prefill: string }): ReactElement {
                 onChange={(e) => {
                   setBody(e.target.value);
                 }}
-                className="border-hero-foreground/20 bg-white/10 text-hero-foreground placeholder:text-hero-foreground/40"
+                className="rounded-xl border-hero-foreground/20 bg-white/5 text-hero-foreground placeholder:text-hero-foreground/35"
               />
             </div>
 
@@ -164,7 +169,7 @@ export function Contact({ prefill }: { prefill: string }): ReactElement {
             <button
               type="submit"
               disabled={sending}
-              className="inline-flex h-13 w-full items-center justify-center gap-2 rounded-xl bg-gold px-7 text-lg font-bold text-ink transition-transform hover:scale-[1.02] disabled:opacity-60"
+              className="neon-glow inline-flex h-13 w-full items-center justify-center gap-2 rounded-xl bg-neon px-7 text-lg font-bold text-ink transition-transform hover:scale-[1.02] disabled:opacity-60"
             >
               <Send className="size-5" />
               {sending ? "שולח…" : "שלחו לי הצעה"}

@@ -35,10 +35,10 @@ export function Subscribe(): ReactElement {
   return (
     <section
       id="subscribe"
-      className="scroll-mt-24 rounded-[2rem] border border-gold/30 bg-secondary/60 p-6 sm:p-10"
+      className="signal-ring scroll-mt-24 rounded-[2rem] border border-neon/25 bg-card p-6 sm:p-10"
     >
       <div className="mx-auto max-w-2xl text-center">
-        <h2 className="font-display text-3xl font-bold">שלא תפספסו ערב</h2>
+        <h2 className="font-display text-3xl font-extrabold tracking-tight">שלא תפספסו ערב</h2>
         <p className="mt-2 text-muted-foreground">
           השאירו שם וכתובת מייל — נעדכן אתכם במייל לפני כל אירוע, בלי הצפה.
         </p>
@@ -66,7 +66,7 @@ export function Subscribe(): ReactElement {
               onChange={(e) => {
                 setName(e.target.value);
               }}
-              className="h-12 bg-card"
+              className="h-12 rounded-xl bg-background"
             />
           </div>
           <div className="grid gap-2 text-right">
@@ -81,13 +81,13 @@ export function Subscribe(): ReactElement {
               onChange={(e) => {
                 setEmail(e.target.value);
               }}
-              className="h-12 bg-card text-right"
+              className="h-12 rounded-xl bg-background text-right"
             />
           </div>
           <button
             type="submit"
             disabled={sending}
-            className="inline-flex h-12 items-center justify-center rounded-xl bg-primary px-6 font-semibold text-primary-foreground transition-transform hover:scale-[1.03] disabled:opacity-60"
+            className="neon-glow inline-flex h-12 items-center justify-center rounded-xl bg-primary px-6 font-semibold text-primary-foreground transition-transform hover:scale-[1.03] disabled:opacity-60"
           >
             {sending ? "שולח…" : "עדכנו אותי"}
           </button>

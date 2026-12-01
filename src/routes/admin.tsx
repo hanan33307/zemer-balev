@@ -214,7 +214,7 @@ function MessagesPanel({
           className={
             m.handled
               ? "rounded-2xl border border-border/60 bg-card/60 p-5 opacity-70"
-              : "rounded-2xl border border-gold/40 bg-card p-5"
+              : "rounded-2xl border border-neon/40 bg-card p-5"
           }
         >
           <div className="flex flex-wrap items-start justify-between gap-3">

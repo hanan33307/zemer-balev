@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 
+import { Reveal, SectionHead } from "@/components/site/stage-decor";
 import {
   Accordion,
   AccordionContent,
@@ -33,11 +34,15 @@ const FAQ = [
 export function Faq(): ReactElement {
   return (
     <section id="faq" className="scroll-mt-24">
-      <div className="text-center">
-        <h2 className="font-display text-3xl font-bold">שאלות נפוצות</h2>
-      </div>
+      <Reveal>
+        <SectionHead index="08 / FAQ" title="שאלות נפוצות" />
+      </Reveal>
 
-      <Accordion type="single" collapsible className="mt-7 rounded-3xl bg-card px-5 shadow-sm">
+      <Accordion
+        type="single"
+        collapsible
+        className="mt-8 rounded-3xl border border-border bg-card px-5"
+      >
         {FAQ.map((item) => (
           <AccordionItem key={item.q} value={item.q}>
             <AccordionTrigger className="text-right text-base font-medium">

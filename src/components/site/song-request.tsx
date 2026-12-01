@@ -2,6 +2,7 @@ import { Send } from "lucide-react";
 import { useState } from "react";
 import type { ReactElement, SyntheticEvent } from "react";
 
+import { GridBackdrop } from "@/components/site/stage-decor";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -23,11 +24,19 @@ export function SongRequest({ onRequest }: { onRequest: (song: string) => void }
   return (
     <section
       id="requests"
-      className="stage-surface grain relative scroll-mt-24 overflow-hidden rounded-[2rem] p-6 text-hero-foreground sm:p-10"
+      className="console relative scroll-mt-24 overflow-hidden rounded-[2rem] p-6 text-hero-foreground sm:p-10"
     >
+      <GridBackdrop />
+
       <div className="relative z-10 mx-auto max-w-xl text-center">
-        <h2 className="font-display text-3xl font-bold">איזה ניגון אתם רוצים לשמוע?</h2>
-        <p className="mt-2 text-hero-foreground/70">
+        <p className="mono-nums inline-flex items-center gap-2 text-xs tracking-widest text-neon">
+          <span className="animate-glow-pulse size-1.5 rounded-full bg-neon" />
+          06 / REQUESTS
+        </p>
+        <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight">
+          איזה ניגון אתם רוצים לשמוע?
+        </h2>
+        <p className="mt-2 text-hero-foreground/65">
           כתבו שם של שיר או ניגון, ונשתדל לנגן אותו בערב הקרוב.
         </p>
 
@@ -44,12 +53,12 @@ export function SongRequest({ onRequest }: { onRequest: (song: string) => void }
               onChange={(e) => {
                 setSong(e.target.value);
               }}
-              className="h-13 border-hero-foreground/20 bg-white/10 text-hero-foreground placeholder:text-hero-foreground/40"
+              className="h-13 rounded-xl border-hero-foreground/20 bg-white/5 text-hero-foreground placeholder:text-hero-foreground/35"
             />
           </div>
           <button
             type="submit"
-            className="inline-flex h-13 items-center justify-center gap-2 rounded-xl bg-gold px-7 font-bold text-ink transition-transform hover:scale-[1.03]"
+            className="neon-glow inline-flex h-13 items-center justify-center gap-2 rounded-xl bg-neon px-7 font-bold text-ink transition-transform hover:scale-[1.03]"
           >
             <Send className="size-4" />
             שליחת בקשה
@@ -64,7 +73,7 @@ export function SongRequest({ onRequest }: { onRequest: (song: string) => void }
               onClick={() => {
                 setSong(name);
               }}
-              className="rounded-full border border-hero-foreground/20 px-3.5 py-1.5 text-sm text-hero-foreground/75 transition-colors hover:border-gold/60 hover:text-gold"
+              className="rounded-full border border-hero-foreground/15 px-3.5 py-1.5 text-sm text-hero-foreground/70 transition-all hover:border-neon/70 hover:text-neon"
             >
               {name}
             </button>
