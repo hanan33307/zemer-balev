@@ -6,7 +6,15 @@ import { Reveal, SectionHead } from "@/components/site/stage-decor";
 import { youtubeEmbedUrl, youtubeThumbUrl, youtubeWatchUrl } from "@/lib/content";
 import type { VideoClip } from "@/lib/content";
 
-function Stage({ clip, playing }: { clip: VideoClip; playing: boolean }): ReactElement {
+function Stage({
+  clip,
+  playing,
+  onPlay,
+}: {
+  clip: VideoClip;
+  playing: boolean;
+  onPlay: () => void;
+}): ReactElement {
   if (playing) {
     return (
       <div className="signal-ring relative aspect-video overflow-hidden rounded-3xl bg-ink">
@@ -22,18 +30,23 @@ function Stage({ clip, playing }: { clip: VideoClip; playing: boolean }): ReactE
     );
   }
   return (
-    <div className="relative aspect-video overflow-hidden rounded-3xl border border-border bg-ink">
+    <button
+      type="button"
+      onClick={onPlay}
+      aria-label={`נגן את ${clip.title}`}
+      className="group relative block aspect-video w-full overflow-hidden rounded-3xl border border-border bg-ink"
+    >
       <img
         src={youtubeThumbUrl(clip.youtubeId)}
         alt=""
-        className="size-full object-cover opacity-75"
+        className="size-full object-cover opacity-75 transition-opacity duration-300 group-hover:opacity-90"
       />
-      <span className="absolute inset-0 flex items-center justify-center bg-ink/30">
-        <span className="neon-glow flex size-16 items-center justify-center rounded-full bg-neon text-ink">
+      <span className="absolute inset-0 flex items-center justify-center bg-ink/30 transition-colors duration-300 group-hover:bg-ink/20">
+        <span className="neon-glow flex size-16 items-center justify-center rounded-full bg-neon text-ink transition-transform duration-300 group-hover:scale-110">
           <CirclePlay className="size-9" />
         </span>
       </span>
-    </div>
+    </button>
   );
 }
 
@@ -120,6 +133,9 @@ export function Videos({ clips }: { clips: Array<VideoClip> }): ReactElement | n
           <Stage
             clip={active}
             playing={playing}
+            onPlay={() => {
+              setPlaying(true);
+            }}
           />
           <div className="mt-3 flex items-center justify-between gap-3">
             <p className="min-w-0 truncate text-lg font-bold">{active.title}</p>
