@@ -1,14 +1,32 @@
-# Welcome to your Lovable project
+# Zemer BaLev
+
+אני בונה אתר לעסק של אירועי זיצים וערבי שירה (הופעות מוזיקה יהודית/חסידית).
+
+אני רוצה אתר פשוט בעברית, מותאם לנייד, עם:
+
+1. למעלה - בלוק בולט עם האירוע הקרוב: תאריך, שעה, מקום, מחיר, וכפתור ניווט בוויז.
+
+2. מספר טלפון בולט של קו מידע טלפוני, עם טקסט שמסביר שאפשר להתקשר לשמוע עדכון ולהשאיר שאלה.
+
+3. רשימה של האירועים הבאים (אם יש יותר מאחד).
+
+4. טופס הרשמה לעדכונים - שם וטלפון.
+
+5. חלק של שאלות נפוצות.
+
+בלי הרשמה בתשלום ובלי מערכת כרטיסים בשלב הזה - רק את זה.
+
+עיצוב נקי וחם, לא עמוס, גופן עברי קריא.
 
 This project was built with [Lovable](https://lovable.dev).
 
 ## Build with Lovable
 
-Open your project in the [Lovable editor](https://lovable.dev) and keep building.
+Continue developing this project in the [Lovable editor](https://lovable.dev/projects/03c9dbbd-a684-40d9-bb27-55c0855c54f9).
 
 - **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
-- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
+- **Stay in sync**: every change made in Lovable is committed straight to this repository.
+- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
 
 ## Development
 
@@ -20,10 +38,3 @@ cd <repository-name>
 npm i
 npm run dev
 ```
-
-## Built with
-
-- TanStack Start
-- TypeScript
-- React
-- Tailwind CSS
