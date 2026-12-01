@@ -1,0 +1,64 @@
+import { z } from "zod";
+
+const phoneRule = z
+  .string()
+  .trim()
+  .regex(/^[0-9+\- ]{9,15}$/u, { message: "נא למלא מספר טלפון תקין" });
+
+export const messageSchema = z.object({
+  name: z.string().trim().min(1, { message: "נא למלא שם" }).max(100, { message: "השם ארוך מדי" }),
+  phone: phoneRule,
+  email: z
+    .string()
+    .trim()
+    .max(150, { message: "המייל ארוך מדי" })
+    .refine((v) => v.length === 0 || /^[^@\s]+@[^@\s]+\.[^@\s]+$/u.test(v), {
+      message: "נא למלא כתובת מייל תקינה",
+    }),
+  kind: z.string().trim().max(60),
+  body: z
+    .string()
+    .trim()
+    .min(2, { message: "נא לכתוב הודעה" })
+    .max(2000, { message: "ההודעה ארוכה מדי" }),
+});
+
+export type MessageInput = z.infer<typeof messageSchema>;
+
+export const eventSchema = z.object({
+  id: z.uuid().nullable(),
+  title: z.string().trim().min(1, { message: "נא למלא כותרת" }).max(160),
+  kicker: z.string().trim().max(80),
+  starts: z.string().min(1, { message: "נא למלא תאריך ושעה" }),
+  doors: z.string().trim().max(10),
+  venue: z.string().trim().max(120),
+  address: z.string().trim().max(200),
+  city: z.string().trim().max(80),
+  price: z.string().trim().max(40),
+  lineup: z.string().trim().max(300),
+  note: z.string().trim().max(300),
+  published: z.boolean(),
+});
+
+export type EventInput = z.infer<typeof eventSchema>;
+
+export const videoSchema = z.object({
+  id: z.uuid().nullable(),
+  title: z.string().trim().min(1, { message: "נא למלא כותרת" }).max(160),
+  youtubeId: z
+    .string()
+    .trim()
+    .regex(/^[\w-]{11}$/u, { message: "מזהה יוטיוב לא תקין" }),
+  sortOrder: z.number().int().min(0).max(999),
+  published: z.boolean(),
+});
+
+export type VideoInput = z.infer<typeof videoSchema>;
+
+export const adminCodeSchema = z.object({
+  code: z.string().min(1, { message: "נא להקליד קוד" }).max(200),
+});
+
+export const idSchema = z.object({ id: z.uuid() });
+
+export const handledSchema = z.object({ id: z.uuid(), handled: z.boolean() });

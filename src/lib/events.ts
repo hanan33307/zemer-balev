@@ -24,7 +24,7 @@ export const EVENTS: Array<ShowEvent> = [
     address: "רחוב הרב קוק 12, ירושלים",
     city: "ירושלים",
     price: "₪60",
-    lineup: ["זמר בלב", "תזמורת הבית", "מקהלת הנערים"],
+    lineup: ["תזמורת הבית", "מקהלת הנערים"],
     note: "ישיבה בהפרדה · חניה בחצר",
     soldOut: false,
   },
@@ -38,7 +38,7 @@ export const EVENTS: Array<ShowEvent> = [
     address: "שדרות הנשיא 5, בני ברק",
     city: "בני ברק",
     price: "₪50",
-    lineup: ["זמר בלב", "כליזמרים"],
+    lineup: ["כליזמרים"],
     note: "הדלקת נרות ציבורית בפתיחה",
     soldOut: false,
   },
@@ -52,11 +52,46 @@ export const EVENTS: Array<ShowEvent> = [
     address: "רחוב החלוצים 30, צפת",
     city: "צפת",
     price: "₪70",
-    lineup: ["זמר בלב", "אורח מיוחד"],
+    lineup: ["אורח מיוחד"],
     note: "מספר מקומות מוגבל",
     soldOut: false,
   },
 ];
+
+export interface EventRowLike {
+  id: string;
+  title: string;
+  kicker: string | null;
+  starts: string;
+  doors: string | null;
+  venue: string | null;
+  address: string | null;
+  city: string | null;
+  price: string | null;
+  lineup: string | null;
+  note: string | null;
+}
+
+export function fromRow(row: EventRowLike): ShowEvent {
+  const lineup = (row.lineup ?? "")
+    .split(",")
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0);
+  return {
+    id: row.id,
+    title: row.title,
+    kicker: row.kicker ?? "",
+    starts: row.starts,
+    doors: row.doors ?? "",
+    venue: row.venue ?? "",
+    address: row.address ?? "",
+    city: row.city ?? "",
+    price: row.price ?? "",
+    lineup,
+    note: row.note ?? "",
+    soldOut: false,
+  };
+}
 
 export function wazeUrl(address: string): string {
   return `https://waze.com/ul?q=${encodeURIComponent(address)}&navigate=yes`;

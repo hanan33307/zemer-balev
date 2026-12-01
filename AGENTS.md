@@ -54,9 +54,17 @@ standard. Only Oxlint loads `tools/oxlint/`, `@cloudflare/oxlint-config`,
 them unused.
 
 ## Project rules
-- Event list lives in src/lib/events.ts and brand/phone/WhatsApp in src/lib/site.ts (both static) — why: owner has no admin yet; move to a table if editing is requested.
+- Brand copy, phone and WhatsApp live in src/lib/site.ts; the services, testimonials and fallback video list in src/lib/content.ts; the fallback event list in src/lib/events.ts — why: they are the content the owner edits most, and they seed the site before the tables hold anything.
 - Page sections are one component each under src/components/site/, assembled by src/routes/index.tsx — why: the owner asks for sections to be added, reordered or dropped.
-- Design tokens (warm parchment, candlelit stage, gold) and the keyframes live in src/styles.css — why: sections share them, so a colour changes in one place.
+- Design tokens (warm parchment, candlelit stage, gold) and the keyframes live in src/styles.css, with a matching `.dark` block — why: sections share them, so a colour changes in one place, and every surface must stay readable in both themes.
+- Theme: `.dark` on `<html>`, set before paint by THEME_SCRIPT in src/lib/theme.ts and toggled in the header — why: a flash of the wrong theme on load looks broken.
+- The logo (public/logo.png) is dark line art, so it needs `logo-auto`/`logo-on-dark` from styles.css to invert on dark surfaces.
 - Target older phone browsers: no toSorted/at-style recent APIs in shipped code, and every animation stops under prefers-reduced-motion.
-- Song requests open WhatsApp instead of saving to the database — why: a new table needs a Lovable migration, which this repo must not write by hand.
 - Update sign-ups insert from the browser into `update_subscribers` (anon insert-only RLS, DB check constraints) — why: no secrets needed, visitors can't read rows.
+
+## Admin and the site tables
+- The admin area is /admin, guarded by the `ADMIN_CODE` secret, which Lovable holds. There is no fallback code in the repo, and `src/lib/admin.server.ts` refuses every request without it.
+- Everything else goes through server functions in src/lib/api.ts, which reach the DB with the service role (src/lib/db.server.ts) and import the `.server` modules inside each handler — why: those modules must never reach the browser bundle.
+- Supabase's generated types in src/integrations/supabase/types.ts only know `update_subscribers`, so src/lib/db.server.ts declares the site tables itself. They must be `type` aliases, never `interface`: an interface does not satisfy the library's `Record<string, unknown>` constraint and every insert silently resolves to `never`.
+- `site_messages`, `site_events`, `site_videos` and `site_settings` are NOT created yet. The repo must not write migrations, so the owner asks Lovable for them once. Until they exist the public page falls back to the static content and the admin area shows a Hebrew "database not ready" line, which is deliberate.
+- No anon access to those tables is needed or wanted: the public page reads them server-side in the route loader.

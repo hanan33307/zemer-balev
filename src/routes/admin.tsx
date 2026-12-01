@@ -1,0 +1,682 @@
+import { createFileRoute } from "@tanstack/react-router";
+import {
+  CircleCheck,
+  LogOut,
+  Mail,
+  Pencil,
+  Plus,
+  RefreshCw,
+  Trash2,
+  Video as VideoIcon,
+} from "lucide-react";
+import { useEffect, useState } from "react";
+import type { ReactElement, SyntheticEvent } from "react";
+
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  adminLogin,
+  adminLogout,
+  deleteEvent,
+  deleteMessage,
+  deleteVideo,
+  loadAdminData,
+  markMessage,
+  saveEvent,
+  saveVideo,
+} from "@/lib/api";
+import type { AdminData } from "@/lib/api";
+import { youtubeIdFromUrl } from "@/lib/content";
+import type { EventRow, MessageRow, VideoRow } from "@/lib/db.server";
+import { eventSchema, videoSchema } from "@/lib/schemas";
+import { SITE } from "@/lib/site";
+
+export const Route = createFileRoute("/admin")({
+  head: () => ({ meta: [{ title: `ניהול · ${SITE.name}` }, { name: "robots", content: "noindex" }] }),
+  component: AdminPage,
+});
+
+const EMPTY: AdminData = {
+  authorized: false,
+  ready: false,
+  messages: [],
+  events: [],
+  videos: [],
+  error: "",
+};
+
+interface EventForm {
+  id: string | null;
+  title: string;
+  kicker: string;
+  starts: string;
+  doors: string;
+  venue: string;
+  address: string;
+  city: string;
+  price: string;
+  lineup: string;
+  note: string;
+  published: boolean;
+}
+
+const BLANK_EVENT: EventForm = {
+  id: null,
+  title: "",
+  kicker: "",
+  starts: "",
+  doors: "",
+  venue: "",
+  address: "",
+  city: "",
+  price: "",
+  lineup: "",
+  note: "",
+  published: true,
+};
+
+function runThen(work: Promise<unknown>, after: () => void): void {
+  void work.finally(after);
+}
+
+function pad(n: number): string {
+  return String(n).padStart(2, "0");
+}
+
+function toLocalInput(iso: string): string {
+  const d = new Date(iso);
+  return `${String(d.getFullYear())}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function eventToForm(row: EventRow): EventForm {
+  return {
+    id: row.id,
+    title: row.title,
+    kicker: row.kicker ?? "",
+    starts: toLocalInput(row.starts),
+    doors: row.doors ?? "",
+    venue: row.venue ?? "",
+    address: row.address ?? "",
+    city: row.city ?? "",
+    price: row.price ?? "",
+    lineup: row.lineup ?? "",
+    note: row.note ?? "",
+    published: row.published,
+  };
+}
+
+function Field({
+  label,
+  value,
+  onChange,
+  placeholder = "",
+  type = "text",
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
+  type?: string;
+}): ReactElement {
+  return (
+    <div className="grid gap-1.5">
+      <Label>{label}</Label>
+      <Input
+        type={type}
+        value={value}
+        placeholder={placeholder}
+        onChange={(e) => {
+          onChange(e.target.value);
+        }}
+        className="h-11 bg-background"
+      />
+    </div>
+  );
+}
+
+function Login({ onDone }: { onDone: () => void }): ReactElement {
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function submit(ev: SyntheticEvent<HTMLFormElement>): Promise<void> {
+    ev.preventDefault();
+    setBusy(true);
+    setError("");
+    const result = await adminLogin({ data: { code } });
+    setBusy(false);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    onDone();
+  }
+
+  return (
+    <div className="mx-auto mt-24 max-w-sm rounded-3xl border border-border bg-card p-8 shadow-sm">
+      <h1 className="text-center font-display text-2xl font-bold">אזור ניהול</h1>
+      <p className="mt-1 text-center text-sm text-muted-foreground">{SITE.name}</p>
+      <form onSubmit={(e) => { void submit(e); }} className="mt-6 grid gap-4">
+        <div className="grid gap-1.5">
+          <Label htmlFor="code">קוד ניהול</Label>
+          <Input
+            id="code"
+            type="password"
+            value={code}
+            onChange={(e) => {
+              setCode(e.target.value);
+            }}
+            className="h-12 bg-background text-center"
+            autoComplete="current-password"
+          />
+        </div>
+        {error.length > 0 && (
+          <p className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</p>
+        )}
+        <button
+          type="submit"
+          disabled={busy}
+          className="h-12 rounded-xl bg-primary font-semibold text-primary-foreground disabled:opacity-60"
+        >
+          {busy ? "בודק…" : "כניסה"}
+        </button>
+      </form>
+    </div>
+  );
+}
+
+function MessagesPanel({
+  messages,
+  onChanged,
+}: {
+  messages: Array<MessageRow>;
+  onChanged: () => void;
+}): ReactElement {
+  if (messages.length === 0) {
+    return <p className="rounded-2xl bg-card p-6 text-muted-foreground">אין עדיין הודעות.</p>;
+  }
+  return (
+    <ul className="grid gap-3">
+      {messages.map((m) => (
+        <li
+          key={m.id}
+          className={
+            m.handled
+              ? "rounded-2xl border border-border/60 bg-card/60 p-5 opacity-70"
+              : "rounded-2xl border border-gold/40 bg-card p-5"
+          }
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="font-bold">{m.name}</p>
+              <p className="text-sm text-muted-foreground">
+                <a href={`tel:${m.phone}`} dir="ltr" className="hover:text-primary">
+                  {m.phone}
+                </a>
+                {m.email !== null && m.email.length > 0 ? (
+                  <>
+                    {" · "}
+                    <a href={`mailto:${m.email}`} dir="ltr" className="hover:text-primary">
+                      {m.email}
+                    </a>
+                  </>
+                ) : null}
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              {m.kind !== null && m.kind.length > 0 && (
+                <span className="rounded-full bg-secondary px-3 py-1 text-xs">{m.kind}</span>
+              )}
+              <span className="text-xs text-muted-foreground">
+                {new Date(m.created_at).toLocaleDateString("he-IL")}
+              </span>
+            </div>
+          </div>
+          <p className="mt-3 whitespace-pre-wrap leading-relaxed">{m.body}</p>
+          <div className="mt-4 flex gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                runThen(markMessage({ data: { id: m.id, handled: !m.handled } }), onChanged);
+              }}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-secondary px-4 text-sm font-medium"
+            >
+              <CircleCheck className="size-4" />
+              {m.handled ? "סמן כלא טופל" : "סמן כטופל"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                runThen(deleteMessage({ data: { id: m.id } }), onChanged);
+              }}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-sm font-medium text-destructive hover:bg-destructive/10"
+            >
+              <Trash2 className="size-4" />
+              מחיקה
+            </button>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function EventsPanel({
+  events,
+  onChanged,
+}: {
+  events: Array<EventRow>;
+  onChanged: () => void;
+}): ReactElement {
+  const [form, setForm] = useState<EventForm>(BLANK_EVENT);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(ev: SyntheticEvent<HTMLFormElement>): Promise<void> {
+    ev.preventDefault();
+    setError("");
+    const parsed = eventSchema.safeParse(form);
+    if (!parsed.success) {
+      setError(parsed.error.issues[0]?.message ?? "נא לבדוק את הפרטים");
+      return;
+    }
+    setBusy(true);
+    const result = await saveEvent({ data: parsed.data });
+    setBusy(false);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    setForm(BLANK_EVENT);
+    onChanged();
+  }
+
+  return (
+    <div className="grid gap-6">
+      <form
+        onSubmit={(e) => { void submit(e); }}
+        className="rounded-3xl border border-border bg-card p-6"
+      >
+        <h3 className="font-display text-lg font-bold">
+          {form.id === null ? "הוספת אירוע" : "עריכת אירוע"}
+        </h3>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <Field
+            label="כותרת"
+            value={form.title}
+            onChange={(v) => {
+              setForm({ ...form, title: v });
+            }}
+            placeholder="ערב שירה וזיצים"
+          />
+          <Field
+            label="כותרת משנה"
+            value={form.kicker}
+            onChange={(v) => {
+              setForm({ ...form, kicker: v });
+            }}
+            placeholder="ערב פתיחה"
+          />
+          <Field
+            label="תאריך ושעה"
+            type="datetime-local"
+            value={form.starts}
+            onChange={(v) => {
+              setForm({ ...form, starts: v });
+            }}
+          />
+          <Field
+            label="פתיחת דלתות"
+            value={form.doors}
+            onChange={(v) => {
+              setForm({ ...form, doors: v });
+            }}
+            placeholder="20:00"
+          />
+          <Field
+            label="שם המקום"
+            value={form.venue}
+            onChange={(v) => {
+              setForm({ ...form, venue: v });
+            }}
+          />
+          <Field
+            label="עיר"
+            value={form.city}
+            onChange={(v) => {
+              setForm({ ...form, city: v });
+            }}
+          />
+          <Field
+            label="כתובת מלאה (לוויז)"
+            value={form.address}
+            onChange={(v) => {
+              setForm({ ...form, address: v });
+            }}
+          />
+          <Field
+            label="מחיר כניסה"
+            value={form.price}
+            onChange={(v) => {
+              setForm({ ...form, price: v });
+            }}
+            placeholder="₪60"
+          />
+          <Field
+            label="משתתפים (מופרד בפסיק)"
+            value={form.lineup}
+            onChange={(v) => {
+              setForm({ ...form, lineup: v });
+            }}
+          />
+          <Field
+            label="הערה"
+            value={form.note}
+            onChange={(v) => {
+              setForm({ ...form, note: v });
+            }}
+            placeholder="ישיבה בהפרדה · חניה בחצר"
+          />
+        </div>
+
+        <label className="mt-4 flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={form.published}
+            onChange={(e) => {
+              setForm({ ...form, published: e.target.checked });
+            }}
+            className="size-4"
+          />
+          מוצג באתר
+        </label>
+
+        {error.length > 0 && (
+          <p className="mt-4 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
+            {error}
+          </p>
+        )}
+
+        <div className="mt-5 flex gap-2">
+          <button
+            type="submit"
+            disabled={busy}
+            className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-6 font-semibold text-primary-foreground disabled:opacity-60"
+          >
+            <Plus className="size-4" />
+            {busy ? "שומר…" : "שמירה"}
+          </button>
+          {form.id !== null && (
+            <button
+              type="button"
+              onClick={() => {
+                setForm(BLANK_EVENT);
+              }}
+              className="h-11 rounded-xl border border-border px-5 font-medium"
+            >
+              ביטול
+            </button>
+          )}
+        </div>
+      </form>
+
+      <ul className="grid gap-3">
+        {events.map((row) => (
+          <li
+            key={row.id}
+            className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-card p-4"
+          >
+            <div className="min-w-0">
+              <p className="font-bold">
+                {row.title}
+                {!row.published && (
+                  <span className="mr-2 rounded-full bg-secondary px-2 py-0.5 text-xs font-normal">
+                    מוסתר
+                  </span>
+                )}
+              </p>
+              <p className="text-sm text-muted-foreground">
+                {`${new Date(row.starts).toLocaleString("he-IL")} · ${row.venue ?? ""}`}
+              </p>
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setForm(eventToForm(row));
+                }}
+                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-secondary px-4 text-sm"
+              >
+                <Pencil className="size-4" />
+                עריכה
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  runThen(deleteEvent({ data: { id: row.id } }), onChanged);
+                }}
+                className="inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-sm text-destructive hover:bg-destructive/10"
+              >
+                <Trash2 className="size-4" />
+                מחיקה
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function VideosPanel({
+  videos,
+  onChanged,
+}: {
+  videos: Array<VideoRow>;
+  onChanged: () => void;
+}): ReactElement {
+  const [title, setTitle] = useState("");
+  const [url, setUrl] = useState("");
+  const [editing, setEditing] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(ev: SyntheticEvent<HTMLFormElement>): Promise<void> {
+    ev.preventDefault();
+    setError("");
+    const youtubeId = youtubeIdFromUrl(url);
+    if (youtubeId === null) {
+      setError("לא הצלחתי לזהות קישור יוטיוב תקין");
+      return;
+    }
+    const parsed = videoSchema.safeParse({
+      id: editing,
+      title,
+      youtubeId,
+      sortOrder: videos.length,
+      published: true,
+    });
+    if (!parsed.success) {
+      setError(parsed.error.issues[0]?.message ?? "נא לבדוק את הפרטים");
+      return;
+    }
+    setBusy(true);
+    const result = await saveVideo({ data: parsed.data });
+    setBusy(false);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    setTitle("");
+    setUrl("");
+    setEditing(null);
+    onChanged();
+  }
+
+  return (
+    <div className="grid gap-6">
+      <form
+        onSubmit={(e) => { void submit(e); }}
+        className="rounded-3xl border border-border bg-card p-6"
+      >
+        <h3 className="font-display text-lg font-bold">הוספת סרטון מיוטיוב</h3>
+        <p className="mt-1 text-sm text-muted-foreground">
+          מדביקים את הקישור המלא מיוטיוב — אני מזהה את הסרטון לבד.
+        </p>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <Field label="כותרת" value={title} onChange={setTitle} placeholder="זיץ חנוכה בצפת" />
+          <Field
+            label="קישור יוטיוב"
+            value={url}
+            onChange={setUrl}
+            placeholder="https://www.youtube.com/watch?v=..."
+          />
+        </div>
+        {error.length > 0 && (
+          <p className="mt-4 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
+            {error}
+          </p>
+        )}
+        <button
+          type="submit"
+          disabled={busy}
+          className="mt-5 inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-6 font-semibold text-primary-foreground disabled:opacity-60"
+        >
+          <VideoIcon className="size-4" />
+          {busy ? "שומר…" : "הוספה"}
+        </button>
+      </form>
+
+      <ul className="grid gap-3 sm:grid-cols-2">
+        {videos.map((row) => (
+          <li key={row.id} className="flex items-center gap-3 rounded-2xl bg-card p-3">
+            <img
+              src={`https://img.youtube.com/vi/${row.youtube_id}/default.jpg`}
+              alt=""
+              className="h-14 w-24 shrink-0 rounded-lg object-cover"
+            />
+            <p className="min-w-0 flex-1 truncate font-medium">{row.title}</p>
+            <button
+              type="button"
+              onClick={() => {
+                runThen(deleteVideo({ data: { id: row.id } }), onChanged);
+              }}
+              aria-label={`מחיקת ${row.title}`}
+              className="shrink-0 rounded-full p-2 text-destructive hover:bg-destructive/10"
+            >
+              <Trash2 className="size-4" />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+type Tab = "messages" | "events" | "videos";
+
+function AdminPage(): ReactElement {
+  const [data, setData] = useState<AdminData>(EMPTY);
+  const [loading, setLoading] = useState(true);
+  const [tab, setTab] = useState<Tab>("messages");
+
+  function refresh(): void {
+    setLoading(true);
+    void loadAdminData()
+      .then((next) => {
+        setData(next);
+        return null;
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  }
+
+  useEffect(() => {
+    refresh();
+  }, []);
+
+  if (loading) {
+    return <p className="mt-24 text-center text-muted-foreground">טוען…</p>;
+  }
+
+  if (!data.authorized) {
+    return <Login onDone={refresh} />;
+  }
+
+  const unread = data.messages.filter((m) => !m.handled).length;
+  const TABS: Array<{ id: Tab; label: string }> = [
+    { id: "messages", label: unread > 0 ? `הודעות (${String(unread)})` : "הודעות" },
+    { id: "events", label: "אירועים" },
+    { id: "videos", label: "סרטונים" },
+  ];
+
+  return (
+    <main className="mx-auto max-w-4xl px-4 py-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl font-bold">אזור ניהול</h1>
+          <p className="text-sm text-muted-foreground">{SITE.name}</p>
+        </div>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={refresh}
+            className="inline-flex h-10 items-center gap-2 rounded-full bg-secondary px-4 text-sm font-medium"
+          >
+            <RefreshCw className="size-4" />
+            רענון
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              runThen(adminLogout(), () => {
+                setData(EMPTY);
+              });
+            }}
+            className="inline-flex h-10 items-center gap-2 rounded-full border border-border px-4 text-sm font-medium"
+          >
+            <LogOut className="size-4" />
+            יציאה
+          </button>
+        </div>
+      </div>
+
+      {data.error.length > 0 && (
+        <p className="mt-6 rounded-2xl border border-destructive/40 bg-destructive/10 p-5 text-sm">
+          {data.error}
+        </p>
+      )}
+
+      <div className="mt-6 flex gap-2 rounded-full bg-secondary p-1">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => {
+              setTab(t.id);
+            }}
+            className={
+              tab === t.id
+                ? "flex-1 rounded-full bg-card py-2.5 text-sm font-semibold shadow-sm"
+                : "flex-1 rounded-full py-2.5 text-sm font-medium text-muted-foreground"
+            }
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-6">
+        {tab === "messages" && <MessagesPanel messages={data.messages} onChanged={refresh} />}
+        {tab === "events" && <EventsPanel events={data.events} onChanged={refresh} />}
+        {tab === "videos" && <VideosPanel videos={data.videos} onChanged={refresh} />}
+      </div>
+
+      <p className="mt-10 flex items-center justify-center gap-2 text-center text-xs text-muted-foreground">
+        <Mail className="size-3.5" />
+        הודעות מהאתר מגיעות לכאן
+      </p>
+    </main>
+  );
+}

@@ -1,0 +1,301 @@
+import { createServerFn } from "@tanstack/react-start";
+import { deleteCookie, getCookie, setCookie } from "@tanstack/react-start/server";
+
+import type { EventRow, MessageRow, VideoRow } from "@/lib/db.server";
+import {
+  adminCodeSchema,
+  eventSchema,
+  handledSchema,
+  idSchema,
+  messageSchema,
+  videoSchema,
+} from "@/lib/schemas";
+
+export interface PublicData {
+  events: Array<EventRow>;
+  videos: Array<VideoRow>;
+  ready: boolean;
+}
+
+export interface AdminData {
+  authorized: boolean;
+  ready: boolean;
+  messages: Array<MessageRow>;
+  events: Array<EventRow>;
+  videos: Array<VideoRow>;
+  error: string;
+}
+
+export interface ActionResult {
+  ok: boolean;
+  error: string;
+}
+
+const NOT_READY = "מסד הנתונים עדיין לא מוכן. צריך ליצור את הטבלאות ב-Lovable.";
+const DENIED = "אין הרשאה. נא להתחבר מחדש.";
+
+function failureText(message: string): string {
+  return message.includes("does not exist") || message.includes("schema cache")
+    ? NOT_READY
+    : "הפעולה נכשלה. נסו שוב.";
+}
+
+async function authorized(): Promise<boolean> {
+  const { ADMIN_COOKIE, tokenIsValid } = await import("@/lib/admin.server");
+  try {
+    return await tokenIsValid(getCookie(ADMIN_COOKIE));
+  } catch {
+    return false;
+  }
+}
+
+export const loadPublicData = createServerFn({ method: "GET" }).handler(
+  async (): Promise<PublicData> => {
+    const { appDb } = await import("@/lib/db.server");
+    try {
+      const db = appDb();
+      const [eventsResult, videosResult] = await Promise.all([
+        db
+          .from("site_events")
+          .select("*")
+          .eq("published", true)
+          .order("starts", { ascending: true }),
+        db
+          .from("site_videos")
+          .select("*")
+          .eq("published", true)
+          .order("sort_order", { ascending: true }),
+      ]);
+      if (eventsResult.error !== null || videosResult.error !== null) {
+        return { events: [], videos: [], ready: false };
+      }
+      return { events: eventsResult.data, videos: videosResult.data, ready: true };
+    } catch {
+      return { events: [], videos: [], ready: false };
+    }
+  },
+);
+
+export const sendMessage = createServerFn({ method: "POST" })
+  .validator(messageSchema)
+  .handler(async ({ data }): Promise<ActionResult> => {
+    const { appDb } = await import("@/lib/db.server");
+    try {
+      const { error } = await appDb()
+        .from("site_messages")
+        .insert({
+          name: data.name,
+          phone: data.phone,
+          email: data.email.length > 0 ? data.email : null,
+          kind: data.kind.length > 0 ? data.kind : null,
+          body: data.body,
+        });
+      if (error !== null) {
+        return { ok: false, error: failureText(error.message) };
+      }
+      return { ok: true, error: "" };
+    } catch {
+      return { ok: false, error: NOT_READY };
+    }
+  });
+
+export const adminLogin = createServerFn({ method: "POST" })
+  .validator(adminCodeSchema)
+  .handler(async ({ data }): Promise<ActionResult> => {
+    const { ADMIN_COOKIE, codeMatches, cookieOptions, sessionToken } = await import(
+      "@/lib/admin.server"
+    );
+    try {
+      if (!(await codeMatches(data.code))) {
+        return { ok: false, error: "קוד שגוי" };
+      }
+      setCookie(ADMIN_COOKIE, await sessionToken(), cookieOptions);
+      return { ok: true, error: "" };
+    } catch {
+      return { ok: false, error: "קוד הניהול לא הוגדר עדיין בהגדרות של Lovable." };
+    }
+  });
+
+export const adminLogout = createServerFn({ method: "POST" }).handler(
+  async (): Promise<ActionResult> => {
+    const { ADMIN_COOKIE } = await import("@/lib/admin.server");
+    deleteCookie(ADMIN_COOKIE, { path: "/" });
+    return { ok: true, error: "" };
+  },
+);
+
+export const loadAdminData = createServerFn({ method: "GET" }).handler(
+  async (): Promise<AdminData> => {
+    const empty: AdminData = {
+      authorized: false,
+      ready: false,
+      messages: [],
+      events: [],
+      videos: [],
+      error: "",
+    };
+    if (!(await authorized())) {
+      return empty;
+    }
+    const { appDb } = await import("@/lib/db.server");
+    try {
+      const db = appDb();
+      const [messages, events, videos] = await Promise.all([
+        db.from("site_messages").select("*").order("created_at", { ascending: false }),
+        db.from("site_events").select("*").order("starts", { ascending: true }),
+        db.from("site_videos").select("*").order("sort_order", { ascending: true }),
+      ]);
+      if (messages.error !== null || events.error !== null || videos.error !== null) {
+        return { ...empty, authorized: true, error: NOT_READY };
+      }
+      return {
+        authorized: true,
+        ready: true,
+        messages: messages.data,
+        events: events.data,
+        videos: videos.data,
+        error: "",
+      };
+    } catch {
+      return { ...empty, authorized: true, error: NOT_READY };
+    }
+  },
+);
+
+export const saveEvent = createServerFn({ method: "POST" })
+  .validator(eventSchema)
+  .handler(async ({ data }): Promise<ActionResult> => {
+    if (!(await authorized())) {
+      return { ok: false, error: DENIED };
+    }
+    const { appDb } = await import("@/lib/db.server");
+    const row = {
+      title: data.title,
+      kicker: data.kicker,
+      starts: new Date(data.starts).toISOString(),
+      doors: data.doors,
+      venue: data.venue,
+      address: data.address,
+      city: data.city,
+      price: data.price,
+      lineup: data.lineup,
+      note: data.note,
+      published: data.published,
+    };
+    try {
+      const db = appDb();
+      const { error } =
+        data.id === null
+          ? await db.from("site_events").insert(row)
+          : await db.from("site_events").update(row).eq("id", data.id);
+      if (error !== null) {
+        return { ok: false, error: failureText(error.message) };
+      }
+      return { ok: true, error: "" };
+    } catch {
+      return { ok: false, error: NOT_READY };
+    }
+  });
+
+export const deleteEvent = createServerFn({ method: "POST" })
+  .validator(idSchema)
+  .handler(async ({ data }): Promise<ActionResult> => {
+    if (!(await authorized())) {
+      return { ok: false, error: DENIED };
+    }
+    const { appDb } = await import("@/lib/db.server");
+    try {
+      const { error } = await appDb().from("site_events").delete().eq("id", data.id);
+      if (error !== null) {
+        return { ok: false, error: failureText(error.message) };
+      }
+      return { ok: true, error: "" };
+    } catch {
+      return { ok: false, error: NOT_READY };
+    }
+  });
+
+export const saveVideo = createServerFn({ method: "POST" })
+  .validator(videoSchema)
+  .handler(async ({ data }): Promise<ActionResult> => {
+    if (!(await authorized())) {
+      return { ok: false, error: DENIED };
+    }
+    const { appDb } = await import("@/lib/db.server");
+    const row = {
+      title: data.title,
+      youtube_id: data.youtubeId,
+      sort_order: data.sortOrder,
+      published: data.published,
+    };
+    try {
+      const db = appDb();
+      const { error } =
+        data.id === null
+          ? await db.from("site_videos").insert(row)
+          : await db.from("site_videos").update(row).eq("id", data.id);
+      if (error !== null) {
+        return { ok: false, error: failureText(error.message) };
+      }
+      return { ok: true, error: "" };
+    } catch {
+      return { ok: false, error: NOT_READY };
+    }
+  });
+
+export const deleteVideo = createServerFn({ method: "POST" })
+  .validator(idSchema)
+  .handler(async ({ data }): Promise<ActionResult> => {
+    if (!(await authorized())) {
+      return { ok: false, error: DENIED };
+    }
+    const { appDb } = await import("@/lib/db.server");
+    try {
+      const { error } = await appDb().from("site_videos").delete().eq("id", data.id);
+      if (error !== null) {
+        return { ok: false, error: failureText(error.message) };
+      }
+      return { ok: true, error: "" };
+    } catch {
+      return { ok: false, error: NOT_READY };
+    }
+  });
+
+export const markMessage = createServerFn({ method: "POST" })
+  .validator(handledSchema)
+  .handler(async ({ data }): Promise<ActionResult> => {
+    if (!(await authorized())) {
+      return { ok: false, error: DENIED };
+    }
+    const { appDb } = await import("@/lib/db.server");
+    try {
+      const { error } = await appDb()
+        .from("site_messages")
+        .update({ handled: data.handled })
+        .eq("id", data.id);
+      if (error !== null) {
+        return { ok: false, error: failureText(error.message) };
+      }
+      return { ok: true, error: "" };
+    } catch {
+      return { ok: false, error: NOT_READY };
+    }
+  });
+
+export const deleteMessage = createServerFn({ method: "POST" })
+  .validator(idSchema)
+  .handler(async ({ data }): Promise<ActionResult> => {
+    if (!(await authorized())) {
+      return { ok: false, error: DENIED };
+    }
+    const { appDb } = await import("@/lib/db.server");
+    try {
+      const { error } = await appDb().from("site_messages").delete().eq("id", data.id);
+      if (error !== null) {
+        return { ok: false, error: failureText(error.message) };
+      }
+      return { ok: true, error: "" };
+    } catch {
+      return { ok: false, error: NOT_READY };
+    }
+  });
