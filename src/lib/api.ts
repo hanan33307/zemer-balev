@@ -23,6 +23,7 @@ import {
   testimonialSchema,
   unsubscribeSchema,
   videoSchema,
+  videoShortSchema,
 } from "@/lib/schemas";
 import { z } from "zod";
 import { SITE } from "@/lib/site";
@@ -32,6 +33,7 @@ export interface PublicData {
   about: AboutContent;
   events: Array<EventRow>;
   videos: Array<VideoRow>;
+  shorts: Array<string>;
   testimonials: Array<TestimonialRow>;
   ready: boolean;
 }
@@ -43,6 +45,7 @@ export interface AdminData {
   messages: Array<MessageRow>;
   events: Array<EventRow>;
   videos: Array<VideoRow>;
+  shorts: Array<string>;
   subscribers: Array<SubscriberRow>;
   testimonials: Array<TestimonialRow>;
   error: string;
@@ -203,13 +206,51 @@ export const saveAbout = createServerFn({ method: "POST" })
     }
   });
 
+// One settings row per vertical video, so marking one never overwrites another.
+const SHORT_PREFIX = "short:";
+
+async function readShorts(): Promise<Array<string>> {
+  try {
+    const { appDb } = await import("@/lib/db.server");
+    const { data, error } = await appDb()
+      .from("site_settings")
+      .select("key")
+      .like("key", `${SHORT_PREFIX}%`)
+      .eq("value", "yes");
+    return error === null ? data.map((row) => row.key.slice(SHORT_PREFIX.length)) : [];
+  } catch {
+    return [];
+  }
+}
+
+export const setVideoShort = createServerFn({ method: "POST" })
+  .validator(videoShortSchema)
+  .handler(async ({ data }): Promise<ActionResult> => {
+    if (!(await authorized())) {
+      return { ok: false, error: DENIED };
+    }
+    const { appDb } = await import("@/lib/db.server");
+    try {
+      const { error } = await appDb()
+        .from("site_settings")
+        .upsert({ key: `${SHORT_PREFIX}${data.youtubeId}`, value: data.short ? "yes" : "no" });
+      if (error !== null) {
+        return { ok: false, error: failureText(error.message) };
+      }
+      return { ok: true, error: "" };
+    } catch {
+      return { ok: false, error: NOT_READY };
+    }
+  });
+
 export const loadPublicData = createServerFn({ method: "GET" }).handler(
   async (): Promise<PublicData> => {
     const { appDb } = await import("@/lib/db.server");
     try {
       const db = appDb();
-      const [about, eventsResult, videosResult, praiseResult] = await Promise.all([
+      const [about, shorts, eventsResult, videosResult, praiseResult] = await Promise.all([
         readAbout(),
+        readShorts(),
         db
           .from("site_events")
           .select("*")
@@ -227,17 +268,32 @@ export const loadPublicData = createServerFn({ method: "GET" }).handler(
           .order("created_at", { ascending: false }),
       ]);
       if (eventsResult.error !== null || videosResult.error !== null) {
-        return { about: DEFAULT_ABOUT, events: [], videos: [], testimonials: [], ready: false };
+        return {
+          about: DEFAULT_ABOUT,
+          events: [],
+          videos: [],
+          shorts: [],
+          testimonials: [],
+          ready: false,
+        };
       }
       return {
         about,
         events: eventsResult.data,
         videos: videosResult.data,
+        shorts,
         testimonials: praiseResult.error === null ? praiseResult.data : [],
         ready: true,
       };
     } catch {
-      return { about: DEFAULT_ABOUT, events: [], videos: [], testimonials: [], ready: false };
+      return {
+          about: DEFAULT_ABOUT,
+          events: [],
+          videos: [],
+          shorts: [],
+          testimonials: [],
+          ready: false,
+        };
     }
   },
 );
@@ -436,6 +492,7 @@ export const loadAdminData = createServerFn({ method: "GET" }).handler(
       messages: [],
       events: [],
       videos: [],
+      shorts: [],
       subscribers: [],
       testimonials: [],
       error: "",
@@ -463,6 +520,7 @@ export const loadAdminData = createServerFn({ method: "GET" }).handler(
         messages: messages.data,
         events: events.data,
         videos: videos.data,
+        shorts: await readShorts(),
         subscribers: subscribers.error === null ? subscribers.data : [],
         testimonials: praise.error === null ? praise.data : [],
         error: "",

@@ -95,7 +95,7 @@ function Index(): ReactElement {
           <About content={data.about} />
         </Band>
         <Band tone="stage">
-          <Videos clips={clips} />
+          <Videos clips={clips} shorts={data.shorts} />
         </Band>
         <Band>
           <Services />

@@ -57,6 +57,11 @@ export const videoSchema = z.object({
 
 export type VideoInput = z.infer<typeof videoSchema>;
 
+export const videoShortSchema = z.object({
+  youtubeId: videoSchema.shape.youtubeId,
+  short: z.boolean(),
+});
+
 export const songRequestSchema = z.object({
   name: z.string().trim().max(60, { message: "השם ארוך מדי" }),
   song: z

@@ -34,6 +34,7 @@ import {
   saveAbout,
   saveEvent,
   saveVideo,
+  setVideoShort,
   sendUpdateEmail,
 } from "@/lib/api";
 import type { AdminData, MailStatus } from "@/lib/api";
@@ -62,6 +63,7 @@ const EMPTY: AdminData = {
   messages: [],
   events: [],
   videos: [],
+  shorts: [],
   subscribers: [],
   testimonials: [],
   error: "",
@@ -583,13 +585,17 @@ function EventsPanel({
 
 function VideosPanel({
   videos,
+  shorts,
   onChanged,
 }: {
   videos: Array<VideoRow>;
+  shorts: Array<string>;
   onChanged: () => void;
 }): ReactElement {
   const [title, setTitle] = useState("");
   const [url, setUrl] = useState("");
+  const [vertical, setVertical] = useState(false);
+  const isShortLink = url.includes("/shorts/");
   const [editing, setEditing] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -614,7 +620,10 @@ function VideosPanel({
       return;
     }
     setBusy(true);
-    const result = await saveVideo({ data: parsed.data });
+    let result = await saveVideo({ data: parsed.data });
+    if (result.ok) {
+      result = await setVideoShort({ data: { youtubeId, short: vertical || isShortLink } });
+    }
     setBusy(false);
     if (!result.ok) {
       setError(result.error);
@@ -622,6 +631,7 @@ function VideosPanel({
     }
     setTitle("");
     setUrl("");
+    setVertical(false);
     setEditing(null);
     onChanged();
   }
@@ -677,6 +687,18 @@ function VideosPanel({
             placeholder="https://www.youtube.com/watch?v=..."
           />
         </div>
+        <label className="mt-4 flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={vertical || isShortLink}
+            disabled={isShortLink}
+            onChange={(e) => {
+              setVertical(e.target.checked);
+            }}
+            className="size-4 accent-primary"
+          />
+          סרטון שורט (יוצג לאורך)
+        </label>
         {error.length > 0 && (
           <p className="mt-4 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
             {error}
@@ -731,6 +753,25 @@ function VideosPanel({
               className="h-14 w-24 shrink-0 rounded-lg object-cover"
             />
             <p className="min-w-0 flex-1 truncate font-medium">{row.title}</p>
+            <button
+              type="button"
+              aria-pressed={shorts.includes(row.youtube_id)}
+              onClick={() => {
+                runThen(
+                  setVideoShort({
+                    data: { youtubeId: row.youtube_id, short: !shorts.includes(row.youtube_id) },
+                  }),
+                  onChanged,
+                );
+              }}
+              className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium ${
+                shorts.includes(row.youtube_id)
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border text-muted-foreground"
+              }`}
+            >
+              {shorts.includes(row.youtube_id) ? "שורט ✓" : "סימון כשורט"}
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -1482,7 +1523,7 @@ function AdminPage(): ReactElement {
           />
         )}
         {tab === "events" && <EventsPanel events={data.events} onChanged={refresh} />}
-        {tab === "videos" && <VideosPanel videos={data.videos} onChanged={refresh} />}
+        {tab === "videos" && <VideosPanel videos={data.videos} shorts={data.shorts} onChanged={refresh} />}
         {tab === "subscribers" && (
           <SubscribersPanel rows={data.subscribers} onChanged={refresh} />
         )}
