@@ -19,6 +19,7 @@ export async function sendBulkEmail(
   recipients: Array<string>,
   subject: string,
   body: string,
+  siteUrl: string,
 ): Promise<{ ok: boolean; error: string }> {
   const config = relayConfig();
   if (config === null) {
@@ -28,7 +29,7 @@ export async function sendBulkEmail(
     const response = await fetch(config.url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token: config.token, recipients, subject, body }),
+      body: JSON.stringify({ token: config.token, recipients, subject, body, siteUrl }),
     });
     const parsed = relayResponseSchema.safeParse(await response.json());
     if (!response.ok || !parsed.success || !parsed.data.ok) {
@@ -41,7 +42,11 @@ export async function sendBulkEmail(
 }
 
 // Best-effort: a visitor's form submission must succeed even if this fails, so it never throws.
-export async function notifyNewMessage(subject: string, body: string): Promise<void> {
+export async function notifyNewMessage(
+  subject: string,
+  body: string,
+  siteUrl: string,
+): Promise<void> {
   const config = relayConfig();
   if (config === null) {
     return;
@@ -50,7 +55,7 @@ export async function notifyNewMessage(subject: string, body: string): Promise<v
     await fetch(config.url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token: config.token, mode: "notify", subject, body }),
+      body: JSON.stringify({ token: config.token, mode: "notify", subject, body, siteUrl }),
     });
   } catch {
     // Swallowed — see doc comment above.

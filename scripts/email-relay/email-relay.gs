@@ -68,24 +68,54 @@ function singleLine(s) {
 var RTL = 'direction:rtl;text-align:right;';
 var FONT = "font-family:'Segoe UI',Arial,sans-serif;";
 
-function emailHtml(subject, body) {
+var CYAN = '#22d3ee';
+
+/** כתובת האתר מהבקשה, רק אם היא נראית כמו https תקין — נכנסת לתוך HTML. */
+function safeSite(u) {
+  var s = String(u || '').trim();
+  return /^https:\/\/[A-Za-z0-9.\-:]+$/.test(s) ? s : '';
+}
+
+/**
+ * מייל בסגנון האתר: פנל כהה, קו תכלת זוהר, לוגו ושם בראש, כפתור תכלת בתחתית.
+ * siteUrl, buttonLabel ו-buttonPath אופציונליים — בלעדיהם אין לוגו וכפתור.
+ */
+function emailHtml(subject, body, siteUrl, buttonLabel, buttonPath) {
+  var site = safeSite(siteUrl);
   var paragraphs = String(body || '')
     .split(/\n{2,}/)
-    .map(function (p) { return '<p style="margin:0 0 12px;">' + esc(p).replace(/\n/g, '<br>') + '</p>'; })
+    .map(function (p) { return '<p style="margin:0 0 14px;">' + esc(p).replace(/\n/g, '<br>') + '</p>'; })
     .join('');
+  var logo = site
+    ? '<img src="' + site + '/brand-partial.png" alt="' + esc(SENDER_NAME) +
+      '" height="64" style="height:64px;width:auto;border:0;display:inline-block;">'
+    : '';
+  var button = site && buttonLabel
+    ? '<div style="' + RTL + 'padding:6px 0 4px;"><a href="' + site + (buttonPath || '') +
+      '" style="' + FONT + 'display:inline-block;background:' + CYAN +
+      ';color:#04222a;text-decoration:none;font-size:15px;font-weight:800;' +
+      'padding:12px 26px;border-radius:12px;">' + esc(buttonLabel) + '</a></div>'
+    : '';
   return '' +
-    '<div style="' + RTL + FONT + 'background:#111;padding:22px 10px;">' +
-      '<div style="' + RTL + 'max-width:560px;margin:0 auto;background:#1a1a1a;' +
-        'border:1px solid #333;border-radius:16px;overflow:hidden;">' +
-        '<div style="' + RTL + 'background:#1e293b;padding:20px 22px;">' +
-          '<div style="' + FONT + 'font-size:20px;font-weight:800;color:#e2e8f0;">' +
-            esc(subject) + '</div>' +
+    '<div style="' + RTL + FONT + 'background:#0b1118;padding:24px 10px;">' +
+      '<div style="' + RTL + 'max-width:560px;margin:0 auto;background:#121a24;' +
+        'border:1px solid #1f3a44;border-radius:18px;overflow:hidden;">' +
+        '<div style="' + RTL + 'background:#0f1822;padding:22px 24px 18px;' +
+          'border-bottom:2px solid ' + CYAN + ';text-align:center;">' +
+          logo +
+          '<div style="' + FONT + 'font-size:12px;letter-spacing:3px;color:' + CYAN +
+            ';padding-top:8px;text-align:center;">שאמונה פוגשת מוזיקה</div>' +
         '</div>' +
-        '<div style="' + RTL + FONT + 'padding:22px;font-size:15px;line-height:1.7;color:#e5e5e5;">' +
-          paragraphs +
+        '<div style="' + RTL + FONT + 'padding:26px 24px 10px;">' +
+          '<div style="' + RTL + FONT + 'font-size:22px;font-weight:800;color:#f1f5f9;' +
+            'padding-bottom:14px;">' + esc(subject) + '</div>' +
+          '<div style="' + RTL + FONT + 'font-size:15px;line-height:1.8;color:#cbd5e1;">' +
+            paragraphs +
+          '</div>' +
+          button +
         '</div>' +
-        '<div style="' + RTL + FONT + 'background:#1e293b;padding:12px 22px;' +
-          'font-size:11px;color:#94a3b8;">' + esc(SENDER_NAME) + '</div>' +
+        '<div style="' + RTL + FONT + 'padding:16px 24px 20px;font-size:11px;color:#64748b;">' +
+          esc(SENDER_NAME) + '</div>' +
       '</div>' +
     '</div>';
 }
@@ -144,7 +174,7 @@ function doPost(e) {
   // מצב התראה: מייל יחיד לבעל החשבון עצמו, כשמגיעה הודעה חדשה מהאתר.
   if (body.mode === 'notify') {
     try {
-      notifySelf(subject, emailHtml(subject, text));
+      notifySelf(subject, emailHtml(subject, text, body.siteUrl, 'לאזור הניהול', '/admin'));
       return jsonOutput({ ok: true });
     } catch (err) {
       Logger.log('שגיאת שליחת התראה: ' + err);
@@ -161,7 +191,7 @@ function doPost(e) {
   }
 
   try {
-    sendBulk(recipients, subject, emailHtml(subject, text));
+    sendBulk(recipients, subject, emailHtml(subject, text, body.siteUrl, 'לאתר', '/'));
     return jsonOutput({ ok: true, sent: recipients.length });
   } catch (err) {
     Logger.log('שגיאת שליחה: ' + err);

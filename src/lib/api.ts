@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { deleteCookie, getCookie, setCookie } from "@tanstack/react-start/server";
+import { deleteCookie, getCookie, getRequestUrl, setCookie } from "@tanstack/react-start/server";
 
 import type {
   EventRow,
@@ -161,6 +161,10 @@ export const deleteTestimonial = createServerFn({ method: "POST" })
     }
   });
 
+function siteOrigin(): string {
+  return getRequestUrl({ xForwardedHost: true, xForwardedProto: true }).origin;
+}
+
 function notifyBody(fields: Array<[string, string]>): string {
   const lines: Array<string> = [];
   for (const [label, value] of fields) {
@@ -197,6 +201,7 @@ export const sendMessage = createServerFn({ method: "POST" })
           ["מייל", data.email],
           ["תוכן", data.body],
         ]),
+        siteOrigin(),
       );
       return { ok: true, error: "" };
     } catch {
@@ -227,6 +232,7 @@ export const sendSongRequest = createServerFn({ method: "POST" })
           ["שם", data.name],
           ["שיר", data.song],
         ]),
+        siteOrigin(),
       );
       return { ok: true, error: "" };
     } catch {
@@ -505,7 +511,7 @@ export const sendUpdateEmail = createServerFn({ method: "POST" })
         return { ok: false, error: "אין נרשמים עם כתובת מייל." };
       }
       const { sendBulkEmail } = await import("@/lib/email-relay.server");
-      return await sendBulkEmail(recipients, data.subject, data.body);
+      return await sendBulkEmail(recipients, data.subject, data.body, siteOrigin());
     } catch {
       return { ok: false, error: NOT_READY };
     }
