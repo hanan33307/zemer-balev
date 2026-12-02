@@ -1,7 +1,11 @@
 import { CalendarDays } from "lucide-react";
+import { useState } from "react";
 import type { ReactElement } from "react";
+import { he } from "react-day-picker/locale";
 
+import { Calendar } from "@/components/ui/calendar";
 import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   daysInHebrewMonth,
   displayDateLabel,
@@ -28,6 +32,8 @@ function parseLocalInput(value: string): Date | null {
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
+const DEFAULT_TIME = "20:00";
+
 const selectClass =
   "h-11 rounded-md border border-input bg-background px-3 text-base focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
 
@@ -40,7 +46,9 @@ export function HebrewDateField({
   onChange: (next: string) => void;
   onLabel: (label: string) => void;
 }): ReactElement {
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const current = parseLocalInput(value);
+  const timeValue = value.length >= 16 ? value.slice(11, 16) : "";
   const base = current ?? new Date();
   const parts = hebrewParts(base);
   const months = monthsForYear(parts.year);
@@ -132,17 +140,48 @@ export function HebrewDateField({
         </div>
       </div>
 
-      <div className="mt-3 grid gap-1.5">
-        <Label htmlFor="civil-date">תאריך לועזי ושעה</Label>
-        <input
-          id="civil-date"
-          type="datetime-local"
-          className={selectClass}
-          value={value}
-          onChange={(e) => {
-            applyCivil(e.target.value);
-          }}
-        />
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-1.5">
+          <Label htmlFor="civil-date">תאריך לועזי</Label>
+          <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
+            <PopoverTrigger asChild>
+              <button id="civil-date" type="button" className={`${selectClass} flex items-center justify-between gap-2 text-right`}>
+                <span>{current === null ? "בחירת תאריך מלוח שנה" : current.toLocaleDateString("he-IL")}</span>
+                <CalendarDays className="size-4 text-neon" />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="start">
+              <Calendar
+                mode="single"
+                dir="rtl"
+                locale={he}
+                {...(current === null ? {} : { selected: current, defaultMonth: current })}
+                onSelect={(day) => {
+                  if (day === undefined) {
+                    return;
+                  }
+                  const time = timeValue.length > 0 ? timeValue : DEFAULT_TIME;
+                  applyCivil(`${String(day.getFullYear())}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}T${time}`);
+                  setCalendarOpen(false);
+                }}
+              />
+            </PopoverContent>
+          </Popover>
+        </div>
+
+        <div className="grid gap-1.5">
+          <Label htmlFor="civil-time">שעה</Label>
+          <input
+            id="civil-time"
+            type="time"
+            className={selectClass}
+            value={timeValue}
+            onChange={(e) => {
+              const date = toLocalInput(base).slice(0, 10);
+              applyCivil(`${date}T${e.target.value.length > 0 ? e.target.value : DEFAULT_TIME}`);
+            }}
+          />
+        </div>
       </div>
 
       <p className="mono-nums mt-3 rounded-xl bg-secondary px-3 py-2 text-sm">
