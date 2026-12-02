@@ -2,7 +2,7 @@ import type { ReactElement } from "react";
 
 import { SITE } from "@/lib/site";
 
-export const LOGO_SRC = "/logo.png";
+export const LOGO_SRC = "/brand-mark.png";
 
 export function BrandMark({ className = "h-10" }: { className?: string }): ReactElement {
   return (

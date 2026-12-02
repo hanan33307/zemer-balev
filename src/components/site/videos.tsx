@@ -1,4 +1,4 @@
-import { CirclePlay, ExternalLink } from "lucide-react";
+import { ChevronLeft, ChevronRight, CirclePlay, ExternalLink } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
 
@@ -7,6 +7,7 @@ import { youtubeEmbedUrl, youtubeThumbUrl, youtubeWatchUrl } from "@/lib/content
 import type { VideoClip } from "@/lib/content";
 
 const SLIDE_WIDTH = "w-[calc(50%-0.5rem)]";
+const AUTO_ADVANCE_MS = 5000;
 
 function Slide({
   clip,
@@ -23,10 +24,10 @@ function Slide({
 }): ReactElement {
   return (
     <div
-      className={`overflow-hidden rounded-3xl border bg-card transition-all duration-300 ${
+      className={`overflow-hidden rounded-3xl border bg-card transition-all duration-500 ${
         active
-          ? "border-neon shadow-[0_0_0_1px_color-mix(in_oklch,var(--neon)_55%,transparent),0_20px_48px_-20px_color-mix(in_oklch,var(--neon)_55%,transparent)]"
-          : "border-border opacity-60"
+          ? "scale-100 border-neon opacity-100 shadow-[0_0_0_1px_color-mix(in_oklch,var(--neon)_55%,transparent),0_20px_48px_-20px_color-mix(in_oklch,var(--neon)_55%,transparent)]"
+          : "scale-95 border-border opacity-50 blur-[1.5px]"
       }`}
     >
       {playing ? (
@@ -50,9 +51,7 @@ function Slide({
             src={youtubeThumbUrl(clip.youtubeId)}
             alt=""
             loading="lazy"
-            className={`size-full object-cover transition-all duration-500 ${
-              active ? "opacity-85" : "opacity-55"
-            }`}
+            className="size-full object-cover"
           />
           <span className="absolute inset-0 flex items-center justify-center bg-ink/30">
             <span
@@ -130,6 +129,27 @@ export function Videos({ clips }: { clips: Array<VideoClip> }): ReactElement | n
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Auto-advance to the next clip every few seconds. Any change to activeIndex — whether from
+  // this timer, an arrow click, or the user swiping — restarts the wait, and playing a clip
+  // cancels it outright, so it never yanks a video out from under someone watching it.
+  useEffect(() => {
+    if (playingIndex !== null || clips.length <= 1) {
+      return () => {};
+    }
+    const id = globalThis.setTimeout(() => {
+      const nextIndex = (activeIndexRef.current + 1) % clips.length;
+      setActiveIndex(nextIndex);
+      slideRefs.current[nextIndex]?.scrollIntoView({
+        behavior: "smooth",
+        inline: "center",
+        block: "nearest",
+      });
+    }, AUTO_ADVANCE_MS);
+    return () => {
+      globalThis.clearTimeout(id);
+    };
+  }, [activeIndex, playingIndex, clips.length]);
+
   if (clips.length === 0) {
     return null;
   }
@@ -149,6 +169,17 @@ export function Videos({ clips }: { clips: Array<VideoClip> }): ReactElement | n
     });
   }
 
+  function goTo(index: number): void {
+    const wrapped = (index + clips.length) % clips.length;
+    setActiveIndex(wrapped);
+    setPlayingIndex(null);
+    slideRefs.current[wrapped]?.scrollIntoView({
+      behavior: "smooth",
+      inline: "center",
+      block: "nearest",
+    });
+  }
+
   return (
     <section id="videos" className="scroll-mt-24">
       <Reveal>
@@ -160,32 +191,59 @@ export function Videos({ clips }: { clips: Array<VideoClip> }): ReactElement | n
       </Reveal>
 
       <Reveal delay={80}>
-        <div
-          ref={trackRef}
-          className="filmstrip mt-8 flex snap-x snap-mandatory items-start gap-4 overflow-x-auto pb-3"
-        >
-          <div aria-hidden="true" className={`shrink-0 ${SLIDE_WIDTH}`} />
-          {clips.map((clip, i) => (
-            <div
-              key={clip.id}
-              ref={(el) => {
-                slideRefs.current[i] = el;
-              }}
-              data-index={i}
-              className={`shrink-0 snap-center ${SLIDE_WIDTH}`}
-            >
-              <Slide
-                clip={clip}
-                index={i}
-                active={i === activeIndex}
-                playing={i === playingIndex}
-                onPick={() => {
-                  pick(i);
+        <div className="relative">
+          <div
+            ref={trackRef}
+            className="filmstrip mt-8 flex snap-x snap-mandatory items-start gap-4 overflow-x-auto pb-3"
+          >
+            <div aria-hidden="true" className={`shrink-0 ${SLIDE_WIDTH}`} />
+            {clips.map((clip, i) => (
+              <div
+                key={clip.id}
+                ref={(el) => {
+                  slideRefs.current[i] = el;
                 }}
-              />
-            </div>
-          ))}
-          <div aria-hidden="true" className={`shrink-0 ${SLIDE_WIDTH}`} />
+                data-index={i}
+                className={`shrink-0 snap-center ${SLIDE_WIDTH}`}
+              >
+                <Slide
+                  clip={clip}
+                  index={i}
+                  active={i === activeIndex}
+                  playing={i === playingIndex}
+                  onPick={() => {
+                    pick(i);
+                  }}
+                />
+              </div>
+            ))}
+            <div aria-hidden="true" className={`shrink-0 ${SLIDE_WIDTH}`} />
+          </div>
+
+          {clips.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  goTo(activeIndex - 1);
+                }}
+                aria-label="הסרטון הקודם"
+                className="neon-glow absolute top-[calc(50%-0.75rem)] left-1 z-10 flex size-10 items-center justify-center rounded-full bg-neon text-ink transition-transform hover:scale-110 sm:left-3"
+              >
+                <ChevronLeft className="size-5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  goTo(activeIndex + 1);
+                }}
+                aria-label="הסרטון הבא"
+                className="neon-glow absolute top-[calc(50%-0.75rem)] right-1 z-10 flex size-10 items-center justify-center rounded-full bg-neon text-ink transition-transform hover:scale-110 sm:right-3"
+              >
+                <ChevronRight className="size-5" />
+              </button>
+            </>
+          )}
         </div>
       </Reveal>
 
