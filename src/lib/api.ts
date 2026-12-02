@@ -18,8 +18,10 @@ import {
   messageSchema,
   songRequestSchema,
   testimonialSchema,
+  unsubscribeSchema,
   videoSchema,
 } from "@/lib/schemas";
+import { z } from "zod";
 import { subscribeSchema } from "@/lib/subscribe";
 
 export interface PublicData {
@@ -38,6 +40,25 @@ export interface AdminData {
   subscribers: Array<SubscriberRow>;
   testimonials: Array<TestimonialRow>;
   error: string;
+}
+
+export interface MailCampaign {
+  subject: string;
+  body: string;
+  sent: Array<string>;
+}
+
+export interface MailStatus {
+  quota: number | null;
+  quotaError: string;
+  campaign: MailCampaign | null;
+}
+
+export interface SendReport {
+  ok: boolean;
+  error: string;
+  sentNow: number;
+  quota: number | null;
 }
 
 export interface ActionResult {
@@ -61,6 +82,39 @@ async function authorized(): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+const CAMPAIGN_KEY = "update_campaign";
+
+const campaignSchema = z.object({
+  subject: z.string(),
+  body: z.string(),
+  sent: z.array(z.string()),
+});
+
+async function readCampaign(): Promise<MailCampaign | null> {
+  const { appDb } = await import("@/lib/db.server");
+  const { data, error } = await appDb()
+    .from("site_settings")
+    .select("value")
+    .eq("key", CAMPAIGN_KEY)
+    .maybeSingle();
+  if (error !== null || data === null) {
+    return null;
+  }
+  try {
+    const parsed = campaignSchema.safeParse(JSON.parse(data.value));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
+async function writeCampaign(campaign: MailCampaign): Promise<void> {
+  const { appDb } = await import("@/lib/db.server");
+  await appDb()
+    .from("site_settings")
+    .upsert({ key: CAMPAIGN_KEY, value: JSON.stringify(campaign) });
 }
 
 export const loadPublicData = createServerFn({ method: "GET" }).handler(
@@ -492,30 +546,110 @@ export const deleteSubscriber = createServerFn({ method: "POST" })
     }
   });
 
+function sendFailure(error: string): SendReport {
+  return { ok: false, error, sentNow: 0, quota: null };
+}
+
+export const loadMailStatus = createServerFn({ method: "GET" }).handler(
+  async (): Promise<MailStatus> => {
+    if (!(await authorized())) {
+      return { quota: null, quotaError: DENIED, campaign: null };
+    }
+    const { relayQuota } = await import("@/lib/email-relay.server");
+    const quota = await relayQuota();
+    const campaign = await readCampaign().catch(() => null);
+    return { quota: quota.remaining, quotaError: quota.error, campaign };
+  },
+);
+
+// Sends one separate email per chosen subscriber, each with its own unsubscribe link. Whoever was
+// already sent to in the current campaign is skipped, and the relay stops when the daily quota ends.
 export const sendUpdateEmail = createServerFn({ method: "POST" })
   .validator(bulkEmailSchema)
-  .handler(async ({ data }): Promise<ActionResult> => {
+  .handler(async ({ data }): Promise<SendReport> => {
     if (!(await authorized())) {
-      return { ok: false, error: DENIED };
+      return sendFailure(DENIED);
     }
     const { appDb } = await import("@/lib/db.server");
     try {
       const { data: rows, error } = await appDb().from("update_subscribers").select("id,email");
       if (error !== null) {
-        return { ok: false, error: failureText(error.message) };
+        return sendFailure(failureText(error.message));
       }
+      const previous = data.newCampaign ? null : await readCampaign();
+      const alreadySent = new Set(previous === null ? [] : previous.sent);
       const chosen = new Set(data.ids);
-      const recipients: Array<string> = [];
+      const { unsubscribeSignature, sendIndividualEmails } = await import(
+        "@/lib/email-relay.server"
+      );
+      const origin = siteOrigin();
+      const targets: Array<{ id: string; email: string }> = [];
       for (const row of rows) {
-        if (row.email !== null && row.email.length > 0 && chosen.has(row.id)) {
-          recipients.push(row.email);
+        if (
+          row.email !== null &&
+          row.email.length > 0 &&
+          chosen.has(row.id) &&
+          !alreadySent.has(row.id)
+        ) {
+          targets.push({ id: row.id, email: row.email });
         }
       }
-      if (recipients.length === 0) {
-        return { ok: false, error: "לא נבחרו נרשמים עם כתובת מייל." };
+      const signatures = await Promise.all(targets.map((t) => unsubscribeSignature(t.id)));
+      const items: Array<{ email: string; unsubscribeUrl: string }> = [];
+      const idByEmail = new Map<string, string>();
+      targets.forEach((target, index) => {
+        const signature = signatures[index];
+        if (signature !== null && signature !== undefined) {
+          items.push({
+            email: target.email,
+            unsubscribeUrl: `${origin}/unsubscribe?id=${target.id}&sig=${signature}`,
+          });
+          idByEmail.set(target.email, target.id);
+        }
+      });
+      if (items.length === 0) {
+        return sendFailure("אין למי לשלוח: כולם כבר קיבלו את ההודעה, או שלא נבחרו נרשמים.");
       }
-      const { sendBulkEmail } = await import("@/lib/email-relay.server");
-      return await sendBulkEmail(recipients, data.subject, data.body, siteOrigin());
+      const result = await sendIndividualEmails(items, data.subject, data.body, origin);
+      const sentIds: Array<string> = [];
+      for (const email of result.sent) {
+        const id = idByEmail.get(email);
+        if (id !== undefined) {
+          sentIds.push(id);
+        }
+      }
+      if (sentIds.length > 0 || previous === null) {
+        await writeCampaign({
+          subject: data.subject,
+          body: data.body,
+          sent: [...alreadySent, ...sentIds],
+        });
+      }
+      return {
+        ok: result.ok,
+        error: result.error,
+        sentNow: sentIds.length,
+        quota: result.remaining,
+      };
+    } catch {
+      return sendFailure(NOT_READY);
+    }
+  });
+
+export const unsubscribeFromUpdates = createServerFn({ method: "POST" })
+  .validator(unsubscribeSchema)
+  .handler(async ({ data }): Promise<ActionResult> => {
+    const { unsubscribeSignatureIsValid } = await import("@/lib/email-relay.server");
+    if (!(await unsubscribeSignatureIsValid(data.id, data.sig))) {
+      return { ok: false, error: "הקישור לא תקין או שפג תוקפו." };
+    }
+    const { appDb } = await import("@/lib/db.server");
+    try {
+      const { error } = await appDb().from("update_subscribers").delete().eq("id", data.id);
+      if (error !== null) {
+        return { ok: false, error: failureText(error.message) };
+      }
+      return { ok: true, error: "" };
     } catch {
       return { ok: false, error: NOT_READY };
     }

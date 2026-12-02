@@ -88,7 +88,13 @@ export const adminCodeSchema = z.object({
 
 export const idSchema = z.object({ id: z.uuid() });
 
+export const unsubscribeSchema = z.object({
+  id: z.uuid(),
+  sig: z.string().regex(/^[0-9a-f]{64}$/u),
+});
+
 export const bulkEmailSchema = z.object({
+  newCampaign: z.boolean(),
   ids: z.array(z.uuid()).min(1, { message: "נא לבחור לפחות נרשם אחד" }).max(2000),
   subject: z
     .string()

@@ -2,7 +2,7 @@
  * ממסר מיילים לאתר "אירועי השם הפקות"
  *
  * מה הוא עושה: מקבל בקשת שליחה מהאתר (לשונית "נרשמים" בניהול), ושולח מייל
- * אחד עם כל הנרשמים ב-BCC — כך שאף נרשם לא רואה את הכתובת של אחר. הנמען
+ * אישי לכל נרשם (עם קישור הסרה אישי), או מייל אחד ב-BCC — כך שאף נרשם לא רואה את הכתובת של אחר. הנמען
  * הגלוי הוא בעל החשבון שפרס את הסקריפט, לא אחד הנרשמים.
  *
  * הפעלה בפעם הראשונה:
@@ -24,6 +24,12 @@ var SENDER_NAME = 'אירועי השם הפקות';
 
 /** מגבילים כדי שלא לחצות בטעות את המכסה היומית של Apps Script. */
 var MAX_RECIPIENTS = 300;
+
+/** כמה מיילים אישיים לכל בקשה (כדי לא לחרוג מזמן הריצה של הסקריפט). */
+var MAX_INDIVIDUAL = 100;
+
+/** מכסה שנשארת תמיד בצד להתראות על הודעות חדשות, ולא נוגעים בה בשליחה לנרשמים. */
+var QUOTA_RESERVE = 5;
 
 // ------------------------------------------------------------ טוקן
 
@@ -70,6 +76,15 @@ var FONT = "font-family:'Segoe UI',Arial,sans-serif;";
 
 var CYAN = '#22d3ee';
 
+/** קישור ההסרה חייב להיות בדיוק בדומיין האתר ובנתיב /unsubscribe, כי הוא נכנס ל-HTML. */
+function safeUnsubscribe(u, site) {
+  var s = String(u || '').trim();
+  if (!site || s.indexOf(site + '/unsubscribe?') !== 0) {
+    return '';
+  }
+  return /^[A-Za-z0-9.-:/?=&_%]+$/.test(s) ? s : '';
+}
+
 /** כתובת האתר מהבקשה, רק אם היא נראית כמו https תקין — נכנסת לתוך HTML. */
 function safeSite(u) {
   var s = String(u || '').trim();
@@ -80,7 +95,7 @@ function safeSite(u) {
  * מייל בסגנון האתר: פנל כהה, קו תכלת זוהר, לוגו ושם בראש, כפתור תכלת בתחתית.
  * siteUrl, buttonLabel ו-buttonPath אופציונליים — בלעדיהם אין לוגו וכפתור.
  */
-function emailHtml(subject, body, siteUrl, buttonLabel, buttonPath) {
+function emailHtml(subject, body, siteUrl, buttonLabel, buttonPath, unsubscribeUrl) {
   var site = safeSite(siteUrl);
   var paragraphs = String(body || '')
     .split(/\n{2,}/)
@@ -89,6 +104,11 @@ function emailHtml(subject, body, siteUrl, buttonLabel, buttonPath) {
   var logo = site
     ? '<img src="' + site + '/brand-partial.png" alt="' + esc(SENDER_NAME) +
       '" height="64" style="height:64px;width:auto;border:0;display:inline-block;">'
+    : '';
+  var unsub = safeUnsubscribe(unsubscribeUrl, site)
+    ? '<div style="' + RTL + FONT + 'padding-top:6px;font-size:11px;color:#64748b;">' +
+      'לא רוצים לקבל עוד הודעות? <a href="' + safeUnsubscribe(unsubscribeUrl, site) +
+      '" style="color:' + CYAN + ';">להסרה מהרשימה</a></div>'
     : '';
   var button = site && buttonLabel
     ? '<div style="' + RTL + 'padding:6px 0 4px;"><a href="' + site + (buttonPath || '') +
@@ -115,7 +135,7 @@ function emailHtml(subject, body, siteUrl, buttonLabel, buttonPath) {
           button +
         '</div>' +
         '<div style="' + RTL + FONT + 'padding:16px 24px 20px;font-size:11px;color:#64748b;">' +
-          esc(SENDER_NAME) + '</div>' +
+          esc(SENDER_NAME) + unsub + '</div>' +
       '</div>' +
     '</div>';
 }
@@ -145,6 +165,21 @@ function notifySelf(subject, html) {
   });
 }
 
+/** שולח מייל אישי אחד לנמען אחד. */
+function sendOne(to, subject, html) {
+  MailApp.sendEmail({
+    to: to,
+    subject: subject,
+    htmlBody: html,
+    name: SENDER_NAME,
+  });
+}
+
+/** כמה מיילים נשארו במכסה היומית (בלי המכסה השמורה להתראות). */
+function remainingQuota() {
+  return Math.max(0, MailApp.getRemainingDailyQuota() - QUOTA_RESERVE);
+}
+
 function jsonOutput(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj))
     .setMimeType(ContentService.MimeType.JSON);
@@ -165,6 +200,11 @@ function doPost(e) {
     return jsonOutput({ ok: false, error: 'אין הרשאה' });
   }
 
+  // מצב מכסה: כמה מיילים אפשר עוד לשלוח היום.
+  if (body.mode === 'quota') {
+    return jsonOutput({ ok: true, remaining: remainingQuota() });
+  }
+
   var subject = singleLine(body.subject).slice(0, 150);
   var text = String(body.body || '').trim().slice(0, 5000);
   if (!subject || !text) {
@@ -180,6 +220,30 @@ function doPost(e) {
       Logger.log('שגיאת שליחת התראה: ' + err);
       return jsonOutput({ ok: false, error: 'השליחה נכשלה' });
     }
+  }
+
+  // מצב אישי: מייל נפרד לכל נמען, עם קישור הסרה אישי. נעצר לבד כשנגמרת המכסה.
+  if (body.mode === 'individual') {
+    var items = (Array.isArray(body.items) ? body.items : []).filter(function (it) {
+      return it && validEmail(it.email);
+    });
+    var sent = [];
+    for (var i = 0; i < items.length && sent.length < MAX_INDIVIDUAL; i++) {
+      if (remainingQuota() <= 0) {
+        break;
+      }
+      try {
+        sendOne(
+          String(items[i].email).trim(),
+          subject,
+          emailHtml(subject, text, body.siteUrl, 'לאתר', '/', items[i].unsubscribeUrl)
+        );
+        sent.push(String(items[i].email));
+      } catch (err) {
+        Logger.log('שגיאת שליחה אל ' + items[i].email + ': ' + err);
+      }
+    }
+    return jsonOutput({ ok: true, sent: sent, remaining: remainingQuota() });
   }
 
   // מצב שליחה המונית: מייל אחד לכל הנרשמים ב-BCC.

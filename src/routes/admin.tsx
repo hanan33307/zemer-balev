@@ -29,12 +29,13 @@ import {
   deleteTestimonial,
   deleteVideo,
   loadAdminData,
+  loadMailStatus,
   markMessage,
   saveEvent,
   saveVideo,
   sendUpdateEmail,
 } from "@/lib/api";
-import type { AdminData } from "@/lib/api";
+import type { AdminData, MailStatus } from "@/lib/api";
 import { youtubeIdFromUrl } from "@/lib/content";
 import type {
   EventRow,
@@ -243,15 +244,19 @@ function Login({
   );
 }
 
+const SONG_KIND = "בקשת שיר";
+
 function MessagesPanel({
   messages,
   onChanged,
+  emptyText,
 }: {
   messages: Array<MessageRow>;
   onChanged: () => void;
+  emptyText: string;
 }): ReactElement {
   if (messages.length === 0) {
-    return <p className="rounded-2xl bg-card p-6 text-muted-foreground">אין עדיין הודעות.</p>;
+    return <p className="rounded-2xl bg-card p-6 text-muted-foreground">{emptyText}</p>;
   }
   return (
     <ul className="grid gap-3">
@@ -750,16 +755,53 @@ function SubscribersPanel({
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [sending, setSending] = useState(false);
-  const [sendDone, setSendDone] = useState(false);
+  const [sendNote, setSendNote] = useState("");
   const [sendError, setSendError] = useState("");
   const [skipped, setSkipped] = useState<ReadonlySet<string>>(new Set());
+  const [status, setStatus] = useState<MailStatus | null>(null);
+  const [newCampaign, setNewCampaign] = useState(false);
+  const [prefilled, setPrefilled] = useState(false);
+
+  function reloadStatus(): void {
+    void loadMailStatus().then(
+      (next) => {
+        setStatus(next);
+        return null;
+      },
+      () => null,
+    );
+  }
+
+  useEffect(() => {
+    reloadStatus();
+  }, []);
+
+  // Bring back the subject and text of the campaign that is still being sent, once.
+  useEffect(() => {
+    if (!prefilled && status !== null) {
+      setPrefilled(true);
+      if (status.campaign !== null) {
+        setSubject(status.campaign.subject);
+        setBody(status.campaign.body);
+      }
+    }
+  }, [status, prefilled]);
 
   if (rows.length === 0) {
     return <p className="rounded-2xl bg-card p-6 text-muted-foreground">אין עדיין נרשמים.</p>;
   }
 
+  const sentSet: ReadonlySet<string> =
+    status !== null && status.campaign !== null && !newCampaign
+      ? new Set(status.campaign.sent)
+      : new Set();
+  const quota = status === null ? null : status.quota;
   const withEmail = rows.filter((r) => r.email !== null && r.email.length > 0);
-  const chosenRows = withEmail.filter((r) => !skipped.has(r.id));
+  const chosenRows = withEmail.filter((r) => !skipped.has(r.id) && !sentSet.has(r.id));
+  const sentCount = withEmail.filter((r) => sentSet.has(r.id)).length;
+  const notSentCount = withEmail.length - sentCount;
+  const overQuota = quota !== null && chosenRows.length > quota;
+  const sendRows = quota === null ? chosenRows : chosenRows.slice(0, quota);
   const addresses = chosenRows.map((r) => r.email ?? "").join(",");
 
   function toggleOne(id: string): void {
@@ -774,6 +816,29 @@ function SubscribersPanel({
     });
   }
 
+  // Keep only the first N of the not-yet-sent subscribers ticked, so the batch fits today's quota.
+  function pickWithinQuota(): void {
+    if (quota === null) {
+      return;
+    }
+    const keep = new Set<string>();
+    for (const r of withEmail) {
+      if (!sentSet.has(r.id) && keep.size < quota) {
+        keep.add(r.id);
+      }
+    }
+    setSkipped(new Set(withEmail.filter((r) => !keep.has(r.id)).map((r) => r.id)));
+  }
+
+  function startNewCampaign(): void {
+    setNewCampaign(true);
+    setSubject("");
+    setBody("");
+    setSkipped(new Set());
+    setSendNote("");
+    setSendError("");
+  }
+
   function openMailApp(): void {
     const url = `mailto:?bcc=${encodeURIComponent(addresses)}&subject=${encodeURIComponent(
       subject,
@@ -783,8 +848,13 @@ function SubscribersPanel({
 
   async function sendFromSite(): Promise<void> {
     setSendError("");
-    setSendDone(false);
-    const parsed = bulkEmailSchema.safeParse({ ids: chosenRows.map((r) => r.id), subject, body });
+    setSendNote("");
+    const parsed = bulkEmailSchema.safeParse({
+      newCampaign,
+      ids: sendRows.map((r) => r.id),
+      subject,
+      body,
+    });
     if (!parsed.success) {
       setSendError(parsed.error.issues[0]?.message ?? "נא לבדוק את הפרטים");
       return;
@@ -792,22 +862,48 @@ function SubscribersPanel({
     setSending(true);
     const result = await sendUpdateEmail({ data: parsed.data });
     setSending(false);
+    reloadStatus();
+    if (result.sentNow > 0) {
+      setNewCampaign(false);
+      setSendNote(
+        `נשלחו ${String(result.sentNow)} מיילים. ${
+          result.quota === null ? "" : `נשארו ${String(result.quota)} במכסה להיום.`
+        }`,
+      );
+    }
     if (!result.ok) {
       setSendError(result.error);
-      return;
     }
-    setSendDone(true);
-    setSubject("");
-    setBody("");
   }
 
   return (
     <div className="grid gap-5">
+      <div className="grid gap-2 rounded-3xl border border-neon/40 bg-card p-5 sm:grid-cols-3">
+        <div>
+          <p className="text-xs text-muted-foreground">נשארו במכסה לשליחה היום</p>
+          <p className="font-display text-3xl font-bold text-primary">
+            {quota === null ? "—" : String(quota)}
+          </p>
+        </div>
+        <div>
+          <p className="text-xs text-muted-foreground">קיבלו את ההודעה הנוכחית</p>
+          <p className="font-display text-3xl font-bold">{String(sentCount)}</p>
+        </div>
+        <div>
+          <p className="text-xs text-muted-foreground">עוד לא קיבלו</p>
+          <p className="font-display text-3xl font-bold">{String(notSentCount)}</p>
+        </div>
+        {status !== null && status.quotaError.length > 0 && (
+          <p className="text-sm text-destructive sm:col-span-3">{status.quotaError}</p>
+        )}
+      </div>
+
       {withEmail.length > 0 && (
         <div className="rounded-3xl border border-border bg-card p-6">
-          <h3 className="font-display text-lg font-bold">שליחת הודעה לכל הנרשמים</h3>
+          <h3 className="font-display text-lg font-bold">שליחת הודעה לנרשמים</h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            {`${String(rows.length)} נרשמים. "שליחה מהאתר" שולחת ישירות מהשרת, רק לנרשמים המסומנים למטה, בעותק מוסתר (BCC) — כך אף אחד לא רואה את הכתובות של האחרים.`}
+            כל נרשם מקבל מייל אישי עם קישור להסרה מהרשימה. מכסת השליחה היומית של גוגל מוגבלת,
+            לכן אפשר לשלוח בכמה ימים: האתר זוכר למי כבר נשלח ומדלג עליהם.
           </p>
 
           <div className="mt-4 grid gap-4">
@@ -826,6 +922,22 @@ function SubscribersPanel({
             </div>
           </div>
 
+          {overQuota && (
+            <div className="mt-4 rounded-xl border border-neon/40 bg-primary/10 px-4 py-3 text-sm">
+              <p>
+                {`נבחרו ${String(chosenRows.length)} נרשמים אבל נשארו במכסה רק ${String(quota)}. ` +
+                  `היום יישלחו רק ל-${String(sendRows.length)} הראשונים ברשימה, ואת היתר אפשר לשלוח מחר.`}
+              </p>
+              <button
+                type="button"
+                onClick={pickWithinQuota}
+                className="mt-2 rounded-full border border-border px-3 py-1.5 font-medium"
+              >
+                {`סימון ${String(quota)} הראשונים בלבד`}
+              </button>
+            </div>
+          )}
+
           <div className="mt-5 flex flex-wrap gap-2">
             <button
               type="button"
@@ -834,14 +946,21 @@ function SubscribersPanel({
               }}
               disabled={
                 sending ||
-                chosenRows.length === 0 ||
+                sendRows.length === 0 ||
                 subject.trim().length === 0 ||
                 body.trim().length === 0
               }
               className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-6 font-semibold text-primary-foreground disabled:opacity-60"
             >
               <Mail className="size-4" />
-              {sending ? "שולח…" : `שליחה מהאתר ל-${String(chosenRows.length)} נרשמים`}
+              {sending ? "שולח…" : `שליחה מהאתר ל-${String(sendRows.length)} נרשמים`}
+            </button>
+            <button
+              type="button"
+              onClick={startNewCampaign}
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-border px-5 font-medium"
+            >
+              הודעה חדשה (איפוס מי שקיבל)
             </button>
             <button
               type="button"
@@ -868,9 +987,14 @@ function SubscribersPanel({
             </button>
           </div>
 
-          {sendDone && (
+          {newCampaign && (
+            <p className="mt-4 text-sm text-muted-foreground">
+              זו הודעה חדשה: כולם ייחשבו כמי שעוד לא קיבלו אותה.
+            </p>
+          )}
+          {sendNote.length > 0 && (
             <p className="mt-4 rounded-xl bg-primary/10 px-4 py-3 text-sm font-medium text-primary">
-              נשלח בהצלחה לנרשמים שנבחרו.
+              {sendNote}
             </p>
           )}
           {sendError.length > 0 && (
@@ -882,7 +1006,7 @@ function SubscribersPanel({
       )}
 
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="font-medium">{`נבחרו ${String(chosenRows.length)} מתוך ${String(withEmail.length)}`}</span>
+        <span className="font-medium">{`נבחרו ${String(chosenRows.length)} מתוך ${String(notSentCount)} שעוד לא קיבלו`}</span>
         <button
           type="button"
           onClick={() => {
@@ -904,41 +1028,56 @@ function SubscribersPanel({
       </div>
 
       <ul className="grid gap-2">
-        {rows.map((r) => (
-          <li
-            key={r.id}
-            className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-card px-4 py-3"
-          >
-            <label className="flex items-center gap-3 font-medium">
-              <input
-                type="checkbox"
-                className="size-5 accent-[var(--neon)]"
-                disabled={r.email === null || r.email.length === 0}
-                checked={r.email !== null && r.email.length > 0 && !skipped.has(r.id)}
-                onChange={() => {
-                  toggleOne(r.id);
-                }}
-              />
-              {r.name}
-            </label>
-            <span dir="ltr" className="text-sm text-muted-foreground">
-              {r.email ?? r.phone ?? ""}
-            </span>
-            <span className="text-xs text-muted-foreground">
-              {new Date(r.created_at).toLocaleDateString("he-IL")}
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                runThen(deleteSubscriber({ data: { id: r.id } }), onChanged);
-              }}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-sm font-medium text-destructive hover:bg-destructive/10"
+        {rows.map((r) => {
+          const hasEmail = r.email !== null && r.email.length > 0;
+          const received = sentSet.has(r.id);
+          return (
+            <li
+              key={r.id}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-card px-4 py-3"
             >
-              <Trash2 className="size-4" />
-              מחיקה
-            </button>
-          </li>
-        ))}
+              <label className="flex items-center gap-3 font-medium">
+                <input
+                  type="checkbox"
+                  className="size-5 accent-[var(--neon)]"
+                  disabled={!hasEmail || received}
+                  checked={hasEmail && !received && !skipped.has(r.id)}
+                  onChange={() => {
+                    toggleOne(r.id);
+                  }}
+                />
+                {r.name}
+              </label>
+              <span dir="ltr" className="text-sm text-muted-foreground">
+                {r.email ?? r.phone ?? ""}
+              </span>
+              {hasEmail && (
+                <span
+                  className={
+                    received
+                      ? "rounded-full bg-secondary px-3 py-1 text-xs"
+                      : "rounded-full bg-neon/20 px-3 py-1 text-xs font-semibold text-primary"
+                  }
+                >
+                  {received ? "נשלח" : "עוד לא נשלח"}
+                </span>
+              )}
+              <span className="text-xs text-muted-foreground">
+                {new Date(r.created_at).toLocaleDateString("he-IL")}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  runThen(deleteSubscriber({ data: { id: r.id } }), onChanged);
+                }}
+                className="inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-sm font-medium text-destructive hover:bg-destructive/10"
+              >
+                <Trash2 className="size-4" />
+                מחיקה
+              </button>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
@@ -1015,7 +1154,7 @@ function TestimonialsPanel({
   );
 }
 
-type Tab = "messages" | "events" | "videos" | "subscribers" | "testimonials";
+type Tab = "messages" | "songs" | "events" | "videos" | "subscribers" | "testimonials";
 
 function AdminPage(): ReactElement {
   const [data, setData] = useState<AdminData>(EMPTY);
@@ -1061,10 +1200,21 @@ function AdminPage(): ReactElement {
     );
   }
 
-  const unread = data.messages.filter((m) => !m.handled).length;
+  const generalMessages: Array<MessageRow> = [];
+  const songRequests: Array<MessageRow> = [];
+  for (const m of data.messages) {
+    if (m.kind === SONG_KIND) {
+      songRequests.push(m);
+    } else {
+      generalMessages.push(m);
+    }
+  }
+  const unread = generalMessages.filter((m) => !m.handled).length;
+  const unreadSongs = songRequests.filter((m) => !m.handled).length;
   const pendingPraise = data.testimonials.filter((t) => !t.approved).length;
   const TABS: Array<{ id: Tab; label: string }> = [
     { id: "messages", label: unread > 0 ? `הודעות (${String(unread)})` : "הודעות" },
+    { id: "songs", label: unreadSongs > 0 ? `בקשות שירים (${String(unreadSongs)})` : "בקשות שירים" },
     { id: "events", label: "אירועים" },
     { id: "videos", label: "סרטונים" },
     { id: "subscribers", label: "נרשמים" },
@@ -1135,7 +1285,12 @@ function AdminPage(): ReactElement {
       </div>
 
       <div className="mt-6">
-        {tab === "messages" && <MessagesPanel messages={data.messages} onChanged={refresh} />}
+        {tab === "messages" && (
+          <MessagesPanel messages={generalMessages} onChanged={refresh} emptyText="אין עדיין הודעות." />
+        )}
+        {tab === "songs" && (
+          <MessagesPanel messages={songRequests} onChanged={refresh} emptyText="אין עדיין בקשות שירים." />
+        )}
         {tab === "events" && <EventsPanel events={data.events} onChanged={refresh} />}
         {tab === "videos" && <VideosPanel videos={data.videos} onChanged={refresh} />}
         {tab === "subscribers" && (
