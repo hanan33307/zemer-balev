@@ -89,6 +89,7 @@ export const adminCodeSchema = z.object({
 export const idSchema = z.object({ id: z.uuid() });
 
 export const bulkEmailSchema = z.object({
+  ids: z.array(z.uuid()).min(1, { message: "נא לבחור לפחות נרשם אחד" }).max(2000),
   subject: z
     .string()
     .trim()

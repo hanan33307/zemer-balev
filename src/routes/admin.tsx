@@ -752,15 +752,27 @@ function SubscribersPanel({
   const [sending, setSending] = useState(false);
   const [sendDone, setSendDone] = useState(false);
   const [sendError, setSendError] = useState("");
+  const [skipped, setSkipped] = useState<ReadonlySet<string>>(new Set());
 
   if (rows.length === 0) {
     return <p className="rounded-2xl bg-card p-6 text-muted-foreground">אין עדיין נרשמים.</p>;
   }
 
-  const addresses = rows
-    .map((r) => r.email)
-    .filter((e): e is string => e !== null && e.length > 0)
-    .join(",");
+  const withEmail = rows.filter((r) => r.email !== null && r.email.length > 0);
+  const chosenRows = withEmail.filter((r) => !skipped.has(r.id));
+  const addresses = chosenRows.map((r) => r.email ?? "").join(",");
+
+  function toggleOne(id: string): void {
+    setSkipped((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  }
 
   function openMailApp(): void {
     const url = `mailto:?bcc=${encodeURIComponent(addresses)}&subject=${encodeURIComponent(
@@ -772,7 +784,7 @@ function SubscribersPanel({
   async function sendFromSite(): Promise<void> {
     setSendError("");
     setSendDone(false);
-    const parsed = bulkEmailSchema.safeParse({ subject, body });
+    const parsed = bulkEmailSchema.safeParse({ ids: chosenRows.map((r) => r.id), subject, body });
     if (!parsed.success) {
       setSendError(parsed.error.issues[0]?.message ?? "נא לבדוק את הפרטים");
       return;
@@ -791,11 +803,11 @@ function SubscribersPanel({
 
   return (
     <div className="grid gap-5">
-      {addresses.length > 0 && (
+      {withEmail.length > 0 && (
         <div className="rounded-3xl border border-border bg-card p-6">
           <h3 className="font-display text-lg font-bold">שליחת הודעה לכל הנרשמים</h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            {`${String(rows.length)} נרשמים. "שליחה מהאתר" שולחת ישירות מהשרת, לכל הנרשמים בעותק מוסתר (BCC) — כך אף אחד לא רואה את הכתובות של האחרים.`}
+            {`${String(rows.length)} נרשמים. "שליחה מהאתר" שולחת ישירות מהשרת, רק לנרשמים המסומנים למטה, בעותק מוסתר (BCC) — כך אף אחד לא רואה את הכתובות של האחרים.`}
           </p>
 
           <div className="mt-4 grid gap-4">
@@ -820,11 +832,16 @@ function SubscribersPanel({
               onClick={() => {
                 void sendFromSite();
               }}
-              disabled={sending || subject.trim().length === 0 || body.trim().length === 0}
+              disabled={
+                sending ||
+                chosenRows.length === 0 ||
+                subject.trim().length === 0 ||
+                body.trim().length === 0
+              }
               className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-6 font-semibold text-primary-foreground disabled:opacity-60"
             >
               <Mail className="size-4" />
-              {sending ? "שולח…" : "שליחה מהאתר לכולם"}
+              {sending ? "שולח…" : `שליחה מהאתר ל-${String(chosenRows.length)} נרשמים`}
             </button>
             <button
               type="button"
@@ -853,7 +870,7 @@ function SubscribersPanel({
 
           {sendDone && (
             <p className="mt-4 rounded-xl bg-primary/10 px-4 py-3 text-sm font-medium text-primary">
-              נשלח בהצלחה לכל הנרשמים.
+              נשלח בהצלחה לנרשמים שנבחרו.
             </p>
           )}
           {sendError.length > 0 && (
@@ -864,13 +881,46 @@ function SubscribersPanel({
         </div>
       )}
 
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span className="font-medium">{`נבחרו ${String(chosenRows.length)} מתוך ${String(withEmail.length)}`}</span>
+        <button
+          type="button"
+          onClick={() => {
+            setSkipped(new Set());
+          }}
+          className="rounded-full border border-border px-3 py-1.5 font-medium"
+        >
+          בחירת כולם
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setSkipped(new Set(withEmail.map((r) => r.id)));
+          }}
+          className="rounded-full border border-border px-3 py-1.5 font-medium"
+        >
+          ניקוי בחירה
+        </button>
+      </div>
+
       <ul className="grid gap-2">
         {rows.map((r) => (
           <li
             key={r.id}
             className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-card px-4 py-3"
           >
-            <span className="font-medium">{r.name}</span>
+            <label className="flex items-center gap-3 font-medium">
+              <input
+                type="checkbox"
+                className="size-5 accent-[var(--neon)]"
+                disabled={r.email === null || r.email.length === 0}
+                checked={r.email !== null && r.email.length > 0 && !skipped.has(r.id)}
+                onChange={() => {
+                  toggleOne(r.id);
+                }}
+              />
+              {r.name}
+            </label>
             <span dir="ltr" className="text-sm text-muted-foreground">
               {r.email ?? r.phone ?? ""}
             </span>

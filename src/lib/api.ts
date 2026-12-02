@@ -500,15 +500,19 @@ export const sendUpdateEmail = createServerFn({ method: "POST" })
     }
     const { appDb } = await import("@/lib/db.server");
     try {
-      const { data: rows, error } = await appDb().from("update_subscribers").select("email");
+      const { data: rows, error } = await appDb().from("update_subscribers").select("id,email");
       if (error !== null) {
         return { ok: false, error: failureText(error.message) };
       }
-      const recipients = rows
-        .map((r) => r.email)
-        .filter((e): e is string => e !== null && e.length > 0);
+      const chosen = new Set(data.ids);
+      const recipients: Array<string> = [];
+      for (const row of rows) {
+        if (row.email !== null && row.email.length > 0 && chosen.has(row.id)) {
+          recipients.push(row.email);
+        }
+      }
       if (recipients.length === 0) {
-        return { ok: false, error: "אין נרשמים עם כתובת מייל." };
+        return { ok: false, error: "לא נבחרו נרשמים עם כתובת מייל." };
       }
       const { sendBulkEmail } = await import("@/lib/email-relay.server");
       return await sendBulkEmail(recipients, data.subject, data.body, siteOrigin());
