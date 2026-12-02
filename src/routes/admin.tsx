@@ -15,6 +15,7 @@ import {
 import { useEffect, useState } from "react";
 import type { ReactElement, SyntheticEvent } from "react";
 
+import { FaqPanel } from "@/components/site/faq-panel";
 import { HebrewDateField } from "@/components/site/hebrew-date-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -41,6 +42,7 @@ import type { AdminData, MailStatus } from "@/lib/api";
 import { aboutSchema, DEFAULT_ABOUT } from "@/lib/about";
 import type { AboutContent } from "@/lib/about";
 import { youtubeIdFromUrl } from "@/lib/content";
+import { DEFAULT_FAQ } from "@/lib/faq";
 import type {
   EventRow,
   MessageRow,
@@ -59,6 +61,7 @@ export const Route = createFileRoute("/admin")({
 
 const EMPTY: AdminData = {
   about: DEFAULT_ABOUT,
+  faq: DEFAULT_FAQ,
   authorized: false,
   ready: false,
   messages: [],
@@ -1377,7 +1380,7 @@ function AboutPanel({
   );
 }
 
-type Tab = "about" | "messages" | "songs" | "events" | "videos" | "subscribers" | "testimonials";
+type Tab = "faq" | "about" | "messages" | "songs" | "events" | "videos" | "subscribers" | "testimonials";
 
 function AdminPage(): ReactElement {
   const [data, setData] = useState<AdminData>(EMPTY);
@@ -1440,6 +1443,7 @@ function AdminPage(): ReactElement {
     { id: "songs", label: unreadSongs > 0 ? `בקשות שירים (${String(unreadSongs)})` : "בקשות שירים" },
     { id: "events", label: "אירועים" },
     { id: "about", label: "אודות" },
+    { id: "faq", label: "שאלות נפוצות" },
     { id: "videos", label: "סרטונים" },
     { id: "subscribers", label: "נרשמים" },
     { id: "testimonials", label: pendingPraise > 0 ? `המלצות (${String(pendingPraise)})` : "המלצות" },
@@ -1520,6 +1524,14 @@ function AdminPage(): ReactElement {
             saved={data.about}
             onSaved={(about) => {
               setData((prev) => ({ ...prev, about }));
+            }}
+          />
+        )}
+        {tab === "faq" && (
+          <FaqPanel
+            saved={data.faq}
+            onSaved={(faq) => {
+              setData((prev) => ({ ...prev, faq }));
             }}
           />
         )}

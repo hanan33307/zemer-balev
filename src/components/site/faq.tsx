@@ -7,31 +7,9 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import type { FaqItem } from "@/lib/faq";
 
-const FAQ = [
-  {
-    q: "למי מיועדים האירועים?",
-    a: "האירועים שמתפרסמים כאן באתר פתוחים לציבור הרחב.",
-  },
-  {
-    q: "איפה רואים מתי האירוע הקרוב?",
-    a: "התאריכים והפרטים של האירועים הקרובים מתפרסמים כאן באתר. כשעדיין אין תאריך, אפשר להשאיר פרטים ונעדכן.",
-  },
-  {
-    q: "צריך להירשם מראש לאירוע?",
-    a: "תלוי באירוע. הפרטים המלאים מתפרסמים כאן בעמוד לפני כל אירוע.",
-  },
-  {
-    q: "איך אדע על אירועים חדשים?",
-    a: "על ידי השארת פרטים בטופס ההרשמה לעדכונים שבעמוד, תקבלו בל״נ מייל מהאתר על עדכונים ואירועים חדשים.",
-  },
-  {
-    q: "אפשר לבקש שיר לאירוע?",
-    a: "בשמחה. שולחים את הבקשה בטופס בקשות השירים שבעמוד.",
-  },
-];
-
-export function Faq(): ReactElement {
+export function Faq({ items }: { items: Array<FaqItem> }): ReactElement {
   return (
     <section id="faq" className="scroll-mt-24">
       <Reveal>
@@ -43,8 +21,8 @@ export function Faq(): ReactElement {
         collapsible
         className="mt-8 rounded-3xl border border-border bg-card px-5"
       >
-        {FAQ.map((item) => (
-          <AccordionItem key={item.q} value={item.q}>
+        {items.map((item) => (
+          <AccordionItem key={item.id} value={item.id}>
             <AccordionTrigger className="text-right text-base font-medium">
               {item.q}
             </AccordionTrigger>

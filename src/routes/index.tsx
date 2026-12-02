@@ -108,9 +108,11 @@ function Index(): ReactElement {
         <Band className="pb-14 sm:pb-20">
           <Subscribe />
         </Band>
-        <Band tone="soft">
-          <Faq />
-        </Band>
+        {data.faq.length > 0 && (
+          <Band tone="soft">
+            <Faq items={data.faq} />
+          </Band>
+        )}
 
         <SiteFooter />
       </main>

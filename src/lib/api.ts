@@ -8,6 +8,8 @@ import {
 
 import { aboutSchema, DEFAULT_ABOUT } from "@/lib/about";
 import type { AboutContent } from "@/lib/about";
+import { DEFAULT_FAQ, faqSchema } from "@/lib/faq";
+import type { FaqItem } from "@/lib/faq";
 import type {
   EventRow,
   MessageRow,
@@ -37,6 +39,7 @@ import { subscribeSchema } from "@/lib/subscribe";
 
 export interface PublicData {
   about: AboutContent;
+  faq: Array<FaqItem>;
   events: Array<EventRow>;
   videos: Array<VideoRow>;
   shorts: Array<string>;
@@ -46,6 +49,7 @@ export interface PublicData {
 
 export interface AdminData {
   about: AboutContent;
+  faq: Array<FaqItem>;
   authorized: boolean;
   ready: boolean;
   messages: Array<MessageRow>;
@@ -222,6 +226,47 @@ export const saveAbout = createServerFn({ method: "POST" })
     }
   });
 
+const FAQ_KEY = "faq";
+
+// The questions saved from the admin area, or the built-in ones when nothing valid was saved.
+async function readFaq(): Promise<Array<FaqItem>> {
+  try {
+    const { appDb } = await import("@/lib/db.server");
+    const { data, error } = await appDb()
+      .from("site_settings")
+      .select("value")
+      .eq("key", FAQ_KEY)
+      .maybeSingle();
+    if (error !== null || data === null) {
+      return DEFAULT_FAQ;
+    }
+    const parsed = faqSchema.safeParse(JSON.parse(data.value));
+    return parsed.success ? parsed.data.items : DEFAULT_FAQ;
+  } catch {
+    return DEFAULT_FAQ;
+  }
+}
+
+export const saveFaq = createServerFn({ method: "POST" })
+  .validator(faqSchema)
+  .handler(async ({ data }): Promise<ActionResult> => {
+    if (!(await authorized())) {
+      return { ok: false, error: DENIED };
+    }
+    const { appDb } = await import("@/lib/db.server");
+    try {
+      const { error } = await appDb()
+        .from("site_settings")
+        .upsert({ key: FAQ_KEY, value: JSON.stringify(data) });
+      if (error !== null) {
+        return { ok: false, error: failureText(error.message) };
+      }
+      return { ok: true, error: "" };
+    } catch {
+      return { ok: false, error: NOT_READY };
+    }
+  });
+
 // One settings row per vertical video, so marking one never overwrites another.
 const SHORT_PREFIX = "short:";
 
@@ -264,8 +309,9 @@ export const loadPublicData = createServerFn({ method: "GET" }).handler(
     const { appDb } = await import("@/lib/db.server");
     try {
       const db = appDb();
-      const [about, shorts, eventsResult, videosResult, praiseResult] = await Promise.all([
+      const [about, faq, shorts, eventsResult, videosResult, praiseResult] = await Promise.all([
         readAbout(),
+        readFaq(),
         readShorts(),
         db
           .from("site_events")
@@ -286,6 +332,7 @@ export const loadPublicData = createServerFn({ method: "GET" }).handler(
       if (eventsResult.error !== null || videosResult.error !== null) {
         return {
           about: DEFAULT_ABOUT,
+          faq: DEFAULT_FAQ,
           events: [],
           videos: [],
           shorts: [],
@@ -295,6 +342,7 @@ export const loadPublicData = createServerFn({ method: "GET" }).handler(
       }
       return {
         about,
+        faq,
         events: eventsResult.data,
         videos: videosResult.data,
         shorts,
@@ -304,6 +352,7 @@ export const loadPublicData = createServerFn({ method: "GET" }).handler(
     } catch {
       return {
           about: DEFAULT_ABOUT,
+          faq: DEFAULT_FAQ,
           events: [],
           videos: [],
           shorts: [],
@@ -535,6 +584,7 @@ export const loadAdminData = createServerFn({ method: "GET" }).handler(
   async (): Promise<AdminData> => {
     const empty: AdminData = {
       about: DEFAULT_ABOUT,
+      faq: DEFAULT_FAQ,
       authorized: false,
       ready: false,
       messages: [],
@@ -563,6 +613,7 @@ export const loadAdminData = createServerFn({ method: "GET" }).handler(
       }
       return {
         about: await readAbout(),
+        faq: await readFaq(),
         authorized: true,
         ready: true,
         messages: messages.data,
