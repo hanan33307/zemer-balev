@@ -1,7 +1,8 @@
-import { Bell, CalendarDays, CalendarPlus, Clock, MapPin, Navigation, Ticket } from "lucide-react";
+import { CalendarDays, Clock, MapPin, Ticket } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
 
 import { Countdown } from "@/components/site/countdown";
+import { EventActions } from "@/components/site/event-actions";
 import {
   Container,
   EqualizerBars,
@@ -9,23 +10,9 @@ import {
   ScanSweep,
   WaveLine,
 } from "@/components/site/stage-decor";
-import { eventDate, formatDay, formatTime, googleCalendarUrl, wazeUrl } from "@/lib/events";
+import { eventDate, formatDay, timeText, venueText } from "@/lib/events";
 import type { ShowEvent } from "@/lib/events";
 import { SITE } from "@/lib/site";
-
-function timeText(event: ShowEvent): string {
-  if (event.timeLabel.length > 0) {
-    return event.timeLabel;
-  }
-  if (event.doors.length > 0) {
-    return `פתיחת דלתות ${event.doors} · מתחילים ב־${formatTime(event)}`;
-  }
-  return `מתחילים ב־${formatTime(event)}`;
-}
-
-function venueText(event: ShowEvent): string {
-  return [event.venue, event.address].filter((part) => part.length > 0).join(", ");
-}
 
 function Detail({ icon, children }: { icon: ReactNode; children: string }): ReactElement {
   return (
@@ -107,39 +94,9 @@ export function Hero({ event }: { event: ShowEvent }): ReactElement {
             </div>
           )}
 
-          <div className="mt-7 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+          <div className="mt-7 flex flex-col gap-6">
             <Countdown target={eventDate(event)} />
-
-            <div className="flex flex-col gap-3 sm:flex-row">
-              {event.address.length > 0 ? (
-                <a
-                  href={wazeUrl(event.address)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="neon-glow inline-flex h-14 items-center justify-center gap-2 rounded-2xl bg-neon px-8 text-lg font-bold text-ink transition-transform hover:scale-[1.03]"
-                >
-                  <Navigation className="size-5" />
-                  ניווט בוויז
-                </a>
-              ) : (
-                <a
-                  href="#subscribe"
-                  className="neon-glow inline-flex h-14 items-center justify-center gap-2 rounded-2xl bg-neon px-7 text-base font-bold text-ink transition-transform hover:scale-[1.03] sm:text-lg"
-                >
-                  <Bell className="size-5" />
-                  עדכנו אותי כשיפורסמו פרטים
-                </a>
-              )}
-              <a
-                href={googleCalendarUrl(event)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex h-14 items-center justify-center gap-2 rounded-2xl border border-hero-foreground/20 px-6 text-base font-medium text-hero-foreground transition-colors hover:border-neon/60 hover:text-neon"
-              >
-                <CalendarPlus className="size-5" />
-                הוספה ליומן
-              </a>
-            </div>
+            <EventActions event={event} size="large" />
           </div>
 
           {event.note.length > 0 && (

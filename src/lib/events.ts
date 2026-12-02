@@ -136,19 +136,29 @@ export function upcoming(events: Array<ShowEvent>, now: Date): Array<ShowEvent> 
   return ordered;
 }
 
-function icsStamp(date: Date): string {
-  return `${date.toISOString().replaceAll(/[-:]/gu, "").slice(0, 15)}Z`;
+export function timeText(event: ShowEvent): string {
+  if (event.timeLabel.length > 0) {
+    return event.timeLabel;
+  }
+  if (event.doors.length > 0) {
+    return `פתיחת דלתות ${event.doors} · מתחילים ב־${formatTime(event)}`;
+  }
+  return `מתחילים ב־${formatTime(event)}`;
 }
 
-export function googleCalendarUrl(event: ShowEvent): string {
-  const start = eventDate(event);
-  const end = new Date(start.getTime() + 3 * 60 * 60 * 1000);
-  const params = new URLSearchParams({
-    action: "TEMPLATE",
-    text: event.title,
-    dates: `${icsStamp(start)}/${icsStamp(end)}`,
-    details: `${event.note} · כניסה ${event.price}`,
-    location: `${event.venue}, ${event.address}`,
-  });
-  return `https://calendar.google.com/calendar/render?${params.toString()}`;
+export function venueText(event: ShowEvent): string {
+  return [event.venue, event.address, event.city].filter((part) => part.length > 0).join(", ");
+}
+
+// What to search for in a navigation app; empty while no place was published.
+export function eventLocation(event: ShowEvent): string {
+  const place = event.address.length > 0 ? event.address : event.venue;
+  if (place.length === 0) {
+    return "";
+  }
+  return [place, event.city].filter((part) => part.length > 0).join(", ");
+}
+
+export function mapsUrl(location: string): string {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`;
 }

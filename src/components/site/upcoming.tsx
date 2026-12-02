@@ -1,8 +1,9 @@
-import { CalendarPlus, MapPin, Navigation, Ticket } from "lucide-react";
+import { MapPin, Ticket } from "lucide-react";
 import type { ReactElement } from "react";
 
+import { EventActions } from "@/components/site/event-actions";
 import { Reveal, SectionHead } from "@/components/site/stage-decor";
-import { formatShortDate, formatTime, googleCalendarUrl, wazeUrl } from "@/lib/events";
+import { formatShortDate, formatTime } from "@/lib/events";
 import type { ShowEvent } from "@/lib/events";
 
 function EventRow({ event }: { event: ShowEvent }): ReactElement {
@@ -39,30 +40,7 @@ function EventRow({ event }: { event: ShowEvent }): ReactElement {
           </p>
         </div>
 
-        <div className="flex shrink-0 gap-2">
-          {event.address.length > 0 && (
-            <a
-              href={wazeUrl(event.address)}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`ניווט בוויז אל ${event.venue}`}
-              className="inline-flex h-11 items-center gap-2 rounded-xl bg-secondary px-4 text-sm font-medium transition-colors hover:bg-neon hover:text-ink"
-            >
-              <Navigation className="size-4" />
-              וויז
-            </a>
-          )}
-          <a
-            href={googleCalendarUrl(event)}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`הוספת ${event.title} ליומן`}
-            className="inline-flex h-11 items-center gap-2 rounded-xl border border-border px-4 text-sm font-medium transition-colors hover:border-neon/60 hover:text-primary"
-          >
-            <CalendarPlus className="size-4" />
-            ליומן
-          </a>
-        </div>
+        <EventActions event={event} size="small" />
       </div>
     </li>
   );
