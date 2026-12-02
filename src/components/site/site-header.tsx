@@ -30,9 +30,9 @@ export function SiteHeader(): ReactElement {
 
   return (
     <header
-      className={`sticky top-0 z-40 transition-all duration-300 ${
+      className={`dark sticky top-0 z-40 bg-background text-foreground transition-all duration-300 ${
         scrolled
-          ? "border-b border-neon/20 bg-background/80 backdrop-blur-xl"
+          ? "border-b border-neon/20 bg-background/90 backdrop-blur-xl"
           : "border-b border-transparent"
       }`}
     >
