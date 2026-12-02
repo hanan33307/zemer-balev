@@ -55,7 +55,7 @@ export function Upcoming({ events }: { events: Array<ShowEvent> }): ReactElement
     <section id="events" className="scroll-mt-24">
       <Reveal>
         <SectionHead
-          index="01 / SCHEDULE"
+          index="SCHEDULE"
           title="האירועים הבאים"
           subtitle="כל הערבים הקרובים — שמרו את התאריך"
         />

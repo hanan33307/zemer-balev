@@ -50,7 +50,7 @@ export function SongRequest(): ReactElement {
       <Container className="relative z-10 max-w-xl text-center">
         <p className="mono-nums inline-flex items-center gap-2 text-xs tracking-widest text-neon">
           <span className="animate-glow-pulse size-1.5 rounded-full bg-neon" />
-          06 / REQUESTS
+          <span className="section-number">REQUESTS</span>
         </p>
         <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight">
           איזה ניגון אתם רוצים לשמוע?

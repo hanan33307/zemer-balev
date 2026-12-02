@@ -8,7 +8,7 @@ import { Faq } from "@/components/site/faq";
 import { Hero } from "@/components/site/hero";
 import { Services } from "@/components/site/services";
 import { SiteFooter } from "@/components/site/site-footer";
-import { Container } from "@/components/site/stage-decor";
+import { Band } from "@/components/site/stage-decor";
 import { SiteHeader } from "@/components/site/site-header";
 import { SongRequest } from "@/components/site/song-request";
 import { Subscribe } from "@/components/site/subscribe";
@@ -72,7 +72,7 @@ function Index(): ReactElement {
       <main
         id="main-content"
         tabIndex={-1}
-        className="grid grid-cols-[minmax(0,1fr)] gap-16 sm:gap-24"
+        className="numbered-sections grid grid-cols-[minmax(0,1fr)]"
       >
         {next === undefined ? (
           <section id="top" className="console py-20 text-center text-hero-foreground">
@@ -86,32 +86,34 @@ function Index(): ReactElement {
           <Hero event={next} />
         )}
 
-        <Container>
-          <Upcoming events={rest} />
-        </Container>
-        <Container>
+        {rest.length > 0 && (
+          <Band>
+            <Upcoming events={rest} />
+          </Band>
+        )}
+        <Band tone="soft">
           <About content={data.about} />
-        </Container>
-        <Container>
+        </Band>
+        <Band tone="dark">
           <Videos clips={clips} />
-        </Container>
-        <Container>
+        </Band>
+        <Band>
           <Services />
-        </Container>
-        <Container>
+        </Band>
+        <Band tone="soft">
           <Testimonials items={praise} />
-        </Container>
+        </Band>
 
         <SongRequest />
 
         <Contact />
 
-        <Container>
+        <Band className="pb-14 sm:pb-20">
           <Subscribe />
-        </Container>
-        <Container className="pb-4">
+        </Band>
+        <Band tone="soft">
           <Faq />
-        </Container>
+        </Band>
 
         <SiteFooter />
       </main>

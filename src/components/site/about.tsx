@@ -11,7 +11,7 @@ export function About({ content }: { content: AboutContent }): ReactElement {
         <Reveal>
           <p className="mono-nums inline-flex items-center gap-2 text-xs tracking-widest text-neon">
             <span className="animate-glow-pulse size-1.5 rounded-full bg-neon" />
-            02 / ABOUT
+            <span className="section-number">ABOUT</span>
           </p>
           <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
             {content.title}

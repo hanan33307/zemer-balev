@@ -42,6 +42,32 @@ export function Container({
   return <div className={`mx-auto w-full max-w-7xl px-4 sm:px-6 ${className}`}>{children}</div>;
 }
 
+export type BandTone = "plain" | "soft" | "dark";
+
+// Full-width strips that alternate down the home page, so neighbouring sections stay apart.
+// The dark one switches the theme tokens too, so its content reads well in light mode.
+const BAND_TONES: Record<BandTone, string> = {
+  plain: "",
+  soft: "band-soft",
+  dark: "dark console text-foreground",
+};
+
+export function Band({
+  children,
+  tone = "plain",
+  className = "py-14 sm:py-20",
+}: {
+  children: ReactNode;
+  tone?: BandTone;
+  className?: string;
+}): ReactElement {
+  return (
+    <div className={`${BAND_TONES[tone]} ${className}`}>
+      <Container>{children}</Container>
+    </div>
+  );
+}
+
 export function GridBackdrop(): ReactElement {
   return <div aria-hidden="true" className="grid-rule pointer-events-none absolute inset-0" />;
 }
@@ -148,7 +174,7 @@ export function SectionHead({
     <div className="text-center">
       <p className="mono-nums inline-flex items-center gap-2 text-xs tracking-widest text-neon">
         <span className="animate-glow-pulse size-1.5 rounded-full bg-neon" />
-        {index}
+        <span className="section-number">{index}</span>
       </p>
       <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
         {title}

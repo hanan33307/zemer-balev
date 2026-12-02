@@ -159,7 +159,7 @@ export function Testimonials({ items }: { items: Array<Testimonial> }): ReactEle
   return (
     <section id="testimonials" className="scroll-mt-24">
       <Reveal>
-        <SectionHead index="05 / FEEDBACK" title="המלצות עלינו" />
+        <SectionHead index="FEEDBACK" title="המלצות עלינו" />
       </Reveal>
 
       <div className="mt-8 grid gap-4 sm:grid-cols-3">

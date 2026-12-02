@@ -721,3 +721,22 @@ html.a11y-still .reveal {
   opacity: 1 !important;
   transform: none !important;
 }
+
+/* Home page rhythm: tinted strips between the plain and dark ones, and self-counting headings. */
+.band-soft {
+  background: color-mix(in oklch, var(--neon) 7%, var(--background));
+  border-block: 1px solid color-mix(in oklch, var(--neon) 18%, transparent);
+}
+
+html.a11y-contrast .band-soft {
+  background: #000;
+}
+
+.numbered-sections {
+  counter-reset: section;
+}
+
+.section-number::before {
+  counter-increment: section;
+  content: counter(section, decimal-leading-zero) " / ";
+}

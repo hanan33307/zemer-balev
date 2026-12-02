@@ -35,7 +35,7 @@ export function Faq(): ReactElement {
   return (
     <section id="faq" className="scroll-mt-24">
       <Reveal>
-        <SectionHead index="08 / FAQ" title="שאלות נפוצות" />
+        <SectionHead index="FAQ" title="שאלות נפוצות" />
       </Reveal>
 
       <Accordion
