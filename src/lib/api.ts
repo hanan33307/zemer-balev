@@ -1,6 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { deleteCookie, getCookie, getRequestUrl, setCookie } from "@tanstack/react-start/server";
 
+import { aboutSchema, DEFAULT_ABOUT } from "@/lib/about";
+import type { AboutContent } from "@/lib/about";
 import type {
   EventRow,
   MessageRow,
@@ -26,6 +28,7 @@ import { z } from "zod";
 import { subscribeSchema } from "@/lib/subscribe";
 
 export interface PublicData {
+  about: AboutContent;
   events: Array<EventRow>;
   videos: Array<VideoRow>;
   testimonials: Array<TestimonialRow>;
@@ -33,6 +36,7 @@ export interface PublicData {
 }
 
 export interface AdminData {
+  about: AboutContent;
   authorized: boolean;
   ready: boolean;
   messages: Array<MessageRow>;
@@ -157,12 +161,54 @@ async function readAnswers(
   return { coming, notComing };
 }
 
+const ABOUT_KEY = "about";
+
+// The text saved from the admin area, or the built-in one when nothing valid was saved.
+async function readAbout(): Promise<AboutContent> {
+  try {
+    const { appDb } = await import("@/lib/db.server");
+    const { data, error } = await appDb()
+      .from("site_settings")
+      .select("value")
+      .eq("key", ABOUT_KEY)
+      .maybeSingle();
+    if (error !== null || data === null) {
+      return DEFAULT_ABOUT;
+    }
+    const parsed = aboutSchema.safeParse(JSON.parse(data.value));
+    return parsed.success ? parsed.data : DEFAULT_ABOUT;
+  } catch {
+    return DEFAULT_ABOUT;
+  }
+}
+
+export const saveAbout = createServerFn({ method: "POST" })
+  .validator(aboutSchema)
+  .handler(async ({ data }): Promise<ActionResult> => {
+    if (!(await authorized())) {
+      return { ok: false, error: DENIED };
+    }
+    const { appDb } = await import("@/lib/db.server");
+    try {
+      const { error } = await appDb()
+        .from("site_settings")
+        .upsert({ key: ABOUT_KEY, value: JSON.stringify(data) });
+      if (error !== null) {
+        return { ok: false, error: failureText(error.message) };
+      }
+      return { ok: true, error: "" };
+    } catch {
+      return { ok: false, error: NOT_READY };
+    }
+  });
+
 export const loadPublicData = createServerFn({ method: "GET" }).handler(
   async (): Promise<PublicData> => {
     const { appDb } = await import("@/lib/db.server");
     try {
       const db = appDb();
-      const [eventsResult, videosResult, praiseResult] = await Promise.all([
+      const [about, eventsResult, videosResult, praiseResult] = await Promise.all([
+        readAbout(),
         db
           .from("site_events")
           .select("*")
@@ -180,16 +226,17 @@ export const loadPublicData = createServerFn({ method: "GET" }).handler(
           .order("created_at", { ascending: false }),
       ]);
       if (eventsResult.error !== null || videosResult.error !== null) {
-        return { events: [], videos: [], testimonials: [], ready: false };
+        return { about: DEFAULT_ABOUT, events: [], videos: [], testimonials: [], ready: false };
       }
       return {
+        about,
         events: eventsResult.data,
         videos: videosResult.data,
         testimonials: praiseResult.error === null ? praiseResult.data : [],
         ready: true,
       };
     } catch {
-      return { events: [], videos: [], testimonials: [], ready: false };
+      return { about: DEFAULT_ABOUT, events: [], videos: [], testimonials: [], ready: false };
     }
   },
 );
@@ -386,6 +433,7 @@ export const adminLogout = createServerFn({ method: "POST" }).handler(
 export const loadAdminData = createServerFn({ method: "GET" }).handler(
   async (): Promise<AdminData> => {
     const empty: AdminData = {
+      about: DEFAULT_ABOUT,
       authorized: false,
       ready: false,
       messages: [],
@@ -412,6 +460,7 @@ export const loadAdminData = createServerFn({ method: "GET" }).handler(
         return { ...empty, authorized: true, error: NOT_READY };
       }
       return {
+        about: await readAbout(),
         authorized: true,
         ready: true,
         messages: messages.data,

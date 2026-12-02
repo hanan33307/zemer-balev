@@ -31,11 +31,14 @@ import {
   loadAdminData,
   loadMailStatus,
   markMessage,
+  saveAbout,
   saveEvent,
   saveVideo,
   sendUpdateEmail,
 } from "@/lib/api";
 import type { AdminData, MailStatus } from "@/lib/api";
+import { aboutSchema, DEFAULT_ABOUT } from "@/lib/about";
+import type { AboutContent } from "@/lib/about";
 import { youtubeIdFromUrl } from "@/lib/content";
 import type {
   EventRow,
@@ -53,6 +56,7 @@ export const Route = createFileRoute("/admin")({
 });
 
 const EMPTY: AdminData = {
+  about: DEFAULT_ABOUT,
   authorized: false,
   ready: false,
   messages: [],
@@ -1219,7 +1223,119 @@ function TestimonialsPanel({
   );
 }
 
-type Tab = "messages" | "songs" | "events" | "videos" | "subscribers" | "testimonials";
+function AboutPanel({
+  saved,
+  onSaved,
+}: {
+  saved: AboutContent;
+  onSaved: (about: AboutContent) => void;
+}): ReactElement {
+  const [form, setForm] = useState<AboutContent>(saved);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const [error, setError] = useState("");
+
+  function change(patch: Partial<AboutContent>): void {
+    setNote("");
+    setForm((prev) => ({ ...prev, ...patch }));
+  }
+
+  async function submit(ev: SyntheticEvent<HTMLFormElement>): Promise<void> {
+    ev.preventDefault();
+    setError("");
+    setNote("");
+    const parsed = aboutSchema.safeParse(form);
+    if (!parsed.success) {
+      setError(parsed.error.issues[0]?.message ?? "נא לבדוק את הפרטים");
+      return;
+    }
+    setBusy(true);
+    const result = await saveAbout({ data: parsed.data });
+    setBusy(false);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    onSaved(parsed.data);
+    setNote("נשמר. השינוי כבר מופיע באתר (אחרי רענון העמוד).");
+  }
+
+  const areas: Array<{ key: "text" | "note" | "quote"; label: string; rows: number }> = [
+    { key: "text", label: "הטקסט הראשי", rows: 5 },
+    { key: "note", label: "שורה נוספת (אפשר להשאיר ריק)", rows: 3 },
+    { key: "quote", label: "הציטוט שבמסגרת (ריק = בלי מסגרת)", rows: 4 },
+  ];
+
+  return (
+    <form
+      onSubmit={(e) => {
+        void submit(e);
+      }}
+      className="grid gap-4 rounded-3xl border border-border bg-card p-6"
+    >
+      <h3 className="font-display text-lg font-bold">עריכת אזור "אודות"</h3>
+      <Field
+        label="כותרת"
+        value={form.title}
+        onChange={(title) => {
+          change({ title });
+        }}
+        placeholder={DEFAULT_ABOUT.title}
+      />
+      {areas.map((area) => (
+        <div key={area.key} className="grid gap-1.5">
+          <Label htmlFor={`about-${area.key}`}>{area.label}</Label>
+          <Textarea
+            id={`about-${area.key}`}
+            value={form[area.key]}
+            rows={area.rows}
+            onChange={(e) => {
+              change({ [area.key]: e.target.value });
+            }}
+            className="bg-background"
+          />
+        </div>
+      ))}
+      <Field
+        label="החתימה מתחת לציטוט"
+        value={form.signature}
+        onChange={(signature) => {
+          change({ signature });
+        }}
+        placeholder={DEFAULT_ABOUT.signature}
+      />
+
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="submit"
+          disabled={busy}
+          className="h-11 rounded-xl bg-primary px-6 font-semibold text-primary-foreground disabled:opacity-60"
+        >
+          {busy ? "שומר…" : "שמירה"}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            change(DEFAULT_ABOUT);
+          }}
+          className="h-11 rounded-xl border border-border px-5 font-medium"
+        >
+          החזרת הטקסט המקורי
+        </button>
+      </div>
+      {note.length > 0 && (
+        <p className="rounded-xl bg-primary/10 px-4 py-3 text-sm font-medium text-primary">{note}</p>
+      )}
+      {error.length > 0 && (
+        <p role="alert" className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
+          {error}
+        </p>
+      )}
+    </form>
+  );
+}
+
+type Tab = "about" | "messages" | "songs" | "events" | "videos" | "subscribers" | "testimonials";
 
 function AdminPage(): ReactElement {
   const [data, setData] = useState<AdminData>(EMPTY);
@@ -1281,6 +1397,7 @@ function AdminPage(): ReactElement {
     { id: "messages", label: unread > 0 ? `הודעות (${String(unread)})` : "הודעות" },
     { id: "songs", label: unreadSongs > 0 ? `בקשות שירים (${String(unreadSongs)})` : "בקשות שירים" },
     { id: "events", label: "אירועים" },
+    { id: "about", label: "אודות" },
     { id: "videos", label: "סרטונים" },
     { id: "subscribers", label: "נרשמים" },
     { id: "testimonials", label: pendingPraise > 0 ? `המלצות (${String(pendingPraise)})` : "המלצות" },
@@ -1330,7 +1447,7 @@ function AdminPage(): ReactElement {
         </p>
       )}
 
-      <div className="mt-6 flex gap-2 rounded-full bg-secondary p-1">
+      <div className="mt-6 flex flex-wrap gap-2 rounded-3xl bg-secondary p-1">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -1340,8 +1457,8 @@ function AdminPage(): ReactElement {
             }}
             className={
               tab === t.id
-                ? "flex-1 rounded-full bg-card py-2.5 text-sm font-semibold shadow-sm"
-                : "flex-1 rounded-full py-2.5 text-sm font-medium text-muted-foreground"
+                ? "flex-1 whitespace-nowrap rounded-full bg-card px-3 py-2.5 text-sm font-semibold shadow-sm"
+                : "flex-1 whitespace-nowrap rounded-full px-3 py-2.5 text-sm font-medium text-muted-foreground"
             }
           >
             {t.label}
@@ -1355,6 +1472,14 @@ function AdminPage(): ReactElement {
         )}
         {tab === "songs" && (
           <MessagesPanel messages={songRequests} onChanged={refresh} emptyText="אין עדיין בקשות שירים." />
+        )}
+        {tab === "about" && (
+          <AboutPanel
+            saved={data.about}
+            onSaved={(about) => {
+              setData((prev) => ({ ...prev, about }));
+            }}
+          />
         )}
         {tab === "events" && <EventsPanel events={data.events} onChanged={refresh} />}
         {tab === "videos" && <VideosPanel videos={data.videos} onChanged={refresh} />}

@@ -2,9 +2,9 @@ import { Quote } from "lucide-react";
 import type { ReactElement } from "react";
 
 import { Reveal, WaveLine } from "@/components/site/stage-decor";
-import { SITE } from "@/lib/site";
+import type { AboutContent } from "@/lib/about";
 
-export function About(): ReactElement {
+export function About({ content }: { content: AboutContent }): ReactElement {
   return (
     <section id="about" className="scroll-mt-24">
       <div className="grid gap-8 sm:grid-cols-[1.2fr_1fr] sm:items-center">
@@ -14,24 +14,34 @@ export function About(): ReactElement {
             03 / ABOUT
           </p>
           <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
-            {`על ${SITE.name}`}
+            {content.title}
           </h2>
           <WaveLine className="mt-4 h-6 max-w-[12rem] opacity-60" />
-          <p className="mt-4 text-lg leading-relaxed text-muted-foreground">{SITE.blurb}</p>
-          <p className="mt-4 leading-relaxed text-muted-foreground">{SITE.promise}</p>
+          <p className="mt-4 whitespace-pre-line text-lg leading-relaxed text-muted-foreground">
+            {content.text}
+          </p>
+          {content.note.length > 0 && (
+            <p className="mt-4 whitespace-pre-line leading-relaxed text-muted-foreground">
+              {content.note}
+            </p>
+          )}
         </Reveal>
 
-        <Reveal delay={120}>
-          <figure className="signal-ring relative rounded-3xl border border-neon/25 bg-card p-6 sm:p-8">
-            <Quote className="size-7 text-neon" />
-            <blockquote className="mt-3 font-display text-lg leading-relaxed">
-              {SITE.nameStory}
-            </blockquote>
-            <figcaption className="mono-nums mt-4 text-sm text-muted-foreground">
-              {`— ${SITE.shortName}`}
-            </figcaption>
-          </figure>
-        </Reveal>
+        {content.quote.length > 0 && (
+          <Reveal delay={120}>
+            <figure className="signal-ring relative rounded-3xl border border-neon/25 bg-card p-6 sm:p-8">
+              <Quote className="size-7 text-neon" />
+              <blockquote className="mt-3 whitespace-pre-line font-display text-lg leading-relaxed">
+                {content.quote}
+              </blockquote>
+              {content.signature.length > 0 && (
+                <figcaption className="mono-nums mt-4 text-sm text-muted-foreground">
+                  {`— ${content.signature}`}
+                </figcaption>
+              )}
+            </figure>
+          </Reveal>
+        )}
       </div>
     </section>
   );

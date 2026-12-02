@@ -92,7 +92,7 @@ function Index(): ReactElement {
           <Upcoming events={rest} />
         </Container>
         <Container>
-          <About />
+          <About content={data.about} />
         </Container>
         <Container>
           <Videos clips={clips} />
