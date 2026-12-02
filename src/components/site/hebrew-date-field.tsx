@@ -1,10 +1,11 @@
 import { CalendarDays } from "lucide-react";
-import { useMemo, useState } from "react";
-import type { ReactElement } from "react";
+import { createContext, useContext, useMemo, useState } from "react";
+import type { ComponentProps, ReactElement } from "react";
+import type { DayButton } from "react-day-picker";
 import { getDateLib } from "react-day-picker/hebrew";
 import { he } from "react-day-picker/locale";
 
-import { Calendar } from "@/components/ui/calendar";
+import { Calendar, CalendarDayButton } from "@/components/ui/calendar";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
@@ -39,17 +40,35 @@ const hebrewDateLib = getDateLib({ locale: he });
 
 const DEFAULT_TIME = "20:00";
 
-const WEEKDAYS = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
+const EMPTY_EVENTS: Array<JewishEvent> = [];
 
-const KIND_STYLE: Record<JewishEvent["kind"], string> = {
-  parsha: "bg-neon/15 text-neon",
-  roshChodesh: "bg-violet/20 text-violet",
-  fast: "bg-destructive/15 text-destructive",
-  yomTov: "bg-amber-400/20 text-amber-300",
-  holiday: "bg-amber-400/10 text-amber-200",
+const LABEL_STYLE: Record<JewishEvent["kind"], string> = {
+  parsha: "text-neon",
+  roshChodesh: "text-violet",
+  fast: "text-destructive",
+  yomTov: "text-amber-300",
+  holiday: "text-amber-200",
 };
 
-const EMPTY_EVENTS: Array<JewishEvent> = [];
+const EventsContext = createContext<Map<string, Array<JewishEvent>>>(new Map());
+
+function shortLabel(event: JewishEvent): string {
+  return event.kind === "parsha" ? event.label.replace("פרשת ", "") : event.label;
+}
+
+function EventDayButton(props: ComponentProps<typeof DayButton>): ReactElement {
+  const events = useContext(EventsContext).get(dayKey(props.day.date)) ?? EMPTY_EVENTS;
+  return (
+    <CalendarDayButton {...props} className="aspect-auto h-auto min-h-[4.5rem] justify-start gap-0.5 py-1">
+      <div className="text-base font-semibold">{props.children}</div>
+      {events.map((event) => (
+        <div key={event.label} className={`w-full text-[9px] leading-tight font-medium break-words opacity-100 ${LABEL_STYLE[event.kind]}`}>
+          {shortLabel(event)}
+        </div>
+      ))}
+    </CalendarDayButton>
+  );
+}
 
 const selectClass =
   "h-11 rounded-md border border-input bg-background px-3 text-base focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
@@ -68,19 +87,10 @@ export function HebrewDateField({
   const [shownMonth, setShownMonth] = useState<Date | null>(null);
   const shown = shownMonth ?? current ?? new Date();
   const monthEvents = useMemo(() => {
-    const start = new Date(shown.getFullYear(), shown.getMonth(), shown.getDate() - 8);
-    const end = new Date(shown.getFullYear(), shown.getMonth(), shown.getDate() + 40);
+    const start = new Date(shown.getFullYear(), shown.getMonth(), shown.getDate() - 40);
+    const end = new Date(shown.getFullYear(), shown.getMonth(), shown.getDate() + 45);
     return jewishEventsBetween(start, end);
   }, [shown]);
-  const monthParts = hebrewParts(shown);
-  const monthList: Array<{ key: string; date: Date; list: Array<JewishEvent> }> = [];
-  for (const [key, list] of monthEvents) {
-    const date = new Date(`${key}T12:00:00`);
-    const entryParts = hebrewParts(date);
-    if (entryParts.month === monthParts.month && entryParts.year === monthParts.year) {
-      monthList.push({ key, date, list });
-    }
-  }
   const hasKind = (kind: JewishEvent["kind"]) => (day: Date): boolean =>
     (monthEvents.get(dayKey(day)) ?? EMPTY_EVENTS).some((event) => event.kind === kind);
   const currentEvents = current === null ? EMPTY_EVENTS : (jewishEventsBetween(current, current).get(dayKey(current)) ?? EMPTY_EVENTS);
@@ -186,10 +196,14 @@ export function HebrewDateField({
                 <CalendarDays className="size-4 text-neon" />
               </button>
             </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="start">
+            <PopoverContent className="w-[min(24rem,94vw)] p-2" align="center">
+              <EventsContext.Provider value={monthEvents}>
               <Calendar
                 mode="single"
                 dir="rtl"
+                className="w-full p-1 [--cell-size:2.4rem]"
+                classNames={{ root: "w-full", day: "aspect-auto" }}
+                components={{ DayButton: EventDayButton }}
                 locale={he}
                 dateLib={hebrewDateLib}
                 formatters={{
@@ -223,24 +237,7 @@ export function HebrewDateField({
                   setCalendarOpen(false);
                 }}
               />
-              <div className="max-h-44 overflow-y-auto border-t border-border px-3 py-2 text-xs" dir="rtl">
-                {monthList.length === 0 ? (
-                  <p className="text-muted-foreground">אין מועדים בחודש זה.</p>
-                ) : (
-                  <ul className="grid gap-1">
-                    {monthList.map((entry) =>
-                      entry.list.map((event) => (
-                        <li key={`${entry.key}-${event.label}`} className={`flex gap-2 rounded px-2 py-1 ${KIND_STYLE[event.kind]}`}>
-                          <span className="shrink-0 font-semibold">
-                            {`${hebrewLetters(hebrewParts(entry.date).day)} · ${WEEKDAYS[entry.date.getDay()] ?? ""}`}
-                          </span>
-                          <span>{event.label}</span>
-                        </li>
-                      )),
-                    )}
-                  </ul>
-                )}
-              </div>
+              </EventsContext.Provider>
             </PopoverContent>
           </Popover>
         </div>
