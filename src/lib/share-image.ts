@@ -130,7 +130,7 @@ function eventBlocks(event: ShowEvent): Array<Block> {
   return all.filter((block) => block.text.length > 0);
 }
 
-export async function drawEventImage(event: ShowEvent, siteUrl: string): Promise<Blob | null> {
+export async function drawEventImage(event: ShowEvent): Promise<Blob | null> {
   const canvas = globalThis.document.createElement("canvas");
   canvas.width = WIDTH;
   canvas.height = HEIGHT;
@@ -168,7 +168,7 @@ export async function drawEventImage(event: ShowEvent, siteUrl: string): Promise
     context.font = `${String(block.weight)} ${String(block.size)}px "Rubik", "Heebo", sans-serif`;
     context.fillStyle = block.color;
     for (const line of wrap(context, block.text, block.maxLines)) {
-      // Anything that would run into the address bar is left out; the text message has it all.
+      // Anything that would run into the bottom bar is left out; the text message has it all.
       if (y + block.size < HEIGHT - 240) {
         context.fillText(line, WIDTH / 2, y);
         y += block.size * 1.3;
@@ -181,8 +181,7 @@ export async function drawEventImage(event: ShowEvent, siteUrl: string): Promise
   context.fillRect(180, HEIGHT - 225, WIDTH - 360, 76);
   context.fillStyle = "#04222a";
   context.font = '700 32px "Rubik", sans-serif';
-  context.direction = "ltr";
-  context.fillText(siteUrl.replace(/^https?:\/\//u, "").replace(/\/$/u, ""), WIDTH / 2, HEIGHT - 203);
+  context.fillText(`חפשו אותנו - ${SITE.name}`, WIDTH / 2, HEIGHT - 203);
 
   return new Promise((resolve) => {
     canvas.toBlob(resolve, "image/png");

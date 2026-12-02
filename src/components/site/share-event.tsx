@@ -21,7 +21,7 @@ function ShareDialog({ event, onClose }: { event: ShowEvent; onClose: () => void
     setText(shareText(event, siteUrl));
     let url = "";
     let closed = false;
-    void drawEventImage(event, siteUrl).then(
+    void drawEventImage(event).then(
       (blob) => {
         if (blob !== null && !closed) {
           url = URL.createObjectURL(blob);
