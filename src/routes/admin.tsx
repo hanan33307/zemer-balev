@@ -12,7 +12,7 @@ import {
   Trash2,
   Video as VideoIcon,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactElement, SyntheticEvent } from "react";
 
 import { FaqPanel } from "@/components/site/faq-panel";
@@ -41,7 +41,7 @@ import {
 import type { AdminData, MailStatus } from "@/lib/api";
 import { aboutSchema, DEFAULT_ABOUT } from "@/lib/about";
 import type { AboutContent } from "@/lib/about";
-import { youtubeIdFromUrl } from "@/lib/content";
+import { youtubeIdFromUrl, youtubeWatchUrl } from "@/lib/content";
 import { DEFAULT_FAQ } from "@/lib/faq";
 import type {
   EventRow,
@@ -603,6 +603,24 @@ function VideosPanel({
   const [editing, setEditing] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  function resetForm(): void {
+    setTitle("");
+    setUrl("");
+    setVertical(false);
+    setEditing(null);
+    setError("");
+  }
+
+  function startEdit(row: VideoRow): void {
+    setTitle(row.title);
+    setUrl(youtubeWatchUrl(row.youtube_id));
+    setVertical(shorts.includes(row.youtube_id));
+    setEditing(row.id);
+    setError("");
+    formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   async function submit(ev: SyntheticEvent<HTMLFormElement>): Promise<void> {
     ev.preventDefault();
@@ -612,12 +630,13 @@ function VideosPanel({
       setError("לא הצלחתי לזהות קישור יוטיוב תקין");
       return;
     }
+    const current = videos.find((row) => row.id === editing);
     const parsed = videoSchema.safeParse({
       id: editing,
       title,
       youtubeId,
-      sortOrder: videos.length,
-      published: true,
+      sortOrder: current?.sort_order ?? videos.length,
+      published: current?.published ?? true,
     });
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? "נא לבדוק את הפרטים");
@@ -633,10 +652,7 @@ function VideosPanel({
       setError(result.error);
       return;
     }
-    setTitle("");
-    setUrl("");
-    setVertical(false);
-    setEditing(null);
+    resetForm();
     onChanged();
   }
 
@@ -675,10 +691,13 @@ function VideosPanel({
   return (
     <div className="grid gap-6">
       <form
+        ref={formRef}
         onSubmit={(e) => { void submit(e); }}
         className="rounded-3xl border border-border bg-card p-6"
       >
-        <h3 className="font-display text-lg font-bold">הוספת סרטון מיוטיוב</h3>
+        <h3 className="font-display text-lg font-bold">
+          {editing === null ? "הוספת סרטון מיוטיוב" : "עריכת סרטון"}
+        </h3>
         <p className="mt-1 text-sm text-muted-foreground">
           מדביקים את הקישור המלא מיוטיוב — אני מזהה את הסרטון לבד.
         </p>
@@ -708,14 +727,25 @@ function VideosPanel({
             {error}
           </p>
         )}
-        <button
-          type="submit"
-          disabled={busy}
-          className="mt-5 inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-6 font-semibold text-primary-foreground disabled:opacity-60"
-        >
-          <VideoIcon className="size-4" />
-          {busy ? "שומר…" : "הוספה"}
-        </button>
+        <div className="mt-5 flex flex-wrap gap-2">
+          <button
+            type="submit"
+            disabled={busy}
+            className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-6 font-semibold text-primary-foreground disabled:opacity-60"
+          >
+            <VideoIcon className="size-4" />
+            {busy ? "שומר…" : editing === null ? "הוספה" : "שמירת השינויים"}
+          </button>
+          {editing !== null && (
+            <button
+              type="button"
+              onClick={resetForm}
+              className="h-11 rounded-xl border border-border px-5 font-medium"
+            >
+              ביטול
+            </button>
+          )}
+        </div>
       </form>
 
       <p className="text-sm text-muted-foreground">
@@ -779,6 +809,19 @@ function VideosPanel({
             <button
               type="button"
               onClick={() => {
+                startEdit(row);
+              }}
+              aria-label={`עריכת ${row.title}`}
+              className="shrink-0 rounded-full p-2 text-muted-foreground hover:bg-secondary"
+            >
+              <Pencil className="size-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (editing === row.id) {
+                  resetForm();
+                }
                 runThen(deleteVideo({ data: { id: row.id } }), onChanged);
               }}
               aria-label={`מחיקת ${row.title}`}
