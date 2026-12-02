@@ -161,6 +161,16 @@ export const deleteTestimonial = createServerFn({ method: "POST" })
     }
   });
 
+function notifyBody(fields: Array<[string, string]>): string {
+  const lines: Array<string> = [];
+  for (const [label, value] of fields) {
+    if (value.length > 0) {
+      lines.push(`${label}: ${value}`);
+    }
+  }
+  return lines.join("\n");
+}
+
 export const sendMessage = createServerFn({ method: "POST" })
   .validator(messageSchema)
   .handler(async ({ data }): Promise<ActionResult> => {
@@ -178,6 +188,16 @@ export const sendMessage = createServerFn({ method: "POST" })
       if (error !== null) {
         return { ok: false, error: failureText(error.message) };
       }
+      const { notifyNewMessage } = await import("@/lib/email-relay.server");
+      await notifyNewMessage(
+        data.kind.length > 0 ? `הודעה חדשה מהאתר — ${data.kind}` : "הודעה חדשה מהאתר",
+        notifyBody([
+          ["שם", data.name],
+          ["טלפון", data.phone],
+          ["מייל", data.email],
+          ["תוכן", data.body],
+        ]),
+      );
       return { ok: true, error: "" };
     } catch {
       return { ok: false, error: NOT_READY };
@@ -200,6 +220,14 @@ export const sendSongRequest = createServerFn({ method: "POST" })
       if (error !== null) {
         return { ok: false, error: failureText(error.message) };
       }
+      const { notifyNewMessage } = await import("@/lib/email-relay.server");
+      await notifyNewMessage(
+        "בקשת שיר חדשה מהאתר",
+        notifyBody([
+          ["שם", data.name],
+          ["שיר", data.song],
+        ]),
+      );
       return { ok: true, error: "" };
     } catch {
       return { ok: false, error: NOT_READY };

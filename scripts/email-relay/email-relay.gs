@@ -104,6 +104,17 @@ function sendBulk(recipients, subject, html) {
   });
 }
 
+/** שולח התראה לבעל החשבון המפרסם בלבד — לדוגמה, הודעה חדשה שהגיעה מהאתר. */
+function notifySelf(subject, html) {
+  var self = Session.getEffectiveUser().getEmail();
+  MailApp.sendEmail({
+    to: self,
+    subject: subject,
+    htmlBody: html,
+    name: SENDER_NAME,
+  });
+}
+
 function jsonOutput(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj))
     .setMimeType(ContentService.MimeType.JSON);
@@ -124,17 +135,29 @@ function doPost(e) {
     return jsonOutput({ ok: false, error: 'אין הרשאה' });
   }
 
+  var subject = singleLine(body.subject).slice(0, 150);
+  var text = String(body.body || '').trim().slice(0, 5000);
+  if (!subject || !text) {
+    return jsonOutput({ ok: false, error: 'חסר נושא או תוכן' });
+  }
+
+  // מצב התראה: מייל יחיד לבעל החשבון עצמו, כשמגיעה הודעה חדשה מהאתר.
+  if (body.mode === 'notify') {
+    try {
+      notifySelf(subject, emailHtml(subject, text));
+      return jsonOutput({ ok: true });
+    } catch (err) {
+      Logger.log('שגיאת שליחת התראה: ' + err);
+      return jsonOutput({ ok: false, error: 'השליחה נכשלה' });
+    }
+  }
+
+  // מצב שליחה המונית: מייל אחד לכל הנרשמים ב-BCC.
   var recipients = (Array.isArray(body.recipients) ? body.recipients : [])
     .filter(validEmail)
     .slice(0, MAX_RECIPIENTS);
   if (!recipients.length) {
     return jsonOutput({ ok: false, error: 'אין נמענים' });
-  }
-
-  var subject = singleLine(body.subject).slice(0, 150);
-  var text = String(body.body || '').trim().slice(0, 5000);
-  if (!subject || !text) {
-    return jsonOutput({ ok: false, error: 'חסר נושא או תוכן' });
   }
 
   try {
@@ -157,4 +180,15 @@ function testRelay() {
   }
   sendBulk([self], '[בדיקה] ממסר מיילים', emailHtml('[בדיקה] ממסר מיילים', 'אם הגיע מייל זה, הממסר עובד.'));
   Logger.log('נשלח מייל בדיקה אל ' + self);
+}
+
+/** בדיקה ידנית למצב ההתראה — שולח לבעל החשבון מייל כמו שהיה נשלח כשמגיעה הודעה חדשה. */
+function testNotify() {
+  if (!relayToken()) {
+    Logger.log('לא הוגדר RELAY_TOKEN ב-Script Properties. להגדיר ולהריץ שוב.');
+    return;
+  }
+  var subject = '[בדיקה] הודעה חדשה מהאתר';
+  notifySelf(subject, emailHtml(subject, 'אם הגיע מייל זה, התראות ההודעות החדשות עובדות.'));
+  Logger.log('נשלחה התראת בדיקה.');
 }

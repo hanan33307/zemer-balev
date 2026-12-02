@@ -39,3 +39,20 @@ export async function sendBulkEmail(
     return { ok: false, error: FAILED };
   }
 }
+
+// Best-effort: a visitor's form submission must succeed even if this fails, so it never throws.
+export async function notifyNewMessage(subject: string, body: string): Promise<void> {
+  const config = relayConfig();
+  if (config === null) {
+    return;
+  }
+  try {
+    await fetch(config.url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token: config.token, mode: "notify", subject, body }),
+    });
+  } catch {
+    // Swallowed — see doc comment above.
+  }
+}
