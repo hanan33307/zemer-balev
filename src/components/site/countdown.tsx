@@ -30,7 +30,11 @@ function Cell({ value, label }: { value: number; label: string }): ReactElement 
             "linear-gradient(90deg, transparent, color-mix(in oklch, var(--neon) 80%, transparent), transparent)",
         }}
       />
-      <span dir="ltr" className="mono-nums text-2xl font-semibold text-neon sm:text-3xl">
+      <span
+        key={value}
+        dir="ltr"
+        className="digit-flip mono-nums text-2xl font-semibold text-neon sm:text-3xl"
+      >
         {String(value).padStart(2, "0")}
       </span>
       <span className="mt-1 text-[10px] tracking-wider text-hero-foreground/45 sm:text-[11px]">

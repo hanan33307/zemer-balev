@@ -19,10 +19,13 @@ const MOBILE_LINKS = [...LINKS, { href: "#subscribe", label: "רוצה לקבל 
 export function SiteHeader(): ReactElement {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [progress, setProgress] = useState(0);
 
   useEffect(() => {
     function onScroll(): void {
       setScrolled(globalThis.scrollY > 24);
+      const room = globalThis.document.documentElement.scrollHeight - globalThis.innerHeight;
+      setProgress(room > 0 ? Math.min(1, globalThis.scrollY / room) : 0);
     }
     onScroll();
     globalThis.addEventListener("scroll", onScroll, { passive: true });
@@ -106,6 +109,11 @@ export function SiteHeader(): ReactElement {
           </ul>
         </nav>
       )}
+      <div
+        aria-hidden="true"
+        className="absolute bottom-0 right-0 h-[3px] bg-neon shadow-[0_0_10px_var(--neon)]"
+        style={{ width: `${String(progress * 100)}%` }}
+      />
     </header>
   );
 }

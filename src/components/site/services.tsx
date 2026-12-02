@@ -1,6 +1,7 @@
 import { Heart, MicVocal, Sparkles } from "lucide-react";
 import type { ReactElement } from "react";
 
+import { followPointer } from "@/components/site/effects";
 import { Reveal, SectionHead } from "@/components/site/stage-decor";
 import { SERVICES } from "@/lib/content";
 import type { Service } from "@/lib/content";
@@ -28,8 +29,8 @@ export function Services(): ReactElement {
 
       <div className="mt-8 grid gap-4 sm:grid-cols-3">
         {SERVICES.map((service, i) => (
-          <Reveal key={service.id} delay={i * 90} className="h-full">
-            <article className="group relative flex h-full flex-col overflow-hidden rounded-3xl border border-border bg-card p-6 transition-all duration-300 hover:-translate-y-1.5 hover:border-neon/60 hover:shadow-[0_20px_50px_-20px_color-mix(in_oklch,var(--neon)_45%,transparent)]">
+          <Reveal key={service.id} delay={i * 160} className="h-full">
+            <article onPointerMove={followPointer} className="spotlight group relative flex h-full flex-col overflow-hidden rounded-3xl border border-border bg-card p-6 transition-all duration-300 hover:-translate-y-1.5 hover:border-neon/60 hover:shadow-[0_20px_50px_-20px_color-mix(in_oklch,var(--neon)_45%,transparent)]">
               <span
                 aria-hidden="true"
                 className="absolute inset-x-0 top-0 h-px opacity-0 transition-opacity duration-300 group-hover:opacity-100"

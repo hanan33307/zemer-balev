@@ -2,6 +2,7 @@ import { CircleCheck, Quote, Send } from "lucide-react";
 import { useState } from "react";
 import type { ReactElement, SyntheticEvent } from "react";
 
+import { followPointer } from "@/components/site/effects";
 import { Reveal, SectionHead } from "@/components/site/stage-decor";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -163,8 +164,8 @@ export function Testimonials({ items }: { items: Array<Testimonial> }): ReactEle
 
       <div className="mt-8 grid gap-4 sm:grid-cols-3">
         {items.map((item, i) => (
-          <Reveal key={item.id} delay={i * 90} className="h-full">
-            <figure className="group relative flex h-full flex-col overflow-hidden rounded-3xl border border-border bg-card p-6 transition-all duration-300 hover:-translate-y-1.5 hover:border-neon/50">
+          <Reveal key={item.id} delay={i * 160} className="h-full">
+            <figure onPointerMove={followPointer} className="spotlight group relative flex h-full flex-col overflow-hidden rounded-3xl border border-border bg-card p-6 transition-all duration-300 hover:-translate-y-1.5 hover:border-neon/50">
               <span
                 aria-hidden="true"
                 className="absolute inset-y-0 right-0 w-px"

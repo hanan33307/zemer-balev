@@ -7,7 +7,7 @@ import type { ShowEvent } from "@/lib/events";
 
 const STYLES = {
   large: {
-    box: "grid grid-cols-2 gap-3 lg:flex lg:flex-wrap",
+    box: "grid grid-cols-2 gap-3 xl:flex",
     main: "neon-glow inline-flex h-14 items-center justify-center gap-2 rounded-2xl bg-neon px-3 lg:px-6 text-base font-bold text-ink transition-transform hover:scale-[1.03]",
     other:
       "inline-flex h-14 items-center justify-center gap-2 rounded-2xl border border-hero-foreground/20 px-3 lg:px-5 text-base font-medium text-hero-foreground transition-colors hover:border-neon/60 hover:text-neon",

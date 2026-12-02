@@ -2,6 +2,7 @@ import { CalendarDays, Clock, MapPin, Ticket } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
 
 import { Countdown } from "@/components/site/countdown";
+import { FloatingNotes } from "@/components/site/effects";
 import { EventActions } from "@/components/site/event-actions";
 import {
   Container,
@@ -28,6 +29,7 @@ export function Hero({ event }: { event: ShowEvent }): ReactElement {
     <section id="top" className="console relative overflow-hidden text-hero-foreground">
       <GridBackdrop />
       <ScanSweep />
+      <FloatingNotes />
 
       <Container className="relative z-10 pt-12 pb-28 sm:pt-20 sm:pb-32">
         <div className="animate-rise-in">
@@ -37,7 +39,14 @@ export function Hero({ event }: { event: ShowEvent }): ReactElement {
           </p>
 
           <h1 className="text-balance mt-5 font-display text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-6xl">
-            {SITE.name}
+            {SITE.name.split(" ").map((word, i) => (
+              <span key={word}>
+                {i > 0 && " "}
+                <span className="word-in" style={{ animationDelay: `${String(0.15 + i * 0.22)}s` }}>
+                  {word}
+                </span>
+              </span>
+            ))}
           </h1>
           <p className="neon-text mt-3 font-display text-xl font-semibold sm:text-2xl">
             {SITE.tagline}
@@ -94,7 +103,7 @@ export function Hero({ event }: { event: ShowEvent }): ReactElement {
             </div>
           )}
 
-          <div className="mt-7 flex flex-col gap-6">
+          <div className="mt-7 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
             <Countdown target={eventDate(event)} />
             <EventActions event={event} size="large" />
           </div>
