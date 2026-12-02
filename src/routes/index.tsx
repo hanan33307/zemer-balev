@@ -23,7 +23,7 @@ import { SITE } from "@/lib/site";
 
 const TITLE = `${SITE.name} — ${SITE.tagline}`;
 const DESC =
-  "בית להפקות מוזיקה חיה: ליווי חופות, תפילות חג וערבי שירה וזיצים. תאריכים, תיעודים מאירועים וקו מידע.";
+  "בואו לשיר איתנו! ערבים של שירה, ניגונים ושמחה, שבהם אמונה פוגשת מוזיקה. כל התאריכים והעדכונים כאן.";
 
 export const Route = createFileRoute("/")({
   loader: () => loadPublicData(),

@@ -87,13 +87,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "אירועי השם הפקות" },
       {
         name: "description",
-        content: "ערבי שירה וזיצים של ניגונים חסידיים — האירועים הקרובים וקו מידע",
+        content:
+          "בואו לשיר איתנו! ערבים של שירה, ניגונים ושמחה, שבהם אמונה פוגשת מוזיקה. כל התאריכים והעדכונים כאן.",
       },
       { name: "author", content: "Lovable" },
       { property: "og:title", content: "אירועי השם הפקות" },
       {
         property: "og:description",
-        content: "ערבי שירה וזיצים של ניגונים חסידיים — האירועים הקרובים וקו מידע",
+        content:
+          "בואו לשיר איתנו! ערבים של שירה, ניגונים ושמחה, שבהם אמונה פוגשת מוזיקה. כל התאריכים והעדכונים כאן.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
