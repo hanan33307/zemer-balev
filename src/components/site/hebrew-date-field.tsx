@@ -1,6 +1,7 @@
 import { CalendarDays } from "lucide-react";
 import { useState } from "react";
 import type { ReactElement } from "react";
+import { getDateLib } from "react-day-picker/hebrew";
 import { he } from "react-day-picker/locale";
 
 import { Calendar } from "@/components/ui/calendar";
@@ -31,6 +32,8 @@ function parseLocalInput(value: string): Date | null {
   const parsed = new Date(value);
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
+
+const hebrewDateLib = getDateLib({ locale: he });
 
 const DEFAULT_TIME = "20:00";
 
@@ -142,11 +145,11 @@ export function HebrewDateField({
 
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <div className="grid gap-1.5">
-          <Label htmlFor="civil-date">תאריך לועזי</Label>
+          <Label htmlFor="civil-date">בחירה מלוח שנה עברי</Label>
           <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
             <PopoverTrigger asChild>
               <button id="civil-date" type="button" className={`${selectClass} flex items-center justify-between gap-2 text-right`}>
-                <span>{current === null ? "בחירת תאריך מלוח שנה" : current.toLocaleDateString("he-IL")}</span>
+                <span>{current === null ? "פתיחת לוח שנה" : hebrewDateText(current)}</span>
                 <CalendarDays className="size-4 text-neon" />
               </button>
             </PopoverTrigger>
@@ -155,6 +158,14 @@ export function HebrewDateField({
                 mode="single"
                 dir="rtl"
                 locale={he}
+                dateLib={hebrewDateLib}
+                formatters={{
+                  formatDay: (day) => hebrewLetters(hebrewParts(day).day),
+                  formatCaption: (month) => {
+                    const caption = hebrewParts(month);
+                    return `${caption.month} ${hebrewLetters(caption.year)}`;
+                  },
+                }}
                 {...(current === null ? {} : { selected: current, defaultMonth: current })}
                 onSelect={(day) => {
                   if (day === undefined) {
