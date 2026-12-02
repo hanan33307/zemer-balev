@@ -7,6 +7,8 @@ const HEIGHT = 1350;
 const CYAN = "#22d3ee";
 const LIGHT = "#f1f5f9";
 const SOFT = "#cbd5e1";
+// Leads straight into the event's title, both in the picture and in the pasted text.
+const INVITATION = `${SITE.name} מזמינים אתכם ל -`;
 
 interface Block {
   text: string;
@@ -20,7 +22,7 @@ interface Block {
 export function shareText(event: ShowEvent, siteUrl: string): string {
   const venue = venueText(event);
   const lines = [
-    `🎶 ${SITE.name}`,
+    `🎶 ${INVITATION}`,
     `*${event.title}*`,
     event.kicker,
     event.description,
@@ -110,8 +112,8 @@ function drawBackdrop(context: CanvasRenderingContext2D): void {
 function eventBlocks(event: ShowEvent): Array<Block> {
   const venue = venueText(event);
   const all: Array<Block> = [
-    { text: event.kicker, size: 34, weight: 500, color: CYAN, maxLines: 2, gap: 8 },
-    { text: event.title, size: 76, weight: 800, color: LIGHT, maxLines: 3, gap: 20 },
+    { text: event.title, size: 76, weight: 800, color: LIGHT, maxLines: 3, gap: 8 },
+    { text: event.kicker, size: 34, weight: 500, color: CYAN, maxLines: 2, gap: 20 },
     { text: event.description, size: 34, weight: 400, color: SOFT, maxLines: 4, gap: 34 },
     { text: formatDay(event), size: 44, weight: 700, color: LIGHT, maxLines: 2, gap: 8 },
     { text: timeText(event), size: 36, weight: 500, color: SOFT, maxLines: 2, gap: 8 },
@@ -158,7 +160,7 @@ export async function drawEventImage(event: ShowEvent): Promise<Blob | null> {
   }
   context.fillStyle = LIGHT;
   context.font = '800 46px "Rubik", sans-serif';
-  context.fillText(SITE.name, WIDTH / 2, y);
+  context.fillText(INVITATION, WIDTH / 2, y, WIDTH - 120);
   y += 66;
   context.fillStyle = CYAN;
   context.fillRect(WIDTH / 2 - 130, y, 260, 4);
