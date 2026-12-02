@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AccessibilityRouteImport } from './routes/accessibility'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as RsvpRouteImport } from './routes/rsvp'
 import { Route as UnsubscribeRouteImport } from './routes/unsubscribe'
@@ -17,6 +18,11 @@ import { Route as UnsubscribeRouteImport } from './routes/unsubscribe'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccessibilityRoute = AccessibilityRouteImport.update({
+  id: '/accessibility',
+  path: '/accessibility',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminRoute = AdminRouteImport.update({
@@ -37,12 +43,14 @@ const UnsubscribeRoute = UnsubscribeRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/accessibility': typeof AccessibilityRoute
   '/admin': typeof AdminRoute
   '/rsvp': typeof RsvpRoute
   '/unsubscribe': typeof UnsubscribeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/accessibility': typeof AccessibilityRoute
   '/admin': typeof AdminRoute
   '/rsvp': typeof RsvpRoute
   '/unsubscribe': typeof UnsubscribeRoute
@@ -50,20 +58,22 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/accessibility': typeof AccessibilityRoute
   '/admin': typeof AdminRoute
   '/rsvp': typeof RsvpRoute
   '/unsubscribe': typeof UnsubscribeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/admin' | '/rsvp' | '/unsubscribe'
+  fullPaths: '/' | '/accessibility' | '/admin' | '/rsvp' | '/unsubscribe'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/admin' | '/rsvp' | '/unsubscribe'
-  id: '__root__' | '/' | '/admin' | '/rsvp' | '/unsubscribe'
+  to: '/' | '/accessibility' | '/admin' | '/rsvp' | '/unsubscribe'
+  id: '__root__' | '/' | '/accessibility' | '/admin' | '/rsvp' | '/unsubscribe'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AccessibilityRoute: typeof AccessibilityRoute
   AdminRoute: typeof AdminRoute
   RsvpRoute: typeof RsvpRoute
   UnsubscribeRoute: typeof UnsubscribeRoute
@@ -76,6 +86,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/accessibility': {
+      id: '/accessibility'
+      path: '/accessibility'
+      fullPath: '/accessibility'
+      preLoaderRoute: typeof AccessibilityRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin': {
@@ -104,6 +121,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AccessibilityRoute: AccessibilityRoute,
   AdminRoute: AdminRoute,
   RsvpRoute: RsvpRoute,
   UnsubscribeRoute: UnsubscribeRoute,

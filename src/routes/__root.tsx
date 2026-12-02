@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
+import { AccessibilityMenu } from "@/components/site/accessibility-menu";
 import { Toaster } from "@/components/ui/sonner";
 import appCss from "../styles.css?url";
 import { THEME_SCRIPT } from "../lib/theme";
@@ -141,7 +142,11 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+      <a href="#main-content" className="skip-link">
+        דילוג לתוכן המרכזי
+      </a>
       <Outlet />
+      <AccessibilityMenu />
       <Toaster position="top-center" />
     </QueryClientProvider>
   );

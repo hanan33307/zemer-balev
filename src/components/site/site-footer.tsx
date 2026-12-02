@@ -36,12 +36,21 @@ export function SiteFooter(): ReactElement {
           </a>
         </div>
 
-        <p className="mono-nums mt-8 text-[11px] text-hero-foreground/30">
+        <p className="mono-nums mt-8 text-[11px] text-hero-foreground/70">
           {`© ${String(new Date().getFullYear())} ${SITE.name} · כל הזכויות שמורות`}
         </p>
-        <p className="mt-2 text-[11px] text-hero-foreground/25">
+        <a href="/accessibility" className="mt-3 inline-block text-sm text-hero-foreground underline">
+          הצהרת נגישות
+        </a>
+        <p className="mt-2 text-[11px] text-hero-foreground/70">
           האתר נערך ע״י חנן - עורכים את המציאות מחדש.
         </p>
+        <a
+          href="/admin"
+          className="mt-1 inline-block px-3 py-1 text-xs text-hero-foreground/70 hover:text-neon"
+        >
+          ניהול
+        </a>
       </Container>
 
       <EqualizerBars className="absolute inset-x-0 bottom-0 h-16 opacity-60" />

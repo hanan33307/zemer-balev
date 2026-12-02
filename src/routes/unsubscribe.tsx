@@ -45,7 +45,7 @@ function UnsubscribePage(): ReactElement {
   }
 
   return (
-    <main className="dark flex min-h-screen items-center justify-center bg-background px-4 text-foreground">
+    <main id="main-content" className="dark flex min-h-screen items-center justify-center bg-background px-4 text-foreground">
       <div className="w-full max-w-md rounded-3xl border border-neon/30 bg-card p-8 text-center">
         <h1 className="font-display text-2xl font-bold">{SITE.name}</h1>
         {state === "done" ? (
