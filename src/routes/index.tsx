@@ -6,7 +6,6 @@ import { About } from "@/components/site/about";
 import { Contact } from "@/components/site/contact";
 import { Faq } from "@/components/site/faq";
 import { Hero } from "@/components/site/hero";
-import { Services } from "@/components/site/services";
 import { SiteFooter } from "@/components/site/site-footer";
 import { Band } from "@/components/site/stage-decor";
 import { SiteHeader } from "@/components/site/site-header";
@@ -96,9 +95,6 @@ function Index(): ReactElement {
         </Band>
         <Band tone="stage">
           <Videos clips={clips} shorts={data.shorts} />
-        </Band>
-        <Band>
-          <Services />
         </Band>
         <Band tone="soft">
           <Testimonials items={praise} />

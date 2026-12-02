@@ -92,7 +92,7 @@ function safeLink(u, site, path) {
   if (!site || s.indexOf(site + path + '?') !== 0) {
     return '';
   }
-  return /^[A-Za-z0-9.-:/?=&_%]+$/.test(s) ? s : '';
+  return /^[A-Za-z0-9.:/?=&_%-]+$/.test(s) ? s : '';
 }
 
 /** כתובת האתר מהבקשה, רק אם היא נראית כמו https תקין — נכנסת לתוך HTML. */

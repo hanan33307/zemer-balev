@@ -1,31 +1,3 @@
-export interface Service {
-  id: string;
-  title: string;
-  text: string;
-  icon: "chuppah" | "prayer" | "singing";
-}
-
-export const SERVICES: Array<Service> = [
-  {
-    id: "singing",
-    title: "ערבי שירה וניגונים",
-    text: "ערבי שירה סוחפים שמחברים את הקהל דרך ניגונים מוכרים ומנגינות חדשות.",
-    icon: "singing",
-  },
-  {
-    id: "chuppah",
-    title: "ליווי חופות מרגשות",
-    text: "מוזיקה חיה שמלווה את החופה ברגישות, בעוצמה הנכונה ובבחירת שירים מותאמת לזוג ולמשפחה.",
-    icon: "chuppah",
-  },
-  {
-    id: "prayer",
-    title: "תפילות חג מוזיקאליות",
-    text: "הפקה מוזיקלית לתפילות ולהתכנסויות חג — ניגונים, שירה וחיבור קהילתי, ברוח מרוממת ומכובדת.",
-    icon: "prayer",
-  },
-];
-
 export interface Testimonial {
   id: string;
   quote: string;

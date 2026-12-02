@@ -64,7 +64,7 @@ function SubmitForm(): ReactElement {
           className="inline-flex h-12 items-center gap-2 rounded-full border border-border px-7 font-semibold transition-all hover:border-neon/60 hover:text-primary"
         >
           <Quote className="size-4" />
-          הייתם אצלנו? שלחו המלצה
+          רוצים לפרגן לנו?
         </button>
       </div>
     );
@@ -159,7 +159,7 @@ export function Testimonials({ items }: { items: Array<Testimonial> }): ReactEle
   return (
     <section id="testimonials" className="scroll-mt-24">
       <Reveal>
-        <SectionHead index="FEEDBACK" title="המלצות עלינו" />
+        <SectionHead index="FEEDBACK" title="פירגונים" />
       </Reveal>
 
       <div className="mt-8 grid gap-4 sm:grid-cols-3">

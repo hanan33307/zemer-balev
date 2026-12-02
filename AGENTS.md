@@ -54,7 +54,7 @@ standard. Only Oxlint loads `tools/oxlint/`, `@cloudflare/oxlint-config`,
 them unused.
 
 ## Project rules
-- Brand copy, phone and WhatsApp live in src/lib/site.ts; the services, testimonials and fallback video list in src/lib/content.ts; the fallback event list in src/lib/events.ts — why: they are the content the owner edits most, and they seed the site before the tables hold anything.
+- Brand copy, phone and WhatsApp live in src/lib/site.ts; the testimonials and fallback video list in src/lib/content.ts; the fallback event list in src/lib/events.ts — why: they are the content the owner edits most, and they seed the site before the tables hold anything.
 - Page sections are one component each under src/components/site/, assembled by src/routes/index.tsx — why: the owner asks for sections to be added, reordered or dropped.
 - Design tokens (warm parchment, candlelit stage, gold) and the keyframes live in src/styles.css, with a matching `.dark` block — why: sections share them, so a colour changes in one place, and every surface must stay readable in both themes.
 - Theme: `.dark` on `<html>`, set before paint by THEME_SCRIPT in src/lib/theme.ts and toggled in the header — why: a flash of the wrong theme on load looks broken.
