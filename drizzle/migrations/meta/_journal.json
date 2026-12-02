@@ -36,6 +36,13 @@
       "when": 1796203533354,
       "tag": "0004_create_site_testimonials",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796203556506,
+      "tag": "0005_make_message_contact_optional",
+      "breakpoints": true
     }
   ]
 }
