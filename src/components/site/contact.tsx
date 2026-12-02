@@ -49,10 +49,10 @@ export function Contact(): ReactElement {
             07 / CONTACT
           </p>
           <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
-            מגיעים להרים לכם את האירוע
+            רוצים לדבר איתנו?
           </h2>
           <p className="mt-2 text-hero-foreground/70">
-            השאירו פרטים ונחזור אליכם בהקדם עם הצעה מותאמת.
+            השאירו פרטים ונשתדל לחזור אליכם בהקדם.
           </p>
         </div>
 
@@ -139,7 +139,7 @@ export function Contact(): ReactElement {
               className="neon-glow inline-flex h-13 w-full items-center justify-center gap-2 rounded-xl bg-neon px-7 text-lg font-bold text-ink transition-transform hover:scale-[1.02] disabled:opacity-60"
             >
               <Send className="size-5" />
-              {sending ? "שולח…" : "שלחו לי הצעה"}
+              {sending ? "שולח…" : "שליחה"}
             </button>
           </form>
         )}
