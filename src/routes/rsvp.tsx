@@ -19,6 +19,7 @@ const COMING_LABEL = 'בעז"ה אני מתכונן להגיע';
 const NOT_COMING_LABEL = "לא אוכל להגיע הפעם";
 
 export const Route = createFileRoute("/rsvp")({
+  staticData: { sitemap: false },
   validateSearch: searchSchema,
   head: () => ({
     meta: [{ title: `אישור הגעה · ${SITE.name}` }, { name: "robots", content: "noindex" }],

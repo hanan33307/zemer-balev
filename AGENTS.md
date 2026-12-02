@@ -68,3 +68,6 @@ them unused.
 - Supabase's generated types in src/integrations/supabase/types.ts only know `update_subscribers`, so src/lib/db.server.ts declares the site tables itself. They must be `type` aliases, never `interface`: an interface does not satisfy the library's `Record<string, unknown>` constraint and every insert silently resolves to `never`.
 - `site_messages`, `site_events`, `site_videos` and `site_settings` are NOT created yet. The repo must not write migrations, so the owner asks Lovable for them once. Until they exist the public page falls back to the static content and the admin area shows a Hebrew "database not ready" line, which is deliberate.
 - No anon access to those tables is needed or wanted: the public page reads them server-side in the route loader.
+
+- Sitemap: src/routes/sitemap[.]xml.ts builds static URLs from each route's required staticData.sitemap (src/lib/sitemap.ts) — why: new pages must make an explicit indexing decision.
+- The root head carries the Google Search Console verification meta tag — why: removing it unverifies the site.

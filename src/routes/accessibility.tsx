@@ -4,6 +4,7 @@ import type { ReactElement } from "react";
 import { SITE } from "@/lib/site";
 
 export const Route = createFileRoute("/accessibility")({
+  staticData: { sitemap: true },
   head: () => ({ meta: [{ title: `הצהרת נגישות · ${SITE.name}` }] }),
   component: AccessibilityStatement,
 });

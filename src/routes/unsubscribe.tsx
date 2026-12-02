@@ -12,6 +12,7 @@ const searchSchema = z.object({
 });
 
 export const Route = createFileRoute("/unsubscribe")({
+  staticData: { sitemap: false },
   validateSearch: searchSchema,
   head: () => ({
     meta: [{ title: `הסרה מרשימת העדכונים · ${SITE.name}` }, { name: "robots", content: "noindex" }],

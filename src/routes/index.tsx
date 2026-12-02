@@ -26,6 +26,7 @@ const DESC =
   "בואו לשיר איתנו! ערבים של שירה, ניגונים ושמחה, שבהם אמונה פוגשת מוזיקה. כל התאריכים והעדכונים כאן.";
 
 export const Route = createFileRoute("/")({
+  staticData: { sitemap: true },
   loader: () => loadPublicData(),
   head: () => ({
     meta: [

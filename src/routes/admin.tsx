@@ -52,6 +52,7 @@ import { bulkEmailSchema, eventSchema, videoSchema } from "@/lib/schemas";
 import { SITE } from "@/lib/site";
 
 export const Route = createFileRoute("/admin")({
+  staticData: { sitemap: false },
   head: () => ({ meta: [{ title: `ניהול · ${SITE.name}` }, { name: "robots", content: "noindex" }] }),
   component: AdminPage,
 });

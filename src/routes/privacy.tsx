@@ -4,6 +4,7 @@ import type { ReactElement } from "react";
 import { SITE } from "@/lib/site";
 
 export const Route = createFileRoute("/privacy")({
+  staticData: { sitemap: true },
   head: () => ({ meta: [{ title: `מדיניות פרטיות · ${SITE.name}` }] }),
   component: PrivacyPolicy,
 });
