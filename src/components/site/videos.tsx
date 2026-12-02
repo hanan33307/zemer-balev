@@ -7,7 +7,9 @@ import { youtubeEmbedUrl, youtubeThumbUrl, youtubeWatchUrl } from "@/lib/content
 import type { VideoClip } from "@/lib/content";
 
 const SLIDE_WIDTH = "w-[calc(50%-0.5rem)]";
-const SHORT_WIDTH = "w-[min(17rem,64%)]";
+// On wide screens a short is exactly as tall as a landscape slide: its width is (9/16)² of theirs.
+// On smaller screens that would be too narrow to watch, so there it stays larger.
+const SHORT_WIDTH = "w-[min(17rem,64%)] lg:w-[calc((50%-0.5rem-2px)*0.3164+2px)]";
 const AUTO_ADVANCE_MS = 5000;
 
 function Slide({
