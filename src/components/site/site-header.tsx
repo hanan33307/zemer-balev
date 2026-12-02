@@ -1,4 +1,4 @@
-import { Mail, Menu, X } from "lucide-react";
+import { Bell, Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { ReactElement } from "react";
 
@@ -13,6 +13,8 @@ const LINKS = [
   { href: "#testimonials", label: "המלצות" },
   { href: "#contact", label: "צור קשר" },
 ];
+
+const MOBILE_LINKS = [...LINKS, { href: "#subscribe", label: "רוצה לקבל הודעה שיש אירוע חדש?" }];
 
 export function SiteHeader(): ReactElement {
   const [scrolled, setScrolled] = useState(false);
@@ -65,11 +67,11 @@ export function SiteHeader(): ReactElement {
         <div className="flex items-center gap-2">
           <ThemeToggle />
           <a
-            href="#contact"
+            href="#subscribe"
             className="hidden h-10 items-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground transition-all hover:scale-[1.04] sm:inline-flex"
           >
-            <Mail className="size-4" />
-            שליחת הודעה
+            <Bell className="size-4" />
+            רוצה לקבל הודעה שיש אירוע חדש?
           </a>
           <button
             type="button"
@@ -88,7 +90,7 @@ export function SiteHeader(): ReactElement {
       {menuOpen && (
         <nav className="border-t border-neon/20 bg-background px-4 pb-4 lg:hidden">
           <ul className="mx-auto grid max-w-6xl">
-            {LINKS.map((link) => (
+            {MOBILE_LINKS.map((link) => (
               <li key={link.href}>
                 <a
                   href={link.href}
