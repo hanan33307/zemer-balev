@@ -1,5 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
-import { deleteCookie, getCookie, setCookie } from "@tanstack/react-start/server";
+import {
+  deleteCookie,
+  getCookie,
+  getRequestHeader,
+  setCookie,
+} from "@tanstack/react-start/server";
 
 import { aboutSchema, DEFAULT_ABOUT } from "@/lib/about";
 import type { AboutContent } from "@/lib/about";
@@ -26,6 +31,7 @@ import {
   videoShortSchema,
 } from "@/lib/schemas";
 import { z } from "zod";
+import { allowAttempt, LIMITS } from "@/lib/rate-limit";
 import { SITE } from "@/lib/site";
 import { subscribeSchema } from "@/lib/subscribe";
 
@@ -81,6 +87,16 @@ export interface ActionResult {
 
 const NOT_READY = "מסד הנתונים עדיין לא מוכן. צריך ליצור את הטבלאות ב-Lovable.";
 const DENIED = "אין הרשאה. נא להתחבר מחדש.";
+
+const TOO_MANY = "יותר מדי ניסיונות כרגע. נסו שוב מאוחר יותר.";
+
+// Counts one attempt by this visitor against the named limit.
+async function allowed(name: keyof typeof LIMITS): Promise<boolean> {
+  const { settingsStore } = await import("@/lib/rate-limit.server");
+  const forwarded = getRequestHeader("x-forwarded-for")?.split(",")[0]?.trim();
+  const address = getRequestHeader("cf-connecting-ip") ?? forwarded ?? "unknown";
+  return allowAttempt(settingsStore, LIMITS[name], address);
+}
 
 function failureText(message: string): string {
   return message.includes("does not exist") || message.includes("schema cache")
@@ -301,6 +317,9 @@ export const loadPublicData = createServerFn({ method: "GET" }).handler(
 export const sendTestimonial = createServerFn({ method: "POST" })
   .validator(testimonialSchema)
   .handler(async ({ data }): Promise<ActionResult> => {
+    if (!(await allowed("praise"))) {
+      return { ok: false, error: TOO_MANY };
+    }
     const { appDb } = await import("@/lib/db.server");
     try {
       const { error } = await appDb()
@@ -372,6 +391,9 @@ function notifyBody(fields: Array<[string, string]>): string {
 export const sendMessage = createServerFn({ method: "POST" })
   .validator(messageSchema)
   .handler(async ({ data }): Promise<ActionResult> => {
+    if (!(await allowed("message"))) {
+      return { ok: false, error: TOO_MANY };
+    }
     const { appDb } = await import("@/lib/db.server");
     try {
       const { error } = await appDb()
@@ -386,17 +408,19 @@ export const sendMessage = createServerFn({ method: "POST" })
       if (error !== null) {
         return { ok: false, error: failureText(error.message) };
       }
-      const { notifyNewMessage } = await import("@/lib/email-relay.server");
-      await notifyNewMessage(
-        data.kind.length > 0 ? `הודעה חדשה מהאתר — ${data.kind}` : "הודעה חדשה מהאתר",
-        notifyBody([
-          ["שם", data.name],
-          ["טלפון", data.phone],
-          ["מייל", data.email],
-          ["תוכן", data.body],
-        ]),
-        SITE.url,
-      );
+      if (await allowed("notify")) {
+        const { notifyNewMessage } = await import("@/lib/email-relay.server");
+        await notifyNewMessage(
+          data.kind.length > 0 ? `הודעה חדשה מהאתר — ${data.kind}` : "הודעה חדשה מהאתר",
+          notifyBody([
+            ["שם", data.name],
+            ["טלפון", data.phone],
+            ["מייל", data.email],
+            ["תוכן", data.body],
+          ]),
+          SITE.url,
+        );
+      }
       return { ok: true, error: "" };
     } catch {
       return { ok: false, error: NOT_READY };
@@ -406,6 +430,9 @@ export const sendMessage = createServerFn({ method: "POST" })
 export const sendSongRequest = createServerFn({ method: "POST" })
   .validator(songRequestSchema)
   .handler(async ({ data }): Promise<ActionResult> => {
+    if (!(await allowed("song"))) {
+      return { ok: false, error: TOO_MANY };
+    }
     const { appDb } = await import("@/lib/db.server");
     try {
       const { error } = await appDb()
@@ -419,15 +446,17 @@ export const sendSongRequest = createServerFn({ method: "POST" })
       if (error !== null) {
         return { ok: false, error: failureText(error.message) };
       }
-      const { notifyNewMessage } = await import("@/lib/email-relay.server");
-      await notifyNewMessage(
-        "בקשת שיר חדשה מהאתר",
-        notifyBody([
-          ["שם", data.name],
-          ["שיר", data.song],
-        ]),
-        SITE.url,
-      );
+      if (await allowed("notify")) {
+        const { notifyNewMessage } = await import("@/lib/email-relay.server");
+        await notifyNewMessage(
+          "בקשת שיר חדשה מהאתר",
+          notifyBody([
+            ["שם", data.name],
+            ["שיר", data.song],
+          ]),
+          SITE.url,
+        );
+      }
       return { ok: true, error: "" };
     } catch {
       return { ok: false, error: NOT_READY };
@@ -437,6 +466,9 @@ export const sendSongRequest = createServerFn({ method: "POST" })
 export const subscribeToUpdates = createServerFn({ method: "POST" })
   .validator(subscribeSchema)
   .handler(async ({ data }): Promise<ActionResult> => {
+    if (!(await allowed("subscribe"))) {
+      return { ok: false, error: TOO_MANY };
+    }
     const { appDb } = await import("@/lib/db.server");
     try {
       // The same address may sign up only once, whatever its letter case. The browser can't read
@@ -476,6 +508,9 @@ export const adminLogin = createServerFn({ method: "POST" })
         error:
           "קוד הניהול לא הוגדר. ב-Lovable: Settings ← Secrets ← להוסיף סוד בשם ADMIN_CODE, ואז Publish.",
       };
+    }
+    if (!(await allowed("login"))) {
+      return { ok: false, error: TOO_MANY };
     }
     try {
       if (!(await codeMatches(data.code))) {

@@ -42,6 +42,9 @@ export function SiteFooter(): ReactElement {
         <a href="/accessibility" className="mt-3 inline-block text-sm text-hero-foreground underline">
           הצהרת נגישות
         </a>
+        <a href="/privacy" className="mr-4 mt-3 inline-block text-sm text-hero-foreground underline">
+          מדיניות פרטיות
+        </a>
         <p className="mt-2 text-[11px] text-hero-foreground/70">
           האתר נערך ע״י חנן - עורכים את המציאות מחדש.
         </p>
