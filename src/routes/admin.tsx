@@ -25,12 +25,14 @@ import {
   adminLogout,
   deleteEvent,
   deleteMessage,
+  deleteSubscriber,
   deleteTestimonial,
   deleteVideo,
   loadAdminData,
   markMessage,
   saveEvent,
   saveVideo,
+  sendUpdateEmail,
 } from "@/lib/api";
 import type { AdminData } from "@/lib/api";
 import { youtubeIdFromUrl } from "@/lib/content";
@@ -41,7 +43,7 @@ import type {
   TestimonialRow,
   VideoRow,
 } from "@/lib/db.server";
-import { eventSchema, videoSchema } from "@/lib/schemas";
+import { bulkEmailSchema, eventSchema, videoSchema } from "@/lib/schemas";
 import { SITE } from "@/lib/site";
 
 export const Route = createFileRoute("/admin")({
@@ -737,10 +739,19 @@ function VideosPanel({
   );
 }
 
-function SubscribersPanel({ rows }: { rows: Array<SubscriberRow> }): ReactElement {
+function SubscribersPanel({
+  rows,
+  onChanged,
+}: {
+  rows: Array<SubscriberRow>;
+  onChanged: () => void;
+}): ReactElement {
   const [copied, setCopied] = useState(false);
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
+  const [sending, setSending] = useState(false);
+  const [sendDone, setSendDone] = useState(false);
+  const [sendError, setSendError] = useState("");
 
   if (rows.length === 0) {
     return <p className="rounded-2xl bg-card p-6 text-muted-foreground">אין עדיין נרשמים.</p>;
@@ -758,13 +769,33 @@ function SubscribersPanel({ rows }: { rows: Array<SubscriberRow> }): ReactElemen
     globalThis.location.href = url;
   }
 
+  async function sendFromSite(): Promise<void> {
+    setSendError("");
+    setSendDone(false);
+    const parsed = bulkEmailSchema.safeParse({ subject, body });
+    if (!parsed.success) {
+      setSendError(parsed.error.issues[0]?.message ?? "נא לבדוק את הפרטים");
+      return;
+    }
+    setSending(true);
+    const result = await sendUpdateEmail({ data: parsed.data });
+    setSending(false);
+    if (!result.ok) {
+      setSendError(result.error);
+      return;
+    }
+    setSendDone(true);
+    setSubject("");
+    setBody("");
+  }
+
   return (
     <div className="grid gap-5">
       {addresses.length > 0 && (
         <div className="rounded-3xl border border-border bg-card p-6">
           <h3 className="font-display text-lg font-bold">שליחת הודעה לכל הנרשמים</h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            {`${String(rows.length)} נרשמים. ההודעה תיפתח בתוכנת המייל שלכם, עם כל הכתובות בעותק מוסתר (BCC) — כך אף אחד לא רואה את הכתובות של האחרים.`}
+            {`${String(rows.length)} נרשמים. "שליחה מהאתר" שולחת ישירות מהשרת, לכל הנרשמים בעותק מוסתר (BCC) — כך אף אחד לא רואה את הכתובות של האחרים.`}
           </p>
 
           <div className="mt-4 grid gap-4">
@@ -786,12 +817,22 @@ function SubscribersPanel({ rows }: { rows: Array<SubscriberRow> }): ReactElemen
           <div className="mt-5 flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={openMailApp}
-              disabled={subject.trim().length === 0}
+              onClick={() => {
+                void sendFromSite();
+              }}
+              disabled={sending || subject.trim().length === 0 || body.trim().length === 0}
               className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-primary px-6 font-semibold text-primary-foreground disabled:opacity-60"
             >
               <Mail className="size-4" />
-              פתיחה בתוכנת המייל
+              {sending ? "שולח…" : "שליחה מהאתר לכולם"}
+            </button>
+            <button
+              type="button"
+              onClick={openMailApp}
+              disabled={subject.trim().length === 0}
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-border px-5 font-medium disabled:opacity-60"
+            >
+              פתיחה בתוכנת המייל (גיבוי)
             </button>
             <button
               type="button"
@@ -809,6 +850,17 @@ function SubscribersPanel({ rows }: { rows: Array<SubscriberRow> }): ReactElemen
               {copied ? "הכתובות הועתקו!" : "העתקת הכתובות"}
             </button>
           </div>
+
+          {sendDone && (
+            <p className="mt-4 rounded-xl bg-primary/10 px-4 py-3 text-sm font-medium text-primary">
+              נשלח בהצלחה לכל הנרשמים.
+            </p>
+          )}
+          {sendError.length > 0 && (
+            <p className="mt-4 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
+              {sendError}
+            </p>
+          )}
         </div>
       )}
 
@@ -825,6 +877,16 @@ function SubscribersPanel({ rows }: { rows: Array<SubscriberRow> }): ReactElemen
             <span className="text-xs text-muted-foreground">
               {new Date(r.created_at).toLocaleDateString("he-IL")}
             </span>
+            <button
+              type="button"
+              onClick={() => {
+                runThen(deleteSubscriber({ data: { id: r.id } }), onChanged);
+              }}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-sm font-medium text-destructive hover:bg-destructive/10"
+            >
+              <Trash2 className="size-4" />
+              מחיקה
+            </button>
           </li>
         ))}
       </ul>
@@ -1026,7 +1088,9 @@ function AdminPage(): ReactElement {
         {tab === "messages" && <MessagesPanel messages={data.messages} onChanged={refresh} />}
         {tab === "events" && <EventsPanel events={data.events} onChanged={refresh} />}
         {tab === "videos" && <VideosPanel videos={data.videos} onChanged={refresh} />}
-        {tab === "subscribers" && <SubscribersPanel rows={data.subscribers} />}
+        {tab === "subscribers" && (
+          <SubscribersPanel rows={data.subscribers} onChanged={refresh} />
+        )}
         {tab === "testimonials" && (
           <TestimonialsPanel rows={data.testimonials} onChanged={refresh} />
         )}

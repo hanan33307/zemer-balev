@@ -10,6 +10,7 @@ import type {
 } from "@/lib/db.server";
 import {
   adminCodeSchema,
+  bulkEmailSchema,
   eventSchema,
   handledSchema,
   idSchema,
@@ -434,6 +435,49 @@ export const deleteMessage = createServerFn({ method: "POST" })
         return { ok: false, error: failureText(error.message) };
       }
       return { ok: true, error: "" };
+    } catch {
+      return { ok: false, error: NOT_READY };
+    }
+  });
+
+export const deleteSubscriber = createServerFn({ method: "POST" })
+  .validator(idSchema)
+  .handler(async ({ data }): Promise<ActionResult> => {
+    if (!(await authorized())) {
+      return { ok: false, error: DENIED };
+    }
+    const { appDb } = await import("@/lib/db.server");
+    try {
+      const { error } = await appDb().from("update_subscribers").delete().eq("id", data.id);
+      if (error !== null) {
+        return { ok: false, error: failureText(error.message) };
+      }
+      return { ok: true, error: "" };
+    } catch {
+      return { ok: false, error: NOT_READY };
+    }
+  });
+
+export const sendUpdateEmail = createServerFn({ method: "POST" })
+  .validator(bulkEmailSchema)
+  .handler(async ({ data }): Promise<ActionResult> => {
+    if (!(await authorized())) {
+      return { ok: false, error: DENIED };
+    }
+    const { appDb } = await import("@/lib/db.server");
+    try {
+      const { data: rows, error } = await appDb().from("update_subscribers").select("email");
+      if (error !== null) {
+        return { ok: false, error: failureText(error.message) };
+      }
+      const recipients = rows
+        .map((r) => r.email)
+        .filter((e): e is string => e !== null && e.length > 0);
+      if (recipients.length === 0) {
+        return { ok: false, error: "אין נרשמים עם כתובת מייל." };
+      }
+      const { sendBulkEmail } = await import("@/lib/email-relay.server");
+      return await sendBulkEmail(recipients, data.subject, data.body);
     } catch {
       return { ok: false, error: NOT_READY };
     }

@@ -88,4 +88,19 @@ export const adminCodeSchema = z.object({
 
 export const idSchema = z.object({ id: z.uuid() });
 
+export const bulkEmailSchema = z.object({
+  subject: z
+    .string()
+    .trim()
+    .min(1, { message: "נא למלא נושא" })
+    .max(150, { message: "הנושא ארוך מדי" }),
+  body: z
+    .string()
+    .trim()
+    .min(1, { message: "נא לכתוב תוכן" })
+    .max(5000, { message: "ההודעה ארוכה מדי" }),
+});
+
+export type BulkEmailInput = z.infer<typeof bulkEmailSchema>;
+
 export const handledSchema = z.object({ id: z.uuid(), handled: z.boolean() });
