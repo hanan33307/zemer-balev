@@ -76,7 +76,7 @@ export function ScanSweep(): ReactElement {
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
       <div
-        className="animate-sweep absolute inset-y-0 w-1/3 blur-2xl"
+        className="animate-sweep absolute inset-y-0 left-0 w-1/3 blur-2xl"
         style={{
           background:
             "linear-gradient(90deg, transparent, color-mix(in oklch, var(--neon) 18%, transparent), transparent)",
