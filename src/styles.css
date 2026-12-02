@@ -740,3 +740,43 @@ html.a11y-contrast .band-soft {
   counter-increment: section;
   content: counter(section, decimal-leading-zero) " / ";
 }
+
+/* Light mode gets its own stage: the same glow and grid on a pale sky instead of graphite. */
+html:not(.dark, .a11y-contrast) .stage {
+  --hero-foreground: oklch(0.23 0.035 258);
+  --neon-soft: var(--neon);
+  background:
+    radial-gradient(
+      ellipse 60rem 30rem at 50% -8rem,
+      color-mix(in oklch, var(--neon) 20%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 42rem 30rem at 0% 85%,
+      color-mix(in oklch, var(--violet) 13%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(170deg, oklch(0.985 0.01 220), oklch(0.938 0.032 232));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklch, var(--neon) 16%, transparent),
+    0 24px 60px -32px color-mix(in oklch, var(--neon) 40%, transparent);
+}
+
+html:not(.dark, .a11y-contrast) .stage .glass-dark {
+  background: color-mix(in oklch, white 74%, transparent);
+  box-shadow: 0 24px 50px -28px color-mix(in oklch, var(--neon) 55%, transparent);
+}
+
+html:not(.dark, .a11y-contrast) .stage [class*="bg-white/5"],
+html:not(.dark, .a11y-contrast) .stage [class*="bg-ink/60"] {
+  background-color: white;
+}
+
+/* Faint captions need more weight on a pale surface. */
+html:not(.dark, .a11y-contrast) .stage [class*="text-hero-foreground/"] {
+  color: color-mix(in oklch, var(--hero-foreground) 76%, transparent);
+}
+
+html:not(.dark, .a11y-contrast) .bg-neon.text-ink {
+  color: white;
+}

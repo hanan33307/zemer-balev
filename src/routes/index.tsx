@@ -75,7 +75,7 @@ function Index(): ReactElement {
         className="numbered-sections grid grid-cols-[minmax(0,1fr)]"
       >
         {next === undefined ? (
-          <section id="top" className="console py-20 text-center text-hero-foreground">
+          <section id="top" className="console stage py-20 text-center text-hero-foreground">
             <h1 className="font-display text-4xl font-extrabold">{SITE.name}</h1>
             <p className="neon-text mt-3 font-display text-xl font-semibold">{SITE.tagline}</p>
             <p className="mt-4 text-hero-foreground/70">
@@ -94,7 +94,7 @@ function Index(): ReactElement {
         <Band tone="soft">
           <About content={data.about} />
         </Band>
-        <Band tone="dark">
+        <Band tone="stage">
           <Videos clips={clips} />
         </Band>
         <Band>

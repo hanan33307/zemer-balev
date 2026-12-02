@@ -42,14 +42,14 @@ export function Container({
   return <div className={`mx-auto w-full max-w-7xl px-4 sm:px-6 ${className}`}>{children}</div>;
 }
 
-export type BandTone = "plain" | "soft" | "dark";
+export type BandTone = "plain" | "soft" | "stage";
 
 // Full-width strips that alternate down the home page, so neighbouring sections stay apart.
-// The dark one switches the theme tokens too, so its content reads well in light mode.
+// "stage" is the spotlit one: graphite in dark mode, a soft sky blue in light mode.
 const BAND_TONES: Record<BandTone, string> = {
   plain: "",
   soft: "band-soft",
-  dark: "dark console text-foreground",
+  stage: "console stage text-hero-foreground",
 };
 
 export function Band({

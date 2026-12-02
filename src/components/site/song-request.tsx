@@ -43,7 +43,7 @@ export function SongRequest(): ReactElement {
   return (
     <section
       id="requests"
-      className="console relative scroll-mt-24 overflow-hidden py-14 text-hero-foreground sm:py-20"
+      className="console stage relative scroll-mt-24 overflow-hidden py-14 text-hero-foreground sm:py-20"
     >
       <GridBackdrop />
 

@@ -26,7 +26,7 @@ function Detail({ icon, children }: { icon: ReactNode; children: string }): Reac
 
 export function Hero({ event }: { event: ShowEvent }): ReactElement {
   return (
-    <section id="top" className="console relative overflow-hidden text-hero-foreground">
+    <section id="top" className="console stage relative overflow-hidden text-hero-foreground">
       <GridBackdrop />
       <ScanSweep />
       <FloatingNotes />
