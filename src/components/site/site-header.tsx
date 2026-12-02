@@ -8,8 +8,8 @@ import { SITE } from "@/lib/site";
 
 const LINKS = [
   { href: "#events", label: "אירועים" },
-  { href: "#services", label: "שירותים" },
   { href: "#videos", label: "תיעודים" },
+  { href: "#services", label: "שירותים" },
   { href: "#testimonials", label: "המלצות" },
   { href: "#contact", label: "צור קשר" },
 ];

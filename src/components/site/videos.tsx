@@ -268,7 +268,7 @@ export function Videos({ clips }: { clips: Array<VideoClip> }): ReactElement | n
     <section id="videos" className="scroll-mt-24">
       <Reveal>
         <SectionHead
-          index="04 / ARCHIVE"
+          index="03 / ARCHIVE"
           title="תיעודים מאירועים שלנו"
           subtitle="גוללים הצידה בין הסרטונים"
         />

@@ -93,10 +93,10 @@ function Index(): ReactElement {
           <About content={data.about} />
         </Container>
         <Container>
-          <Services />
+          <Videos clips={clips} />
         </Container>
         <Container>
-          <Videos clips={clips} />
+          <Services />
         </Container>
         <Container>
           <Testimonials items={praise} />

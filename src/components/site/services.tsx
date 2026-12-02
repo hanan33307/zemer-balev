@@ -21,7 +21,7 @@ export function Services(): ReactElement {
     <section id="services" className="scroll-mt-24">
       <Reveal>
         <SectionHead
-          index="03 / SERVICES"
+          index="04 / SERVICES"
           title="השירותים שלנו"
           subtitle="מוזיקה חיה שמתאימה את עצמה לאירוע, לא להפך"
         />
