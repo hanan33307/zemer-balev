@@ -2,7 +2,7 @@ import type { ReactElement } from "react";
 
 import { SITE } from "@/lib/site";
 
-export const LOGO_SRC = "/brand-mark-v2.png";
+export const LOGO_SRC = "/brand-partial.png";
 export const BADGE_SRC = "/brand-badge.png";
 
 export function BrandMark({ className = "h-10" }: { className?: string }): ReactElement {
@@ -10,9 +10,9 @@ export function BrandMark({ className = "h-10" }: { className?: string }): React
     <img
       src={LOGO_SRC}
       alt={SITE.name}
-      width={312}
-      height={305}
-      className={`${className} aspect-square w-auto shrink-0 object-contain`}
+      width={338}
+      height={298}
+      className={`${className} w-auto shrink-0 object-contain`}
     />
   );
 }

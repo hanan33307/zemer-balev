@@ -38,7 +38,7 @@ export function SiteHeader(): ReactElement {
     >
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4">
         <a href="#top" className="group flex items-center gap-2.5">
-          <BrandMark className="h-11 transition-transform duration-300 group-hover:scale-105" />
+          <BrandMark className="h-12 transition-transform duration-300 group-hover:scale-105" />
           <span className="flex flex-col leading-tight">
             <span className="font-display text-base font-extrabold tracking-tight sm:text-lg">
               {SITE.shortName}
