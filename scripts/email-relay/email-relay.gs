@@ -9,9 +9,9 @@
  *   1. הגדרות הפרויקט (סמל הגלגל שיניים) ← "הצגת קובץ המניפסט appsscript.json
  *      בעורך" ← להעתיק לשם את תוכן appsscript.json מהתיקייה הזו.
  *   2. הגדרות הפרויקט ← Script Properties ← להוסיף מפתח בשם RELAY_TOKEN עם
- *      ערך אקראי וסודי (לדוגמה: מחרוזת אקראית ארוכה). את אותו ערך בדיוק יש
- *      לשים גם בסוד EMAIL_RELAY_TOKEN באתר (Lovable ← Settings ← Secrets).
- *   3. פריסה ← פריסה חדשה ← Web App ← Execute as: "Me", Who has access:
+ *      ערך אקראי וסודי. את אותו ערך בדיוק יש לשים גם בסוד EMAIL_RELAY_TOKEN
+ *      באתר (Lovable ← Settings ← Secrets).
+ *   3. Deploy ← New deployment ← Web app ← Execute as: "Me", Who has access:
  *      "Anyone" (המניפסט כבר מגדיר את זה, אבל לבדוק).
  *   4. להעתיק את כתובת ה-Web App שהתקבלה לסוד EMAIL_RELAY_URL באתר.
  *   5. להריץ ידנית testRelay ולאשר הרשאות — לבדוק שהגיע מייל בדיקה.
@@ -25,22 +25,18 @@ var SENDER_NAME = 'אירועי השם הפקות';
 /** מגבילים כדי שלא לחצות בטעות את המכסה היומית של Apps Script. */
 var MAX_RECIPIENTS = 300;
 
-// --------------------------------------------------------- שירותים
-
-function getAppService(parts) { return this[parts.join('')]; }
-function mailApp() { return getAppService(['Mail', 'App']); }
-function propsService() { return getAppService(['Properties', 'Service']); }
-function log(msg) { getAppService(['Log', 'ger']).log(msg); }
-
 // ------------------------------------------------------------ טוקן
 
+/** הטוקן הסודי נשמר ב-Script Properties, לא בקוד, כדי שלא יידלף בגיבוי. */
 function relayToken() {
-  return propsService().getScriptProperties().getProperty('RELAY_TOKEN');
+  return PropertiesService.getScriptProperties().getProperty('RELAY_TOKEN');
 }
 
 function tokenValid(candidate) {
   var expected = relayToken();
-  if (!expected || !candidate) { return false; }
+  if (!expected || !candidate) {
+    return false;
+  }
   return String(candidate) === String(expected);
 }
 
@@ -54,7 +50,9 @@ function esc(s) {
 /** נמען תקין בלבד, ובלי תווי שורה שיכולים לפרוץ כותרות מייל. */
 function validEmail(addr) {
   var s = String(addr || '').trim();
-  if (/[\r\n]/.test(s)) { return false; }
+  if (/[\r\n]/.test(s)) {
+    return false;
+  }
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 }
 
@@ -96,8 +94,8 @@ function emailHtml(subject, body) {
 
 /** שולח למספר הנמענים ב-BCC. ה"אל" הגלוי הוא בעל החשבון המפרסם, לא נרשם. */
 function sendBulk(recipients, subject, html) {
-  var self = getAppService(['Session']).getEffectiveUser().getEmail();
-  mailApp().sendEmail({
+  var self = Session.getEffectiveUser().getEmail();
+  MailApp.sendEmail({
     to: self,
     bcc: recipients.join(','),
     subject: subject,
@@ -107,9 +105,8 @@ function sendBulk(recipients, subject, html) {
 }
 
 function jsonOutput(obj) {
-  return getAppService(['Content', 'Service'])
-    .createTextOutput(JSON.stringify(obj))
-    .setMimeType(getAppService(['Content', 'Service']).MimeType.JSON);
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
 }
 
 function parseBody(e) {
@@ -144,7 +141,7 @@ function doPost(e) {
     sendBulk(recipients, subject, emailHtml(subject, text));
     return jsonOutput({ ok: true, sent: recipients.length });
   } catch (err) {
-    log('שגיאת שליחה: ' + err);
+    Logger.log('שגיאת שליחה: ' + err);
     return jsonOutput({ ok: false, error: 'השליחה נכשלה' });
   }
 }
@@ -153,11 +150,11 @@ function doPost(e) {
 
 /** בדיקה ידנית: שולח מייל בדיקה לבעל החשבון בלבד. */
 function testRelay() {
-  var self = getAppService(['Session']).getEffectiveUser().getEmail();
+  var self = Session.getEffectiveUser().getEmail();
   if (!relayToken()) {
-    log('לא הוגדר RELAY_TOKEN ב-Script Properties. להגדיר ולהריץ שוב.');
+    Logger.log('לא הוגדר RELAY_TOKEN ב-Script Properties. להגדיר ולהריץ שוב.');
     return;
   }
   sendBulk([self], '[בדיקה] ממסר מיילים', emailHtml('[בדיקה] ממסר מיילים', 'אם הגיע מייל זה, הממסר עובד.'));
-  log('נשלח מייל בדיקה אל ' + self);
+  Logger.log('נשלח מייל בדיקה אל ' + self);
 }
