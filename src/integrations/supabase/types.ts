@@ -122,6 +122,34 @@ export type Database = {
         }
         Relationships: []
       }
+      site_testimonials: {
+        Row: {
+          approved: boolean
+          created_at: string
+          id: string
+          name: string
+          quote: string
+          role: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          approved?: boolean
+          created_at?: string
+          id?: string
+          name: string
+          quote: string
+          role?: string | null
+        }
+        Update: {
+          approved?: boolean
+          created_at?: string
+          id?: string
+          name?: string
+          quote?: string
+          role?: string | null
+        }
+        Relationships: []
+      }
       site_videos: {
         Row: {
           created_at: string

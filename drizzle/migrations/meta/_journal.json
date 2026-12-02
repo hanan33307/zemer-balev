@@ -29,6 +29,13 @@
       "when": 1796133355079,
       "tag": "0003_add_email_to_update_subscribers",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796203533354,
+      "tag": "0004_create_site_testimonials",
+      "breakpoints": true
     }
   ]
 }
