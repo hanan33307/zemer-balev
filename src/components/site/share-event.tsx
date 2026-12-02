@@ -4,6 +4,7 @@ import type { ReactElement } from "react";
 
 import type { ShowEvent } from "@/lib/events";
 import { drawEventImage, shareText } from "@/lib/share-image";
+import { SITE } from "@/lib/site";
 
 const FILE_NAME = "event.png";
 const ACTION =
@@ -17,8 +18,7 @@ function ShareDialog({ event, onClose }: { event: ShowEvent; onClose: () => void
 
   useEffect(() => {
     dialog.current?.showModal();
-    const siteUrl = `${globalThis.location.origin}/`;
-    setText(shareText(event, siteUrl));
+    setText(shareText(event, SITE.url));
     let url = "";
     let closed = false;
     void drawEventImage(event).then(

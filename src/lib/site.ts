@@ -8,5 +8,7 @@ export const SITE = {
     "בחרנו בשם “השם הפקות” מתוך הכרת הטוב לבורא עולם, ומתוך אמונה שכל כישרון וכל צליל הם מתנה מלמעלה.",
   promise: "הקפדה על איכות, רגישות לאווירה ולציבור, והתאמה אישית לכל קהל.",
   email: "",
+  // The public address, used in shared texts and email links even when working from a preview.
+  url: "https://nameproductions.lovable.app",
 } as const;
 

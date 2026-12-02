@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { deleteCookie, getCookie, getRequestUrl, setCookie } from "@tanstack/react-start/server";
+import { deleteCookie, getCookie, setCookie } from "@tanstack/react-start/server";
 
 import { aboutSchema, DEFAULT_ABOUT } from "@/lib/about";
 import type { AboutContent } from "@/lib/about";
@@ -25,6 +25,7 @@ import {
   videoSchema,
 } from "@/lib/schemas";
 import { z } from "zod";
+import { SITE } from "@/lib/site";
 import { subscribeSchema } from "@/lib/subscribe";
 
 export interface PublicData {
@@ -302,10 +303,6 @@ export const deleteTestimonial = createServerFn({ method: "POST" })
     }
   });
 
-function siteOrigin(): string {
-  return getRequestUrl({ xForwardedHost: true, xForwardedProto: true }).origin;
-}
-
 function notifyBody(fields: Array<[string, string]>): string {
   const lines: Array<string> = [];
   for (const [label, value] of fields) {
@@ -342,7 +339,7 @@ export const sendMessage = createServerFn({ method: "POST" })
           ["מייל", data.email],
           ["תוכן", data.body],
         ]),
-        siteOrigin(),
+        SITE.url,
       );
       return { ok: true, error: "" };
     } catch {
@@ -373,7 +370,7 @@ export const sendSongRequest = createServerFn({ method: "POST" })
           ["שם", data.name],
           ["שיר", data.song],
         ]),
-        siteOrigin(),
+        SITE.url,
       );
       return { ok: true, error: "" };
     } catch {
@@ -684,7 +681,7 @@ export const sendUpdateEmail = createServerFn({ method: "POST" })
       }
       const campaignId =
         previous !== null && previous.id.length > 0 ? previous.id : globalThis.crypto.randomUUID();
-      const origin = siteOrigin();
+      const origin = SITE.url;
       const targets: Array<{ id: string; email: string }> = [];
       for (const row of rows) {
         if (
