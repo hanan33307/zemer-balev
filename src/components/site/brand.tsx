@@ -12,7 +12,7 @@ export function BrandMark({ className = "h-10" }: { className?: string }): React
       alt={SITE.name}
       width={312}
       height={305}
-      className={`${className} aspect-square shrink-0 object-contain`}
+      className={`${className} aspect-square w-auto shrink-0 object-contain`}
     />
   );
 }
