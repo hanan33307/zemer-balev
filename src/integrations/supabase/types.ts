@@ -80,8 +80,8 @@ export type Database = {
           handled: boolean
           id: string
           kind: string | null
-          name: string
-          phone: string
+          name: string | null
+          phone: string | null
         }
         ComputedFields: never
         Insert: {
@@ -91,8 +91,8 @@ export type Database = {
           handled?: boolean
           id?: string
           kind?: string | null
-          name: string
-          phone: string
+          name?: string | null
+          phone?: string | null
         }
         Update: {
           body?: string
@@ -101,8 +101,8 @@ export type Database = {
           handled?: boolean
           id?: string
           kind?: string | null
-          name?: string
-          phone?: string
+          name?: string | null
+          phone?: string | null
         }
         Relationships: []
       }
