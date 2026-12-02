@@ -26,6 +26,7 @@ export function shareText(event: ShowEvent, siteUrl: string): string {
     `*${event.title}*`,
     event.kicker,
     event.description,
+    event.lineup.length > 0 ? `👥 ${event.lineup.join(" · ")}` : "",
     "",
     `📅 ${formatDay(event)}`,
     `🕗 ${timeText(event)}`,
@@ -113,7 +114,8 @@ function eventBlocks(event: ShowEvent): Array<Block> {
   const venue = venueText(event);
   const all: Array<Block> = [
     { text: event.title, size: 76, weight: 800, color: LIGHT, maxLines: 3, gap: 8 },
-    { text: event.kicker, size: 34, weight: 500, color: CYAN, maxLines: 2, gap: 20 },
+    { text: event.kicker, size: 34, weight: 500, color: CYAN, maxLines: 2, gap: 8 },
+    { text: event.lineup.join(" · "), size: 36, weight: 700, color: CYAN, maxLines: 2, gap: 20 },
     { text: event.description, size: 34, weight: 400, color: SOFT, maxLines: 4, gap: 34 },
     { text: formatDay(event), size: 44, weight: 700, color: LIGHT, maxLines: 2, gap: 8 },
     { text: timeText(event), size: 36, weight: 500, color: SOFT, maxLines: 2, gap: 8 },
@@ -126,7 +128,6 @@ function eventBlocks(event: ShowEvent): Array<Block> {
       maxLines: 1,
       gap: 8,
     },
-    { text: event.lineup.join(" · "), size: 32, weight: 500, color: CYAN, maxLines: 2, gap: 8 },
     { text: event.note, size: 28, weight: 400, color: "#94a3b8", maxLines: 2, gap: 8 },
   ];
   return all.filter((block) => block.text.length > 0);
@@ -171,7 +172,7 @@ export async function drawEventImage(event: ShowEvent): Promise<Blob | null> {
     context.fillStyle = block.color;
     for (const line of wrap(context, block.text, block.maxLines)) {
       // Anything that would run into the bottom bar is left out; the text message has it all.
-      if (y + block.size < HEIGHT - 240) {
+      if (y + block.size < HEIGHT - 270) {
         context.fillText(line, WIDTH / 2, y);
         y += block.size * 1.3;
       }
@@ -180,10 +181,12 @@ export async function drawEventImage(event: ShowEvent): Promise<Blob | null> {
   }
 
   context.fillStyle = CYAN;
-  context.fillRect(180, HEIGHT - 225, WIDTH - 360, 76);
+  context.fillRect(140, HEIGHT - 260, WIDTH - 280, 112);
   context.fillStyle = "#04222a";
   context.font = '700 32px "Rubik", sans-serif';
-  context.fillText(`חפשו אותנו - ${SITE.name}`, WIDTH / 2, HEIGHT - 203);
+  context.fillText(`לכל הפרטים - ${SITE.name}`, WIDTH / 2, HEIGHT - 247);
+  context.direction = "ltr";
+  context.fillText(SITE.url.replace("https://", ""), WIDTH / 2, HEIGHT - 197, WIDTH - 320);
 
   return new Promise((resolve) => {
     canvas.toBlob(resolve, "image/png");

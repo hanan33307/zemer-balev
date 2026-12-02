@@ -1,4 +1,4 @@
-import { Copy, Download, Mail, MessageCircle, Share2, X } from "lucide-react";
+import { Copy, Download, Image as ImageIcon, Link, Share2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
 
@@ -15,6 +15,7 @@ function ShareDialog({ event, onClose }: { event: ShowEvent; onClose: () => void
   const [image, setImage] = useState<{ blob: Blob; url: string } | null>(null);
   const [text, setText] = useState("");
   const [note, setNote] = useState("");
+  const [blocked, setBlocked] = useState(false);
 
   useEffect(() => {
     dialog.current?.showModal();
@@ -39,21 +40,25 @@ function ShareDialog({ event, onClose }: { event: ShowEvent; onClose: () => void
     };
   }, [event]);
 
-  // The image is already drawn, so the phone's share sheet opens straight from the click.
-  async function shareImage(): Promise<void> {
+  // The picture is already drawn, so the clipboard is written straight from the click.
+  async function copyImage(withLink: boolean): Promise<void> {
     if (image === null) {
       return;
     }
-    const data = { files: [new File([image.blob], FILE_NAME, { type: "image/png" })], text };
+    const picture = { "image/png": image.blob };
+    const parts = withLink
+      ? { ...picture, "text/plain": new Blob([SITE.url], { type: "text/plain" }) }
+      : picture;
     try {
-      if (!globalThis.navigator.canShare(data)) {
-        throw new Error("cannot share files");
-      }
-      await globalThis.navigator.share(data);
-    } catch (error) {
-      if (!(error instanceof DOMException && error.name === "AbortError")) {
-        setNote("בדפדפן הזה אי אפשר לשתף תמונה ישירות. הורידו את התמונה והעתיקו את הטקסט.");
-      }
+      await globalThis.navigator.clipboard.write([new ClipboardItem(parts)]);
+      setNote(
+        withLink
+          ? "התמונה והקישור הועתקו. יש תוכנות שמדביקות רק את התמונה, וכתובת האתר כתובה גם עליה."
+          : "התמונה הועתקה. אפשר להדביק.",
+      );
+    } catch {
+      setBlocked(true);
+      setNote("בדפדפן הזה אי אפשר להעתיק תמונה. אפשר להוריד אותה בכפתור שלמטה.");
     }
   }
 
@@ -106,39 +111,34 @@ function ShareDialog({ event, onClose }: { event: ShowEvent; onClose: () => void
           type="button"
           disabled={image === null}
           onClick={() => {
-            void shareImage();
+            void copyImage(true);
           }}
           className="col-span-2 inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-primary px-4 font-semibold text-primary-foreground disabled:opacity-50"
         >
-          <Share2 className="size-5" />
-          שיתוף תמונה וטקסט
+          <Link className="size-5" />
+          העתקת תמונה עם קישור לאתר
         </button>
-        {image !== null && (
-          <a href={image.url} download={FILE_NAME} className={ACTION}>
+        <button
+          type="button"
+          disabled={image === null}
+          onClick={() => {
+            void copyImage(false);
+          }}
+          className={ACTION}
+        >
+          <ImageIcon className="size-4" />
+          העתקת תמונה
+        </button>
+        <button type="button" onClick={copyText} className={ACTION}>
+          <Copy className="size-4" />
+          העתקת טקסט
+        </button>
+        {blocked && image !== null && (
+          <a href={image.url} download={FILE_NAME} className={`col-span-2 ${ACTION}`}>
             <Download className="size-4" />
             הורדת התמונה
           </a>
         )}
-        <button type="button" onClick={copyText} className={ACTION}>
-          <Copy className="size-4" />
-          העתקת הטקסט
-        </button>
-        <a
-          href={`https://wa.me/?text=${encodeURIComponent(text)}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={ACTION}
-        >
-          <MessageCircle className="size-4" />
-          טקסט לוואטסאפ
-        </a>
-        <a
-          href={`mailto:?subject=${encodeURIComponent(event.title)}&body=${encodeURIComponent(text)}`}
-          className={ACTION}
-        >
-          <Mail className="size-4" />
-          טקסט למייל
-        </a>
       </div>
 
       {note.length > 0 && (
