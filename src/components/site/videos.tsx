@@ -113,12 +113,16 @@ export function Videos({ clips }: { clips: Array<VideoClip> }): ReactElement | n
     return hasLoop && (pos === 0 || pos === extended.length - 1);
   }
 
+  // Scrolls only the carousel's own track, never scrollIntoView: that call climbs to ancestor
+  // scrollers and was yanking the whole page down to this section on every auto-advance tick.
   function scrollToPosition(pos: number, smooth: boolean): void {
-    slideRefs.current[pos]?.scrollIntoView({
-      behavior: smooth ? "smooth" : "auto",
-      inline: "center",
-      block: "nearest",
-    });
+    const root = trackRef.current;
+    const slide = slideRefs.current[pos];
+    if (root === null || slide === null || slide === undefined) {
+      return;
+    }
+    const target = slide.offsetLeft - (root.clientWidth - slide.clientWidth) / 2;
+    root.scrollTo({ left: target, behavior: smooth ? "smooth" : "auto" });
   }
 
   useEffect(() => {
