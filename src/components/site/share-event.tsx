@@ -62,14 +62,14 @@ function ShareDialog({ event, onClose }: { event: ShowEvent; onClose: () => void
     }
   }
 
-  function copyText(): void {
-    void globalThis.navigator.clipboard.writeText(text).then(
+  function copyPlain(value: string, done: string, failed: string): void {
+    void globalThis.navigator.clipboard.writeText(value).then(
       () => {
-        setNote("הטקסט הועתק. אפשר להדביק בקבוצה, בצ'אט או במייל.");
+        setNote(done);
         return null;
       },
       () => {
-        setNote("ההעתקה נחסמה. אפשר לסמן את הטקסט ולהעתיק ידנית.");
+        setNote(failed);
         return null;
       },
     );
@@ -129,9 +129,29 @@ function ShareDialog({ event, onClose }: { event: ShowEvent; onClose: () => void
           <ImageIcon className="size-4" />
           העתקת תמונה
         </button>
-        <button type="button" onClick={copyText} className={ACTION}>
+        <button
+          type="button"
+          onClick={() => {
+            copyPlain(
+              text,
+              "הטקסט הועתק. אפשר להדביק בקבוצה, בצ'אט או במייל.",
+              "ההעתקה נחסמה. אפשר לסמן את הטקסט ולהעתיק ידנית.",
+            );
+          }}
+          className={ACTION}
+        >
           <Copy className="size-4" />
           העתקת טקסט
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            copyPlain(SITE.url, "הקישור הועתק.", `ההעתקה נחסמה. הקישור: ${SITE.url}`);
+          }}
+          className={`col-span-2 ${ACTION}`}
+        >
+          <Link className="size-4" />
+          העתקת קישור
         </button>
         {blocked && image !== null && (
           <a href={image.url} download={FILE_NAME} className={`col-span-2 ${ACTION}`}>
