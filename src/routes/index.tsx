@@ -68,7 +68,7 @@ function Index(): ReactElement {
   return (
     <div>
       <SiteHeader />
-      <main className="grid gap-16 sm:gap-24">
+      <main className="grid grid-cols-[minmax(0,1fr)] gap-16 sm:gap-24">
         {next === undefined ? (
           <section id="top" className="console py-20 text-center text-hero-foreground">
             <h1 className="font-display text-4xl font-extrabold">{SITE.name}</h1>

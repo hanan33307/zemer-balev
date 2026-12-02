@@ -1,4 +1,4 @@
-import { Mail } from "lucide-react";
+import { Mail, Menu, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { ReactElement } from "react";
 
@@ -16,6 +16,7 @@ const LINKS = [
 
 export function SiteHeader(): ReactElement {
   const [scrolled, setScrolled] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     function onScroll(): void {
@@ -65,14 +66,44 @@ export function SiteHeader(): ReactElement {
           <ThemeToggle />
           <a
             href="#contact"
-            className="inline-flex h-10 items-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground transition-all hover:scale-[1.04]"
+            className="hidden h-10 items-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground transition-all hover:scale-[1.04] sm:inline-flex"
           >
             <Mail className="size-4" />
-            <span className="hidden sm:inline">שליחת הודעה</span>
-            <span className="sm:hidden">הודעה</span>
+            שליחת הודעה
           </a>
+          <button
+            type="button"
+            aria-label={menuOpen ? "סגירת התפריט" : "פתיחת התפריט"}
+            aria-expanded={menuOpen}
+            onClick={() => {
+              setMenuOpen((open) => !open);
+            }}
+            className="inline-flex size-11 items-center justify-center rounded-full border border-border bg-card/60 lg:hidden"
+          >
+            {menuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
+          </button>
         </div>
       </div>
+
+      {menuOpen && (
+        <nav className="border-t border-neon/20 bg-background px-4 pb-4 lg:hidden">
+          <ul className="mx-auto grid max-w-6xl">
+            {LINKS.map((link) => (
+              <li key={link.href}>
+                <a
+                  href={link.href}
+                  onClick={() => {
+                    setMenuOpen(false);
+                  }}
+                  className="flex h-12 items-center border-b border-border/60 text-base font-medium"
+                >
+                  {link.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
     </header>
   );
 }
