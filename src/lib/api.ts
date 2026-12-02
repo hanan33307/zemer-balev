@@ -495,17 +495,6 @@ export const sendSongRequest = createServerFn({ method: "POST" })
       if (error !== null) {
         return { ok: false, error: failureText(error.message) };
       }
-      if (await allowed("notify")) {
-        const { notifyNewMessage } = await import("@/lib/email-relay.server");
-        await notifyNewMessage(
-          "בקשת שיר חדשה מהאתר",
-          notifyBody([
-            ["שם", data.name],
-            ["שיר", data.song],
-          ]),
-          SITE.url,
-        );
-      }
       return { ok: true, error: "" };
     } catch {
       return { ok: false, error: NOT_READY };

@@ -107,4 +107,4 @@ Do not redesign anything. Only run the migration.
 - **שליחת מייל מהאתר** — "שליחה מהאתר לכולם" שולחת דרך ממסר Google Apps Script
   (`scripts/email-relay/`). הסודות `EMAIL_RELAY_URL` ו-`EMAIL_RELAY_TOKEN` מוגדרים
   ב-Lovable, והשליחה אומתה כעובדת. אותו ממסר שולח לבעל החשבון התראה על כל הודעה
-  חדשה או בקשת שיר.
+  חדשה. על בקשות שיר לא נשלח מייל.
