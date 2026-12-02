@@ -53,16 +53,25 @@ const LABEL_STYLE: Record<JewishEvent["kind"], string> = {
 const EventsContext = createContext<Map<string, Array<JewishEvent>>>(new Map());
 
 function shortLabel(event: JewishEvent): string {
-  return event.kind === "parsha" ? event.label.replace("פרשת ", "") : event.label;
+  if (event.kind === "parsha") {
+    return event.label.replace("פרשת ", "");
+  }
+  if (event.kind === "roshChodesh") {
+    return event.label.replace("ראש חודש", "ר״ח");
+  }
+  return event.label
+    .replace(/^חנוכה: יום (.+)$/u, "חנוכה $1")
+    .replace(/^חנוכה: (.+?) נרות?$/u, "חנוכה $1")
+    .replace("חול המועד", "חוה״מ");
 }
 
 function EventDayButton(props: ComponentProps<typeof DayButton>): ReactElement {
   const events = useContext(EventsContext).get(dayKey(props.day.date)) ?? EMPTY_EVENTS;
   return (
-    <CalendarDayButton {...props} className="aspect-auto h-auto min-h-[4.5rem] justify-start gap-0.5 py-1">
-      <div className="text-base font-semibold">{props.children}</div>
+    <CalendarDayButton {...props} className="h-full w-full flex-col items-center justify-start gap-1 rounded-xl p-1.5">
+      <div className="text-lg font-bold">{props.children}</div>
       {events.map((event) => (
-        <div key={event.label} className={`w-full text-[9px] leading-tight font-medium break-words opacity-100 ${LABEL_STYLE[event.kind]}`}>
+        <div key={event.label} className={`w-full text-center text-[10px] leading-tight font-semibold break-words opacity-100 ${LABEL_STYLE[event.kind]}`}>
           {shortLabel(event)}
         </div>
       ))}
@@ -196,13 +205,23 @@ export function HebrewDateField({
                 <CalendarDays className="size-4 text-neon" />
               </button>
             </PopoverTrigger>
-            <PopoverContent className="w-[min(24rem,94vw)] p-2" align="center">
+            <PopoverContent className="max-h-[88vh] w-[min(40rem,96vw)] overflow-y-auto p-3" align="center">
               <EventsContext.Provider value={monthEvents}>
               <Calendar
                 mode="single"
                 dir="rtl"
-                className="w-full p-1 [--cell-size:2.4rem]"
-                classNames={{ root: "w-full", day: "aspect-auto" }}
+                className="w-full p-1 [--cell-size:2.6rem]"
+                classNames={{
+                  root: "w-full",
+                  month_caption: "flex h-12 w-full items-center justify-center px-12",
+                  caption_label: "text-lg font-bold",
+                  weekdays: "mb-1 grid grid-cols-7 gap-1.5",
+                  weekday: "py-1 text-center text-sm font-semibold text-neon",
+                  week: "mt-1.5 grid grid-cols-7 gap-1.5",
+                  day: "group/day relative aspect-auto h-[5.5rem] select-none rounded-xl border border-border/60 bg-card/50 p-0 text-center",
+                  outside: "opacity-40",
+                  today: "ring-2 ring-neon/60",
+                }}
                 components={{ DayButton: EventDayButton }}
                 locale={he}
                 dateLib={hebrewDateLib}
@@ -222,10 +241,10 @@ export function HebrewDateField({
                   fast: hasKind("fast"),
                 }}
                 modifiersClassNames={{
-                  shabbat: "font-bold text-neon",
-                  holiday: "rounded-md bg-amber-400/20 text-amber-300",
-                  roshChodesh: "rounded-md bg-violet/20 text-violet",
-                  fast: "rounded-md bg-destructive/15 text-destructive",
+                  shabbat: "border-neon/50!",
+                  holiday: "bg-amber-400/20! border-amber-400/40!",
+                  roshChodesh: "bg-violet/20! border-violet/50!",
+                  fast: "bg-destructive/15! border-destructive/40!",
                 }}
                 {...(current === null ? {} : { selected: current })}
                 onSelect={(day) => {
