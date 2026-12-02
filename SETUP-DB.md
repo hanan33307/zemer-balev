@@ -1,47 +1,17 @@
 # מה שצריך לעשות ב-Lovable
 
-## ממתין: פקודה אחת שמסדרת את כל מה שנשאר
+## אין כרגע שום דבר ממתין
 
-שתי יכולות מחכות לשינוי במסד הנתונים: **בקשות שיר** (שנשלחות בלי טלפון)
-ו**המלצות מגולשים**. איחדתי אותן לפקודה אחת — **נקודה אחת בלבד**.
+כל המיגרציות שהיו צריכות רצו בהצלחה (כולל טבלת ההמלצות ועמודות אופציונליות
+בהודעות). **אין צורך בשום פעולה ב-Lovable כרגע** — כל מה שבהמשך הקובץ הזה הוא
+תיעוד של מה שכבר בוצע.
 
-מעתיקים את כל הטקסט שבתוך המסגרת, מדביקים בצ'אט של Lovable ושולחים:
-
----
-
-Database migration only. Do not change any code and do not touch any file in src/.
-Do not redesign anything. Only run the migration.
-
-1. Alter the existing table `public.site_messages`:
-   - Make the `name` column nullable (drop its NOT NULL).
-   - Make the `phone` column nullable (drop its NOT NULL).
-   Keep every existing check constraint and grant as they are.
-
-2. Create a new table `public.site_testimonials`:
-   - id uuid primary key default gen_random_uuid()
-   - name text not null, between 1 and 80 characters
-   - role text null, at most 80 characters
-   - quote text not null, between 1 and 600 characters
-   - approved boolean not null default false
-   - created_at timestamptz not null default now()
-
-   Security for the new table: enable row level security, create NO policies for
-   anon or authenticated, grant nothing to anon or authenticated, and grant all
-   to service_role only. The app reads and writes it server-side with the service
-   role key, so the browser must have no access.
-
----
-
-אחרי שזה רץ — לוחצים **Publish**, וזהו.
-
-## אחרי זה
+## מה עובד כרגע בזכות זה
 
 - **בקשות שיר** יגיעו לאזור הניהול בלשונית "הודעות", עם תגית "בקשת שיר".
 - **המלצות** יגיעו ללשונית "המלצות". כל המלצה מגיעה **ממתינה לאישור** ולא מופיעה
   באתר עד שתאשר אותה. מספר הממתינות מופיע על הלשונית.
 - כל עוד אין המלצות מאושרות, האתר מציג את שלוש ההמלצות הקבועות שבקוד.
-
----
 
 # מה שכבר בוצע ב-Lovable
 
@@ -102,7 +72,39 @@ Alter the existing table `public.update_subscribers`:
 - Grant all on the table to service_role.
 ```
 
+## המלצות ובקשות שיר (ריצה אחרונה)
+
+```
+Database migration only. Do not change any code and do not touch any file in src/.
+Do not redesign anything. Only run the migration.
+
+1. Alter the existing table `public.site_messages`:
+   - Make the `name` column nullable (drop its NOT NULL).
+   - Make the `phone` column nullable (drop its NOT NULL).
+   Keep every existing check constraint and grant as they are.
+
+2. Create a new table `public.site_testimonials`:
+   - id uuid primary key default gen_random_uuid()
+   - name text not null, between 1 and 80 characters
+   - role text null, at most 80 characters
+   - quote text not null, between 1 and 600 characters
+   - approved boolean not null default false
+   - created_at timestamptz not null default now()
+
+   Security for the new table: enable row level security, create NO policies for
+   anon or authenticated, grant nothing to anon or authenticated, and grant all
+   to service_role only.
+```
+
 ## קוד הניהול
 
 ב-Lovable: **Settings ← Secrets** ← סוד בשם **`ADMIN_CODE`** עם קוד שרק אתה יודע,
 ואז **Publish**. הקוד לא נמצא בשום מקום בקוד המקור.
+
+## דברים שעוד פתוחים (לא קשורים למסד הנתונים)
+
+- **מחיקת נרשמים להרשמה לעדכונים** — עדיין אין כפתור מחיקה ליד כל נרשם בלשונית
+  "נרשמים" בניהול.
+- **שליחת מייל אוטומטית מהאתר** — כרגע ה"שליחה לכולם" פותחת רק את תוכנת המייל
+  שלך (mailto). בקשה לשליחה אמיתית מהשרת (למשל דרך Google Apps Script) נפתחה
+  ולא הושלמה.
