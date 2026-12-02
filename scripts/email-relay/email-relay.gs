@@ -76,10 +76,20 @@ var FONT = "font-family:'Segoe UI',Arial,sans-serif;";
 
 var CYAN = '#22d3ee';
 
-/** קישור ההסרה חייב להיות בדיוק בדומיין האתר ובנתיב /unsubscribe, כי הוא נכנס ל-HTML. */
-function safeUnsubscribe(u, site) {
+/** כפתור אישור הגעה: מלא לתשובה החיובית, עם מסגרת לשלילית. */
+function rsvpButton(href, label, filled) {
+  var look = filled
+    ? 'background:' + CYAN + ';color:#04222a;'
+    : 'background:#121a24;color:#f1f5f9;';
+  return '<a href="' + href + '" style="' + FONT + look + 'display:inline-block;border:1px solid ' +
+    CYAN + ';text-decoration:none;font-size:15px;font-weight:800;padding:12px 20px;' +
+    'border-radius:12px;margin:4px;">' + esc(label) + '</a>';
+}
+
+/** קישור אישי חייב להיות בדיוק בדומיין האתר ובנתיב הצפוי, כי הוא נכנס ל-HTML. */
+function safeLink(u, site, path) {
   var s = String(u || '').trim();
-  if (!site || s.indexOf(site + '/unsubscribe?') !== 0) {
+  if (!site || s.indexOf(site + path + '?') !== 0) {
     return '';
   }
   return /^[A-Za-z0-9.-:/?=&_%]+$/.test(s) ? s : '';
@@ -95,7 +105,7 @@ function safeSite(u) {
  * מייל בסגנון האתר: פנל כהה, קו תכלת זוהר, לוגו ושם בראש, כפתור תכלת בתחתית.
  * siteUrl, buttonLabel ו-buttonPath אופציונליים — בלעדיהם אין לוגו וכפתור.
  */
-function emailHtml(subject, body, siteUrl, buttonLabel, buttonPath, unsubscribeUrl) {
+function emailHtml(subject, body, siteUrl, buttonLabel, buttonPath, unsubscribeUrl, rsvpUrl) {
   var site = safeSite(siteUrl);
   var paragraphs = String(body || '')
     .split(/\n{2,}/)
@@ -105,9 +115,17 @@ function emailHtml(subject, body, siteUrl, buttonLabel, buttonPath, unsubscribeU
     ? '<img src="' + site + '/brand-partial.png" alt="' + esc(SENDER_NAME) +
       '" height="64" style="height:64px;width:auto;border:0;display:inline-block;">'
     : '';
-  var unsub = safeUnsubscribe(unsubscribeUrl, site)
+  var rsvpLink = safeLink(rsvpUrl, site, '/rsvp');
+  var rsvp = rsvpLink
+    ? '<div style="' + RTL + 'padding:6px 0 12px;text-align:center;">' +
+      rsvpButton(rsvpLink + '&a=yes', 'בעז"ה אני מתכונן להגיע', true) +
+      rsvpButton(rsvpLink + '&a=no', 'לא אוכל להגיע הפעם', false) +
+      '</div>'
+    : '';
+  var unsubLink = safeLink(unsubscribeUrl, site, '/unsubscribe');
+  var unsub = unsubLink
     ? '<div style="' + RTL + FONT + 'padding-top:6px;font-size:11px;color:#64748b;">' +
-      'לא רוצים לקבל עוד הודעות? <a href="' + safeUnsubscribe(unsubscribeUrl, site) +
+      'לא רוצים לקבל עוד הודעות? <a href="' + unsubLink +
       '" style="color:' + CYAN + ';">להסרה מהרשימה</a></div>'
     : '';
   var button = site && buttonLabel
@@ -132,6 +150,7 @@ function emailHtml(subject, body, siteUrl, buttonLabel, buttonPath, unsubscribeU
           '<div style="' + RTL + FONT + 'font-size:15px;line-height:1.8;color:#cbd5e1;">' +
             paragraphs +
           '</div>' +
+          rsvp +
           button +
         '</div>' +
         '<div style="' + RTL + FONT + 'padding:16px 24px 20px;font-size:11px;color:#64748b;">' +
@@ -202,7 +221,7 @@ function doPost(e) {
 
   // מצב מכסה: כמה מיילים אפשר עוד לשלוח היום.
   if (body.mode === 'quota') {
-    return jsonOutput({ ok: true, remaining: remainingQuota() });
+    return jsonOutput({ ok: true, remaining: remainingQuota(), rsvp: true });
   }
 
   var subject = singleLine(body.subject).slice(0, 150);
@@ -236,7 +255,7 @@ function doPost(e) {
         sendOne(
           String(items[i].email).trim(),
           subject,
-          emailHtml(subject, text, body.siteUrl, 'לאתר', '/', items[i].unsubscribeUrl)
+          emailHtml(subject, text, body.siteUrl, 'לאתר', '/', items[i].unsubscribeUrl, items[i].rsvpUrl)
         );
         sent.push(String(items[i].email));
       } catch (err) {

@@ -93,8 +93,16 @@ export const unsubscribeSchema = z.object({
   sig: z.string().regex(/^[0-9a-f]{64}$/u),
 });
 
+export const rsvpSchema = z.object({
+  campaign: z.uuid(),
+  id: z.uuid(),
+  sig: z.string().regex(/^[0-9a-f]{64}$/u),
+  answer: z.enum(["yes", "no"]),
+});
+
 export const bulkEmailSchema = z.object({
   newCampaign: z.boolean(),
+  withRsvp: z.boolean(),
   ids: z.array(z.uuid()).min(1, { message: "נא לבחור לפחות נרשם אחד" }).max(2000),
   subject: z
     .string()

@@ -16,6 +16,7 @@ import {
   idSchema,
   approvalSchema,
   messageSchema,
+  rsvpSchema,
   songRequestSchema,
   testimonialSchema,
   unsubscribeSchema,
@@ -43,6 +44,8 @@ export interface AdminData {
 }
 
 export interface MailCampaign {
+  id: string;
+  rsvp: boolean;
   subject: string;
   body: string;
   sent: Array<string>;
@@ -52,6 +55,8 @@ export interface MailStatus {
   quota: number | null;
   quotaError: string;
   campaign: MailCampaign | null;
+  coming: Array<string>;
+  notComing: Array<string>;
 }
 
 export interface SendReport {
@@ -87,6 +92,8 @@ async function authorized(): Promise<boolean> {
 const CAMPAIGN_KEY = "update_campaign";
 
 const campaignSchema = z.object({
+  id: z.string().default(""),
+  rsvp: z.boolean().default(false),
   subject: z.string(),
   body: z.string(),
   sent: z.array(z.string()),
@@ -115,6 +122,39 @@ async function writeCampaign(campaign: MailCampaign): Promise<void> {
   await appDb()
     .from("site_settings")
     .upsert({ key: CAMPAIGN_KEY, value: JSON.stringify(campaign) });
+}
+
+// One settings row per answer, so two people answering at the same moment never overwrite each other.
+function rsvpKey(campaignId: string, subscriberId: string): string {
+  return `rsvp:${campaignId}:${subscriberId}`;
+}
+
+async function readAnswers(
+  campaignId: string,
+): Promise<{ coming: Array<string>; notComing: Array<string> }> {
+  const coming: Array<string> = [];
+  const notComing: Array<string> = [];
+  if (campaignId.length === 0) {
+    return { coming, notComing };
+  }
+  const { appDb } = await import("@/lib/db.server");
+  const prefix = rsvpKey(campaignId, "");
+  const { data, error } = await appDb()
+    .from("site_settings")
+    .select("key,value")
+    .like("key", `${prefix}%`);
+  if (error !== null) {
+    return { coming, notComing };
+  }
+  for (const row of data) {
+    const subscriberId = row.key.slice(prefix.length);
+    if (row.value === "yes") {
+      coming.push(subscriberId);
+    } else {
+      notComing.push(subscriberId);
+    }
+  }
+  return { coming, notComing };
 }
 
 export const loadPublicData = createServerFn({ method: "GET" }).handler(
@@ -553,12 +593,16 @@ function sendFailure(error: string): SendReport {
 export const loadMailStatus = createServerFn({ method: "GET" }).handler(
   async (): Promise<MailStatus> => {
     if (!(await authorized())) {
-      return { quota: null, quotaError: DENIED, campaign: null };
+      return { quota: null, quotaError: DENIED, campaign: null, coming: [], notComing: [] };
     }
     const { relayQuota } = await import("@/lib/email-relay.server");
     const quota = await relayQuota();
     const campaign = await readCampaign().catch(() => null);
-    return { quota: quota.remaining, quotaError: quota.error, campaign };
+    const answers = await readAnswers(campaign === null ? "" : campaign.id).catch(() => ({
+      coming: [],
+      notComing: [],
+    }));
+    return { quota: quota.remaining, quotaError: quota.error, campaign, ...answers };
   },
 );
 
@@ -579,9 +623,18 @@ export const sendUpdateEmail = createServerFn({ method: "POST" })
       const previous = data.newCampaign ? null : await readCampaign();
       const alreadySent = new Set(previous === null ? [] : previous.sent);
       const chosen = new Set(data.ids);
-      const { unsubscribeSignature, sendIndividualEmails } = await import(
-        "@/lib/email-relay.server"
-      );
+      const { unsubscribeSignature, rsvpSignature, relayQuota, sendIndividualEmails } =
+        await import("@/lib/email-relay.server");
+      if (data.withRsvp) {
+        const relay = await relayQuota();
+        if (relay.ok && !relay.supportsRsvp) {
+          return sendFailure(
+            "הסקריפט בגוגל עדיין בגרסה ישנה ולא מכיר את כפתורי אישור ההגעה. צריך לעדכן אותו, או להסיר את הסימון.",
+          );
+        }
+      }
+      const campaignId =
+        previous !== null && previous.id.length > 0 ? previous.id : globalThis.crypto.randomUUID();
       const origin = siteOrigin();
       const targets: Array<{ id: string; email: string }> = [];
       for (const row of rows) {
@@ -595,14 +648,26 @@ export const sendUpdateEmail = createServerFn({ method: "POST" })
         }
       }
       const signatures = await Promise.all(targets.map((t) => unsubscribeSignature(t.id)));
-      const items: Array<{ email: string; unsubscribeUrl: string }> = [];
+      const rsvpSignatures = await Promise.all(
+        targets.map((t) => rsvpSignature(campaignId, t.id)),
+      );
+      const items: Array<{ email: string; unsubscribeUrl: string; rsvpUrl: string }> = [];
       const idByEmail = new Map<string, string>();
       targets.forEach((target, index) => {
         const signature = signatures[index];
-        if (signature !== null && signature !== undefined) {
+        const answerSignature = rsvpSignatures[index];
+        if (
+          signature !== null &&
+          signature !== undefined &&
+          answerSignature !== null &&
+          answerSignature !== undefined
+        ) {
           items.push({
             email: target.email,
             unsubscribeUrl: `${origin}/unsubscribe?id=${target.id}&sig=${signature}`,
+            rsvpUrl: data.withRsvp
+              ? `${origin}/rsvp?c=${campaignId}&id=${target.id}&sig=${answerSignature}`
+              : "",
           });
           idByEmail.set(target.email, target.id);
         }
@@ -620,6 +685,8 @@ export const sendUpdateEmail = createServerFn({ method: "POST" })
       }
       if (sentIds.length > 0 || previous === null) {
         await writeCampaign({
+          id: campaignId,
+          rsvp: data.withRsvp || (previous !== null && previous.rsvp),
           subject: data.subject,
           body: data.body,
           sent: [...alreadySent, ...sentIds],
@@ -633,6 +700,27 @@ export const sendUpdateEmail = createServerFn({ method: "POST" })
       };
     } catch {
       return sendFailure(NOT_READY);
+    }
+  });
+
+export const answerRsvp = createServerFn({ method: "POST" })
+  .validator(rsvpSchema)
+  .handler(async ({ data }): Promise<ActionResult> => {
+    const { rsvpSignatureIsValid } = await import("@/lib/email-relay.server");
+    if (!(await rsvpSignatureIsValid(data.campaign, data.id, data.sig))) {
+      return { ok: false, error: "הקישור לא תקין." };
+    }
+    const { appDb } = await import("@/lib/db.server");
+    try {
+      const { error } = await appDb()
+        .from("site_settings")
+        .upsert({ key: rsvpKey(data.campaign, data.id), value: data.answer });
+      if (error !== null) {
+        return { ok: false, error: failureText(error.message) };
+      }
+      return { ok: true, error: "" };
+    } catch {
+      return { ok: false, error: NOT_READY };
     }
   });
 

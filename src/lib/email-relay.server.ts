@@ -3,7 +3,11 @@ import { z } from "zod";
 import { sameString } from "@/lib/admin.server";
 
 const relayResponseSchema = z.object({ ok: z.boolean() });
-const quotaResponseSchema = z.object({ ok: z.boolean(), remaining: z.number() });
+const quotaResponseSchema = z.object({
+  ok: z.boolean(),
+  remaining: z.number(),
+  rsvp: z.boolean().optional(),
+});
 const individualResponseSchema = z.object({
   ok: z.boolean(),
   sent: z.array(z.string()),
@@ -17,6 +21,7 @@ const FAILED = "השליחה נכשלה. נסו שוב.";
 export interface RelayItem {
   email: string;
   unsubscribeUrl: string;
+  rsvpUrl: string;
 }
 
 export interface IndividualResult {
@@ -28,6 +33,7 @@ export interface IndividualResult {
 
 export interface QuotaResult {
   ok: boolean;
+  supportsRsvp: boolean;
   remaining: number | null;
   error: string;
 }
@@ -70,6 +76,23 @@ export async function unsubscribeSignatureIsValid(
   return expected !== null && sameString(expected, signature);
 }
 
+export function rsvpSignature(campaignId: string, subscriberId: string): Promise<string | null> {
+  const config = relayConfig();
+  if (config === null) {
+    return Promise.resolve(null);
+  }
+  return hmacHex(config.token, `rsvp:${campaignId}:${subscriberId}`);
+}
+
+export async function rsvpSignatureIsValid(
+  campaignId: string,
+  subscriberId: string,
+  signature: string,
+): Promise<boolean> {
+  const expected = await rsvpSignature(campaignId, subscriberId);
+  return expected !== null && sameString(expected, signature);
+}
+
 type RelayPayload = Readonly<Record<string, string | ReadonlyArray<RelayItem>>>;
 
 // Posts to the relay and parses the answer with the given schema; null when anything goes wrong.
@@ -96,13 +119,18 @@ async function postToRelay<T>(payload: RelayPayload, schema: z.ZodType<T>): Prom
 
 export async function relayQuota(): Promise<QuotaResult> {
   if (relayConfig() === null) {
-    return { ok: false, remaining: null, error: NOT_CONFIGURED };
+    return { ok: false, supportsRsvp: false, remaining: null, error: NOT_CONFIGURED };
   }
   const answer = await postToRelay({ mode: "quota" }, quotaResponseSchema);
   if (answer === null || !answer.ok) {
-    return { ok: false, remaining: null, error: "לא הצלחנו לקרוא את מכסת המיילים." };
+    return {
+      ok: false,
+      supportsRsvp: false,
+      remaining: null,
+      error: "לא הצלחנו לקרוא את מכסת המיילים.",
+    };
   }
-  return { ok: true, remaining: answer.remaining, error: "" };
+  return { ok: true, supportsRsvp: answer.rsvp === true, remaining: answer.remaining, error: "" };
 }
 
 // One separate email per recipient, each with its own unsubscribe link. The relay stops by itself

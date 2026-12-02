@@ -760,6 +760,7 @@ function SubscribersPanel({
   const [skipped, setSkipped] = useState<ReadonlySet<string>>(new Set());
   const [status, setStatus] = useState<MailStatus | null>(null);
   const [newCampaign, setNewCampaign] = useState(false);
+  const [withRsvp, setWithRsvp] = useState(true);
   const [prefilled, setPrefilled] = useState(false);
 
   function reloadStatus(): void {
@@ -783,6 +784,7 @@ function SubscribersPanel({
       if (status.campaign !== null) {
         setSubject(status.campaign.subject);
         setBody(status.campaign.body);
+        setWithRsvp(status.campaign.rsvp);
       }
     }
   }, [status, prefilled]);
@@ -803,6 +805,21 @@ function SubscribersPanel({
   const overQuota = quota !== null && chosenRows.length > quota;
   const sendRows = quota === null ? chosenRows : chosenRows.slice(0, quota);
   const addresses = chosenRows.map((r) => r.email ?? "").join(",");
+  const showAnswers = status !== null && status.campaign !== null && status.campaign.rsvp && !newCampaign;
+  const coming: ReadonlySet<string> = new Set(showAnswers ? status.coming : []);
+  const notComing: ReadonlySet<string> = new Set(showAnswers ? status.notComing : []);
+  const comingCount = rows.filter((r) => coming.has(r.id)).length;
+  const notComingCount = rows.filter((r) => notComing.has(r.id)).length;
+  const waitingCount = withEmail.filter(
+    (r) => sentSet.has(r.id) && !coming.has(r.id) && !notComing.has(r.id),
+  ).length;
+
+  function answerLabel(id: string): string {
+    if (coming.has(id)) {
+      return "אישר הגעה";
+    }
+    return notComing.has(id) ? "לא יגיע" : "עדיין לא הגיב";
+  }
 
   function toggleOne(id: string): void {
     setSkipped((prev) => {
@@ -851,6 +868,7 @@ function SubscribersPanel({
     setSendNote("");
     const parsed = bulkEmailSchema.safeParse({
       newCampaign,
+      withRsvp,
       ids: sendRows.map((r) => r.id),
       subject,
       body,
@@ -898,6 +916,30 @@ function SubscribersPanel({
         )}
       </div>
 
+      {showAnswers && (
+        <div className="grid grid-cols-3 gap-2 rounded-3xl border border-border bg-card p-5 text-center">
+          <div>
+            <p className="text-xs text-muted-foreground">אישרו הגעה</p>
+            <p className="font-display text-3xl font-bold text-primary">{String(comingCount)}</p>
+          </div>
+          <div>
+            <p className="text-xs text-muted-foreground">לא יגיעו</p>
+            <p className="font-display text-3xl font-bold">{String(notComingCount)}</p>
+          </div>
+          <div>
+            <p className="text-xs text-muted-foreground">עדיין לא הגיבו</p>
+            <p className="font-display text-3xl font-bold">{String(waitingCount)}</p>
+          </div>
+          <button
+            type="button"
+            onClick={reloadStatus}
+            className="col-span-3 mx-auto mt-2 rounded-full border border-border px-4 py-1.5 text-sm font-medium"
+          >
+            רענון תשובות
+          </button>
+        </div>
+      )}
+
       {withEmail.length > 0 && (
         <div className="rounded-3xl border border-border bg-card p-6">
           <h3 className="font-display text-lg font-bold">שליחת הודעה לנרשמים</h3>
@@ -921,6 +963,18 @@ function SubscribersPanel({
               />
             </div>
           </div>
+
+          <label className="mt-4 flex items-center gap-3 text-sm font-medium">
+            <input
+              type="checkbox"
+              className="size-5 accent-[var(--neon)]"
+              checked={withRsvp}
+              onChange={(e) => {
+                setWithRsvp(e.target.checked);
+              }}
+            />
+            להוסיף למייל כפתורי אישור הגעה
+          </label>
 
           {overQuota && (
             <div className="mt-4 rounded-xl border border-neon/40 bg-primary/10 px-4 py-3 text-sm">
@@ -1060,6 +1114,17 @@ function SubscribersPanel({
                   }
                 >
                   {received ? "נשלח" : "עוד לא נשלח"}
+                </span>
+              )}
+              {showAnswers && (received || coming.has(r.id) || notComing.has(r.id)) && (
+                <span
+                  className={
+                    coming.has(r.id)
+                      ? "rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground"
+                      : "rounded-full border border-border px-3 py-1 text-xs"
+                  }
+                >
+                  {answerLabel(r.id)}
                 </span>
               )}
               <span className="text-xs text-muted-foreground">
