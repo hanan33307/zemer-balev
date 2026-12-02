@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight, CirclePlay, ExternalLink } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import type { ReactElement } from "react";
+import type { ReactElement, SyntheticEvent } from "react";
 
 import { Reveal, SectionHead } from "@/components/site/stage-decor";
 import { youtubeEmbedUrl, youtubeThumbUrl, youtubeWatchUrl } from "@/lib/content";
@@ -8,19 +8,25 @@ import type { VideoClip } from "@/lib/content";
 
 const SLIDE_WIDTH = "w-[calc(50%-0.5rem)]";
 const AUTO_ADVANCE_MS = 5000;
+// A thumbnail counts as a short once it's clearly taller than wide.
+const PORTRAIT_RATIO = 1.15;
 
 function Slide({
   clip,
   index,
   active,
   playing,
+  isShort,
   onPick,
+  onThumbLoad,
 }: {
   clip: VideoClip;
   index: number;
   active: boolean;
   playing: boolean;
+  isShort: boolean;
   onPick: () => void;
+  onThumbLoad: (event: SyntheticEvent<HTMLImageElement>) => void;
 }): ReactElement {
   return (
     <div
@@ -51,7 +57,8 @@ function Slide({
             src={youtubeThumbUrl(clip.youtubeId)}
             alt=""
             loading="lazy"
-            className="size-full object-cover"
+            onLoad={onThumbLoad}
+            className={`size-full ${isShort ? "object-contain" : "object-cover"}`}
           />
           <span className="absolute inset-0 flex items-center justify-center bg-ink/30">
             <span
@@ -73,16 +80,53 @@ function Slide({
 }
 
 export function Videos({ clips }: { clips: Array<VideoClip> }): ReactElement | null {
-  const [activeIndex, setActiveIndex] = useState(0);
+  const hasLoop = clips.length > 1;
+  const extended: Array<VideoClip> = hasLoop
+    ? [...clips.slice(-1), ...clips, ...clips.slice(0, 1)]
+    : clips;
+
+  const [position, setPosition] = useState(hasLoop ? 1 : 0);
   const [playingIndex, setPlayingIndex] = useState<number | null>(null);
+  const [shorts, setShorts] = useState<Record<string, boolean>>({});
   const trackRef = useRef<HTMLDivElement | null>(null);
   const slideRefs = useRef<Array<HTMLDivElement | null>>([]);
-  const activeIndexRef = useRef(0);
+  const positionRef = useRef(position);
+
+  function realForPosition(pos: number): number {
+    if (!hasLoop) {
+      return pos;
+    }
+    if (pos <= 0) {
+      return clips.length - 1;
+    }
+    if (pos >= extended.length - 1) {
+      return 0;
+    }
+    return pos - 1;
+  }
+
+  function positionForReal(real: number): number {
+    return hasLoop ? real + 1 : real;
+  }
+
+  function isClonePosition(pos: number): boolean {
+    return hasLoop && (pos === 0 || pos === extended.length - 1);
+  }
+
+  function scrollToPosition(pos: number, smooth: boolean): void {
+    slideRefs.current[pos]?.scrollIntoView({
+      behavior: smooth ? "smooth" : "auto",
+      inline: "center",
+      block: "nearest",
+    });
+  }
 
   useEffect(() => {
-    activeIndexRef.current = activeIndex;
-  }, [activeIndex]);
+    positionRef.current = position;
+  }, [position]);
 
+  // Tracks which slide is centered as the user scrolls or swipes by hand, not only through our
+  // own buttons and timer.
   useEffect(() => {
     const root = trackRef.current;
     if (root === null) {
@@ -90,25 +134,26 @@ export function Videos({ clips }: { clips: Array<VideoClip> }): ReactElement | n
     }
     const observer = new IntersectionObserver(
       (entries) => {
-        let best: { index: number; ratio: number } | null = null;
+        let best: { pos: number; ratio: number } | null = null;
         for (const entry of entries) {
-          let index = -1;
+          let pos = -1;
           for (const [i, el] of slideRefs.current.entries()) {
             if (el === entry.target) {
-              index = i;
+              pos = i;
               break;
             }
           }
-          if (index === -1) {
+          if (pos === -1) {
             continue;
           }
           if (best === null || entry.intersectionRatio > best.ratio) {
-            best = { index, ratio: entry.intersectionRatio };
+            best = { pos, ratio: entry.intersectionRatio };
           }
         }
-        if (best !== null && best.ratio > 0 && best.index !== activeIndexRef.current) {
-          setActiveIndex(best.index);
-          setPlayingIndex((current) => (current === activeIndexRef.current ? null : current));
+        if (best !== null && best.ratio > 0 && best.pos !== positionRef.current) {
+          const previousReal = realForPosition(positionRef.current);
+          setPosition(best.pos);
+          setPlayingIndex((current) => (current === previousReal ? null : current));
         }
       },
       { root, threshold: [0, 0.25, 0.5, 0.75, 1], rootMargin: "0px -25% 0px -25%" },
@@ -121,63 +166,98 @@ export function Videos({ clips }: { clips: Array<VideoClip> }): ReactElement | n
     return () => {
       observer.disconnect();
     };
-  }, [clips.length]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [extended.length]);
+
+  // Once scrolling truly settles on a cloned edge slide, snap invisibly to the real slide it
+  // doubles for — the content is pixel-identical, so nothing appears to move.
+  useEffect(() => {
+    const root = trackRef.current;
+    if (root === null || !hasLoop) {
+      return () => {};
+    }
+    let timer: ReturnType<typeof globalThis.setTimeout> | null = null;
+    function settle(): void {
+      if (isClonePosition(positionRef.current)) {
+        const real = realForPosition(positionRef.current);
+        const mirrored = positionForReal(real);
+        scrollToPosition(mirrored, false);
+        setPosition(mirrored);
+      }
+    }
+    function onScroll(): void {
+      if (timer !== null) {
+        globalThis.clearTimeout(timer);
+      }
+      timer = globalThis.setTimeout(settle, 140);
+    }
+    root.addEventListener("scroll", onScroll, { passive: true });
+    root.addEventListener("scrollend", settle);
+    return () => {
+      root.removeEventListener("scroll", onScroll);
+      root.removeEventListener("scrollend", settle);
+      if (timer !== null) {
+        globalThis.clearTimeout(timer);
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasLoop, extended.length]);
 
   useEffect(() => {
-    slideRefs.current[0]?.scrollIntoView({ behavior: "auto", inline: "center", block: "nearest" });
+    scrollToPosition(hasLoop ? 1 : 0, false);
     // Centers the opening slide once, before the user has touched anything.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Auto-advance to the next clip every few seconds. Any change to activeIndex — whether from
-  // this timer, an arrow click, or the user swiping — restarts the wait, and playing a clip
+  // Auto-advance one slide at a time. Any position change restarts the wait, and playing a clip
   // cancels it outright, so it never yanks a video out from under someone watching it.
   useEffect(() => {
-    if (playingIndex !== null || clips.length <= 1) {
+    if (playingIndex !== null || extended.length <= 1) {
       return () => {};
     }
     const id = globalThis.setTimeout(() => {
-      const nextIndex = (activeIndexRef.current + 1) % clips.length;
-      setActiveIndex(nextIndex);
-      slideRefs.current[nextIndex]?.scrollIntoView({
-        behavior: "smooth",
-        inline: "center",
-        block: "nearest",
-      });
+      step(1);
     }, AUTO_ADVANCE_MS);
     return () => {
       globalThis.clearTimeout(id);
     };
-  }, [activeIndex, playingIndex, clips.length]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [position, playingIndex, extended.length]);
 
   if (clips.length === 0) {
     return null;
   }
 
-  const active = clips[activeIndex] ?? clips[0];
+  const active = clips[realForPosition(position)] ?? clips[0];
   if (active === undefined) {
     return null;
   }
 
-  function pick(index: number): void {
-    setActiveIndex(index);
-    setPlayingIndex(index);
-    slideRefs.current[index]?.scrollIntoView({
-      behavior: "smooth",
-      inline: "center",
-      block: "nearest",
-    });
+  function step(direction: 1 | -1): void {
+    const target = position + direction;
+    if (target < 0 || target >= extended.length) {
+      return;
+    }
+    setPosition(target);
+    setPlayingIndex(null);
+    scrollToPosition(target, true);
   }
 
-  function goTo(index: number): void {
-    const wrapped = (index + clips.length) % clips.length;
-    setActiveIndex(wrapped);
-    setPlayingIndex(null);
-    slideRefs.current[wrapped]?.scrollIntoView({
-      behavior: "smooth",
-      inline: "center",
-      block: "nearest",
-    });
+  function pick(pos: number): void {
+    setPosition(pos);
+    setPlayingIndex(realForPosition(pos));
+    scrollToPosition(pos, true);
+  }
+
+  function markShort(clip: VideoClip, event: SyntheticEvent<HTMLImageElement>): void {
+    const img = event.currentTarget;
+    const portrait = img.naturalHeight > img.naturalWidth * PORTRAIT_RATIO;
+    if (!portrait) {
+      return;
+    }
+    setShorts((current) =>
+      current[clip.id] === true ? current : { ...current, [clip.id]: true },
+    );
   }
 
   return (
@@ -197,35 +277,42 @@ export function Videos({ clips }: { clips: Array<VideoClip> }): ReactElement | n
             className="filmstrip mt-8 flex snap-x snap-mandatory items-start gap-4 overflow-x-auto pb-3"
           >
             <div aria-hidden="true" className={`shrink-0 ${SLIDE_WIDTH}`} />
-            {clips.map((clip, i) => (
-              <div
-                key={clip.id}
-                ref={(el) => {
-                  slideRefs.current[i] = el;
-                }}
-                data-index={i}
-                className={`shrink-0 snap-center ${SLIDE_WIDTH}`}
-              >
-                <Slide
-                  clip={clip}
-                  index={i}
-                  active={i === activeIndex}
-                  playing={i === playingIndex}
-                  onPick={() => {
-                    pick(i);
+            {extended.map((clip, pos) => {
+              const real = realForPosition(pos);
+              const keySuffix = isClonePosition(pos) ? `clone-${String(pos)}` : String(real);
+              return (
+                <div
+                  key={`${clip.id}-${keySuffix}`}
+                  ref={(el) => {
+                    slideRefs.current[pos] = el;
                   }}
-                />
-              </div>
-            ))}
+                  className={`shrink-0 snap-center ${SLIDE_WIDTH}`}
+                >
+                  <Slide
+                    clip={clip}
+                    index={real}
+                    active={pos === position}
+                    playing={real === playingIndex}
+                    isShort={shorts[clip.id] === true}
+                    onPick={() => {
+                      pick(pos);
+                    }}
+                    onThumbLoad={(event) => {
+                      markShort(clip, event);
+                    }}
+                  />
+                </div>
+              );
+            })}
             <div aria-hidden="true" className={`shrink-0 ${SLIDE_WIDTH}`} />
           </div>
 
-          {clips.length > 1 && (
+          {extended.length > 1 && (
             <>
               <button
                 type="button"
                 onClick={() => {
-                  goTo(activeIndex - 1);
+                  step(-1);
                 }}
                 aria-label="הסרטון הקודם"
                 className="neon-glow absolute top-[calc(50%-0.75rem)] left-1 z-10 flex size-10 items-center justify-center rounded-full bg-neon text-ink transition-transform hover:scale-110 sm:left-3"
@@ -235,7 +322,7 @@ export function Videos({ clips }: { clips: Array<VideoClip> }): ReactElement | n
               <button
                 type="button"
                 onClick={() => {
-                  goTo(activeIndex + 1);
+                  step(1);
                 }}
                 aria-label="הסרטון הבא"
                 className="neon-glow absolute top-[calc(50%-0.75rem)] right-1 z-10 flex size-10 items-center justify-center rounded-full bg-neon text-ink transition-transform hover:scale-110 sm:right-3"
