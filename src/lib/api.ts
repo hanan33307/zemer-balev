@@ -439,6 +439,19 @@ export const subscribeToUpdates = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<ActionResult> => {
     const { appDb } = await import("@/lib/db.server");
     try {
+      // The same address may sign up only once, whatever its letter case. The browser can't read
+      // the rows, and the answer from ilike is narrowed again because it matches by pattern.
+      const found = await appDb()
+        .from("update_subscribers")
+        .select("email")
+        .ilike("email", data.email.replaceAll(/[\\%_]/gu, String.raw`\$&`));
+      if (found.error !== null) {
+        return { ok: false, error: failureText(found.error.message) };
+      }
+      const wanted = data.email.toLowerCase();
+      if (found.data.some((row) => row.email?.toLowerCase() === wanted)) {
+        return { ok: false, error: "כתובת המייל הזו כבר רשומה לעדכונים." };
+      }
       const { error } = await appDb()
         .from("update_subscribers")
         .insert({ name: data.name, email: data.email });
