@@ -86,13 +86,13 @@ function Index(): ReactElement {
         )}
 
         <Container>
-          <Services />
-        </Container>
-        <Container>
           <Upcoming events={rest} />
         </Container>
         <Container>
           <About content={data.about} />
+        </Container>
+        <Container>
+          <Services />
         </Container>
         <Container>
           <Videos clips={clips} />

@@ -7,8 +7,8 @@ import { ThemeToggle } from "@/components/site/theme-toggle";
 import { SITE } from "@/lib/site";
 
 const LINKS = [
-  { href: "#services", label: "שירותים" },
   { href: "#events", label: "אירועים" },
+  { href: "#services", label: "שירותים" },
   { href: "#videos", label: "תיעודים" },
   { href: "#testimonials", label: "המלצות" },
   { href: "#contact", label: "צור קשר" },
