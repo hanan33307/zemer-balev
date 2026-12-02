@@ -43,7 +43,7 @@ export function SiteHeader(): ReactElement {
             <span className="font-display text-base font-extrabold tracking-tight sm:text-lg">
               {SITE.shortName}
             </span>
-            <span className="mono-nums hidden text-[10px] tracking-wider text-muted-foreground sm:block">
+            <span className="mono-nums max-w-[46vw] truncate text-[10px] tracking-wider text-muted-foreground sm:max-w-none">
               {SITE.tagline}
             </span>
           </span>

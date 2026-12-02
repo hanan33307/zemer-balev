@@ -14,7 +14,7 @@ export function SiteFooter(): ReactElement {
 
       <Container className="relative z-10">
         <div className="signal-ring animate-drift mx-auto size-28 rounded-full">
-          <BrandMark className="size-full rounded-full" />
+          <BrandMark className="size-full" />
         </div>
         <p className="neon-text mt-3 font-display text-2xl font-extrabold">{SITE.name}</p>
         <p className="mono-nums mt-1 text-xs tracking-wider text-hero-foreground/50">
