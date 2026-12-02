@@ -10,12 +10,3 @@ export const SITE = {
   email: "",
 } as const;
 
-export const EVENT_KINDS = [
-  "ערב שירה / זיץ",
-  "חופה",
-  "תפילת חג",
-  "אירוע קהילתי",
-  "שמחה פרטית",
-  "משהו אחר",
-] as const;
-

@@ -13,8 +13,8 @@ export function SiteFooter(): ReactElement {
       <GridBackdrop />
 
       <Container className="relative z-10">
-        <div className="signal-ring animate-drift mx-auto inline-flex rounded-full bg-card/90 p-4">
-          <BrandMark className="h-24" />
+        <div className="signal-ring animate-drift mx-auto size-28 rounded-full">
+          <BrandMark className="size-full rounded-full" />
         </div>
         <p className="neon-text mt-3 font-display text-2xl font-extrabold">{SITE.name}</p>
         <p className="mono-nums mt-1 text-xs tracking-wider text-hero-foreground/50">
@@ -44,6 +44,9 @@ export function SiteFooter(): ReactElement {
 
         <p className="mono-nums mt-8 text-[11px] text-hero-foreground/30">
           {`© ${String(new Date().getFullYear())} ${SITE.name} · כל הזכויות שמורות`}
+        </p>
+        <p className="mt-2 text-[11px] text-hero-foreground/25">
+          האתר נערך ע״י חנן - עורכים את המציאות מחדש.
         </p>
       </Container>
 

@@ -386,11 +386,11 @@
 
 @keyframes sweep {
   0% {
-    transform: translateX(-120%);
+    transform: translateX(-100%);
   }
 
   100% {
-    transform: translateX(320%);
+    transform: translateX(300%);
   }
 }
 
@@ -448,7 +448,7 @@
 }
 
 .animate-sweep {
-  animation: sweep 3.5s ease-in-out infinite;
+  animation: sweep 3.2s linear infinite;
 }
 
 .animate-drift {

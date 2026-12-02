@@ -8,13 +8,11 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { sendMessage } from "@/lib/api";
 import { messageSchema } from "@/lib/schemas";
-import { EVENT_KINDS } from "@/lib/site";
 
 export function Contact(): ReactElement {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
-  const [kind, setKind] = useState<string>("");
   const [body, setBody] = useState("");
   const [sending, setSending] = useState(false);
   const [done, setDone] = useState(false);
@@ -23,7 +21,7 @@ export function Contact(): ReactElement {
   async function onSubmit(ev: SyntheticEvent<HTMLFormElement>): Promise<void> {
     ev.preventDefault();
     setError("");
-    const parsed = messageSchema.safeParse({ name, phone, email, kind, body });
+    const parsed = messageSchema.safeParse({ name, phone, email, kind: "", body });
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? "נא לבדוק את הפרטים");
       return;
@@ -66,28 +64,6 @@ export function Contact(): ReactElement {
           </div>
         ) : (
           <form onSubmit={(e) => { void onSubmit(e); }} className="mt-8 grid gap-4">
-            <div className="grid gap-2">
-              <span className="text-sm font-medium">סוג האירוע</span>
-              <div className="flex flex-wrap gap-2">
-                {EVENT_KINDS.map((option) => (
-                  <button
-                    key={option}
-                    type="button"
-                    onClick={() => {
-                      setKind(option);
-                    }}
-                    className={
-                      kind === option
-                        ? "neon-glow rounded-full border border-neon bg-neon px-4 py-2 text-sm font-semibold text-ink"
-                        : "rounded-full border border-hero-foreground/15 px-4 py-2 text-sm text-hero-foreground/75 transition-all hover:border-neon/70 hover:text-neon"
-                    }
-                  >
-                    {option}
-                  </button>
-                ))}
-              </div>
-            </div>
-
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="grid gap-2">
                 <Label htmlFor="c-name">שם</Label>

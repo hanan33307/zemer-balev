@@ -9,9 +9,9 @@ export function BrandMark({ className = "h-10" }: { className?: string }): React
     <img
       src={LOGO_SRC}
       alt={SITE.name}
-      width={600}
-      height={681}
-      className={`${className} w-auto shrink-0 object-contain`}
+      width={487}
+      height={487}
+      className={`${className} aspect-square shrink-0 object-contain`}
     />
   );
 }

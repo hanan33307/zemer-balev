@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import {
   ArrowRight,
+  ChevronDown,
+  ChevronUp,
   CircleCheck,
   LogOut,
   Mail,
@@ -613,6 +615,38 @@ function VideosPanel({
     onChanged();
   }
 
+  function move(index: number, direction: -1 | 1): void {
+    const otherIndex = index + direction;
+    const a = videos[index];
+    const b = videos[otherIndex];
+    if (a === undefined || b === undefined) {
+      return;
+    }
+    void Promise.all([
+      saveVideo({
+        data: {
+          id: a.id,
+          title: a.title,
+          youtubeId: a.youtube_id,
+          sortOrder: b.sort_order,
+          published: a.published,
+        },
+      }),
+      saveVideo({
+        data: {
+          id: b.id,
+          title: b.title,
+          youtubeId: b.youtube_id,
+          sortOrder: a.sort_order,
+          published: b.published,
+        },
+      }),
+    ]).then(() => {
+      onChanged();
+      return null;
+    });
+  }
+
   return (
     <div className="grid gap-6">
       <form
@@ -647,9 +681,39 @@ function VideosPanel({
         </button>
       </form>
 
-      <ul className="grid gap-3 sm:grid-cols-2">
-        {videos.map((row) => (
+      <p className="text-sm text-muted-foreground">
+        סדר הסרטונים כאן הוא גם סדר ההופעה באתר. אפשר לשנות עם החצים.
+      </p>
+      <ul className="grid gap-3">
+        {videos.map((row, i) => (
           <li key={row.id} className="flex items-center gap-3 rounded-2xl bg-card p-3">
+            <div className="flex shrink-0 flex-col gap-1">
+              <button
+                type="button"
+                onClick={() => {
+                  move(i, -1);
+                }}
+                disabled={i === 0}
+                aria-label={`הזזת ${row.title} למעלה`}
+                className="rounded-lg p-1 text-muted-foreground hover:bg-secondary disabled:opacity-25"
+              >
+                <ChevronUp className="size-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  move(i, 1);
+                }}
+                disabled={i === videos.length - 1}
+                aria-label={`הזזת ${row.title} למטה`}
+                className="rounded-lg p-1 text-muted-foreground hover:bg-secondary disabled:opacity-25"
+              >
+                <ChevronDown className="size-4" />
+              </button>
+            </div>
+            <span className="mono-nums shrink-0 text-xs text-muted-foreground">
+              {String(i + 1).padStart(2, "0")}
+            </span>
             <img
               src={`https://img.youtube.com/vi/${row.youtube_id}/default.jpg`}
               alt=""

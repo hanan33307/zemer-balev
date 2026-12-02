@@ -1,108 +1,134 @@
 import { CirclePlay, ExternalLink } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
 
 import { Reveal, SectionHead } from "@/components/site/stage-decor";
 import { youtubeEmbedUrl, youtubeThumbUrl, youtubeWatchUrl } from "@/lib/content";
 import type { VideoClip } from "@/lib/content";
 
-function Stage({
-  clip,
-  playing,
-  onPlay,
-}: {
-  clip: VideoClip;
-  playing: boolean;
-  onPlay: () => void;
-}): ReactElement {
-  if (playing) {
-    return (
-      <div className="signal-ring relative aspect-video overflow-hidden rounded-3xl bg-ink">
-        <iframe
-          key={clip.id}
-          src={`${youtubeEmbedUrl(clip.youtubeId)}&autoplay=1`}
-          title={clip.title}
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-          allowFullScreen
-          className="absolute inset-0 size-full border-0"
-        />
-      </div>
-    );
-  }
-  return (
-    <button
-      type="button"
-      onClick={onPlay}
-      aria-label={`נגן את ${clip.title}`}
-      className="group relative block aspect-video w-full overflow-hidden rounded-3xl border border-border bg-ink"
-    >
-      <img
-        src={youtubeThumbUrl(clip.youtubeId)}
-        alt=""
-        className="size-full object-cover opacity-75 transition-opacity duration-300 group-hover:opacity-90"
-      />
-      <span className="absolute inset-0 flex items-center justify-center bg-ink/30 transition-colors duration-300 group-hover:bg-ink/20">
-        <span className="neon-glow flex size-16 items-center justify-center rounded-full bg-neon text-ink transition-transform duration-300 group-hover:scale-110">
-          <CirclePlay className="size-9" />
-        </span>
-      </span>
-    </button>
-  );
-}
+const SLIDE_WIDTH = "w-[calc(50%-0.5rem)]";
 
-function FilmstripItem({
+function Slide({
   clip,
   index,
   active,
+  playing,
   onPick,
 }: {
   clip: VideoClip;
   index: number;
   active: boolean;
+  playing: boolean;
   onPick: () => void;
 }): ReactElement {
   return (
-    <button
-      type="button"
-      onClick={onPick}
-      aria-label={`נגן את ${clip.title}`}
-      className={`group relative w-36 shrink-0 snap-start overflow-hidden rounded-2xl border bg-card text-right transition-all duration-300 sm:w-44 ${
+    <div
+      className={`overflow-hidden rounded-3xl border bg-card transition-all duration-300 ${
         active
-          ? "border-neon shadow-[0_0_0_1px_color-mix(in_oklch,var(--neon)_55%,transparent),0_16px_36px_-18px_color-mix(in_oklch,var(--neon)_55%,transparent)]"
-          : "border-border hover:-translate-y-1 hover:border-neon/50"
+          ? "border-neon shadow-[0_0_0_1px_color-mix(in_oklch,var(--neon)_55%,transparent),0_20px_48px_-20px_color-mix(in_oklch,var(--neon)_55%,transparent)]"
+          : "border-border opacity-60"
       }`}
     >
-      <div className="relative aspect-video overflow-hidden bg-ink">
-        <img
-          src={youtubeThumbUrl(clip.youtubeId)}
-          alt=""
-          loading="lazy"
-          className={`size-full object-cover transition-all duration-500 ${
-            active ? "opacity-100" : "opacity-65 group-hover:opacity-90"
-          }`}
-        />
-        <span className="mono-nums absolute top-1.5 right-1.5 rounded-md bg-ink/70 px-1.5 py-0.5 text-[10px] text-neon">
-          {String(index + 1).padStart(2, "0")}
-        </span>
-        {active ? (
-          <span className="mono-nums absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-full bg-ink/80 px-2 py-0.5 text-[10px] text-neon">
-            <span className="animate-glow-pulse size-1 rounded-full bg-neon" />
-            NOW PLAYING
+      {playing ? (
+        <div className="signal-ring relative aspect-video overflow-hidden bg-ink">
+          <iframe
+            src={`${youtubeEmbedUrl(clip.youtubeId)}&autoplay=1`}
+            title={clip.title}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowFullScreen
+            className="absolute inset-0 size-full border-0"
+          />
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={onPick}
+          aria-label={`נגן את ${clip.title}`}
+          className="group relative block aspect-video w-full overflow-hidden bg-ink"
+        >
+          <img
+            src={youtubeThumbUrl(clip.youtubeId)}
+            alt=""
+            loading="lazy"
+            className={`size-full object-cover transition-all duration-500 ${
+              active ? "opacity-85" : "opacity-55"
+            }`}
+          />
+          <span className="absolute inset-0 flex items-center justify-center bg-ink/30">
+            <span
+              className={`neon-glow flex items-center justify-center rounded-full bg-neon text-ink transition-transform duration-300 group-hover:scale-110 ${
+                active ? "size-16" : "size-11"
+              }`}
+            >
+              <CirclePlay className={active ? "size-9" : "size-6"} />
+            </span>
           </span>
-        ) : (
-          <span className="absolute inset-0 flex items-center justify-center bg-ink/0 opacity-0 transition-opacity duration-300 group-hover:bg-ink/20 group-hover:opacity-100">
-            <CirclePlay className="size-8 text-neon" />
+          <span className="mono-nums absolute top-2 right-2 rounded-md bg-ink/70 px-1.5 py-0.5 text-[10px] text-neon">
+            {String(index + 1).padStart(2, "0")}
           </span>
-        )}
-      </div>
-      <p className="truncate px-2.5 py-2 text-xs font-medium">{clip.title}</p>
-    </button>
+        </button>
+      )}
+      <p className="truncate px-3 py-2.5 text-sm font-medium">{clip.title}</p>
+    </div>
   );
 }
 
 export function Videos({ clips }: { clips: Array<VideoClip> }): ReactElement | null {
   const [activeIndex, setActiveIndex] = useState(0);
-  const [playing, setPlaying] = useState(false);
+  const [playingIndex, setPlayingIndex] = useState<number | null>(null);
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const slideRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const activeIndexRef = useRef(0);
+
+  useEffect(() => {
+    activeIndexRef.current = activeIndex;
+  }, [activeIndex]);
+
+  useEffect(() => {
+    const root = trackRef.current;
+    if (root === null) {
+      return () => {};
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        let best: { index: number; ratio: number } | null = null;
+        for (const entry of entries) {
+          let index = -1;
+          for (const [i, el] of slideRefs.current.entries()) {
+            if (el === entry.target) {
+              index = i;
+              break;
+            }
+          }
+          if (index === -1) {
+            continue;
+          }
+          if (best === null || entry.intersectionRatio > best.ratio) {
+            best = { index, ratio: entry.intersectionRatio };
+          }
+        }
+        if (best !== null && best.ratio > 0 && best.index !== activeIndexRef.current) {
+          setActiveIndex(best.index);
+          setPlayingIndex((current) => (current === activeIndexRef.current ? null : current));
+        }
+      },
+      { root, threshold: [0, 0.25, 0.5, 0.75, 1], rootMargin: "0px -25% 0px -25%" },
+    );
+    for (const el of slideRefs.current) {
+      if (el !== null) {
+        observer.observe(el);
+      }
+    }
+    return () => {
+      observer.disconnect();
+    };
+  }, [clips.length]);
+
+  useEffect(() => {
+    slideRefs.current[0]?.scrollIntoView({ behavior: "auto", inline: "center", block: "nearest" });
+    // Centers the opening slide once, before the user has touched anything.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   if (clips.length === 0) {
     return null;
@@ -115,7 +141,12 @@ export function Videos({ clips }: { clips: Array<VideoClip> }): ReactElement | n
 
   function pick(index: number): void {
     setActiveIndex(index);
-    setPlaying(true);
+    setPlayingIndex(index);
+    slideRefs.current[index]?.scrollIntoView({
+      behavior: "smooth",
+      inline: "center",
+      block: "nearest",
+    });
   }
 
   return (
@@ -124,48 +155,53 @@ export function Videos({ clips }: { clips: Array<VideoClip> }): ReactElement | n
         <SectionHead
           index="04 / ARCHIVE"
           title="תיעודים מאירועים שלנו"
-          subtitle="הכי טוב פשוט לראות ולשמוע"
+          subtitle="גוללים הצידה בין הסרטונים"
         />
       </Reveal>
 
       <Reveal delay={80}>
-        <div className="mt-8">
-          <Stage
-            clip={active}
-            playing={playing}
-            onPlay={() => {
-              setPlaying(true);
-            }}
-          />
-          <div className="mt-3 flex items-center justify-between gap-3">
-            <p className="min-w-0 truncate text-lg font-bold">{active.title}</p>
-            <a
-              href={youtubeWatchUrl(active.youtubeId)}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`צפייה ב-${active.title} ביוטיוב`}
-              className="inline-flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-primary"
+        <div
+          ref={trackRef}
+          className="filmstrip mt-8 flex snap-x snap-mandatory items-start gap-4 overflow-x-auto pb-3"
+        >
+          <div aria-hidden="true" className={`shrink-0 ${SLIDE_WIDTH}`} />
+          {clips.map((clip, i) => (
+            <div
+              key={clip.id}
+              ref={(el) => {
+                slideRefs.current[i] = el;
+              }}
+              data-index={i}
+              className={`shrink-0 snap-center ${SLIDE_WIDTH}`}
             >
-              <ExternalLink className="size-4" />
-              ביוטיוב
-            </a>
-          </div>
+              <Slide
+                clip={clip}
+                index={i}
+                active={i === activeIndex}
+                playing={i === playingIndex}
+                onPick={() => {
+                  pick(i);
+                }}
+              />
+            </div>
+          ))}
+          <div aria-hidden="true" className={`shrink-0 ${SLIDE_WIDTH}`} />
         </div>
       </Reveal>
 
       <Reveal delay={140}>
-        <div className="filmstrip mt-5 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3">
-          {clips.map((clip, i) => (
-            <FilmstripItem
-              key={clip.id}
-              clip={clip}
-              index={i}
-              active={i === activeIndex}
-              onPick={() => {
-                pick(i);
-              }}
-            />
-          ))}
+        <div className="mt-4 flex items-center justify-between gap-3">
+          <p className="min-w-0 truncate text-lg font-bold">{active.title}</p>
+          <a
+            href={youtubeWatchUrl(active.youtubeId)}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`צפייה ב-${active.title} ביוטיוב`}
+            className="inline-flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-primary"
+          >
+            <ExternalLink className="size-4" />
+            ביוטיוב
+          </a>
         </div>
       </Reveal>
     </section>
