@@ -19,6 +19,13 @@ import type { ReactElement, SyntheticEvent } from "react";
 
 import { AdminDashboard } from "@/components/site/admin-dashboard";
 import { AdminNav } from "@/components/site/admin-nav";
+import {
+  AboutPreview,
+  EmailPreview,
+  EventPreview,
+  PraisePreview,
+} from "@/components/site/admin-previews";
+import { PreviewButton } from "@/components/site/preview-button";
 import type { AdminTab } from "@/components/site/admin-nav";
 import { FaqPanel } from "@/components/site/faq-panel";
 import { HebrewDateField } from "@/components/site/hebrew-date-field";
@@ -383,6 +390,23 @@ function EventsPanel({
     }
   }, [open, form.id]);
 
+  const preview = {
+    id: form.id ?? "preview",
+    title: form.title,
+    kicker: form.kicker,
+    description: form.description,
+    starts: form.starts.length > 0 ? new Date(form.starts).toISOString() : "",
+    date_label: form.dateLabel,
+    time_label: form.timeLabel,
+    doors: form.doors,
+    venue: form.venue,
+    address: form.address,
+    city: form.city,
+    price: form.price,
+    lineup: form.lineup,
+    note: form.note,
+  };
+
   async function submit(ev: SyntheticEvent<HTMLFormElement>): Promise<void> {
     ev.preventDefault();
     setError("");
@@ -439,7 +463,7 @@ function EventsPanel({
               <X className="size-5" />
             </button>
           </div>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             <Field
               label="כותרת"
               value={form.title}
@@ -587,6 +611,9 @@ function EventsPanel({
               <Plus className="size-4" />
               {busy ? "שומר…" : "שמירה"}
             </button>
+            <PreviewButton title="תצוגה מקדימה של האירוע">
+              <EventPreview row={preview} />
+            </PreviewButton>
             <button
               type="button"
               onClick={resetFields}
@@ -1184,6 +1211,9 @@ function SubscribersPanel({
           )}
 
           <div className="mt-5 flex flex-wrap gap-2">
+            <PreviewButton title="כך ייראה המייל">
+              <EmailPreview subject={subject} body={body} withRsvp={withRsvp} />
+            </PreviewButton>
             <button
               type="button"
               onClick={() => {
@@ -1346,15 +1376,28 @@ function TestimonialsPanel({
   rows: Array<TestimonialRow>;
   onChanged: () => void;
 }): ReactElement {
+  const whole = (
+    <PreviewButton
+      title="תצוגה מקדימה של אזור הפירגונים"
+      label="תצוגה מקדימה של מה שמופיע באתר"
+      className="inline-flex h-11 items-center gap-2 justify-self-start rounded-xl border border-neon/60 px-5 font-medium text-primary"
+    >
+      <PraisePreview rows={rows.filter((t) => t.approved)} />
+    </PreviewButton>
+  );
   if (rows.length === 0) {
     return (
-      <p className="rounded-2xl bg-card p-6 text-muted-foreground">
-        אין עדיין פירגונים. כל עוד אין, האתר מציג את שלושת הפירגונים הקבועים.
-      </p>
+      <div className="grid gap-3">
+        {whole}
+        <p className="rounded-2xl bg-card p-6 text-muted-foreground">
+          אין עדיין פירגונים. כל עוד אין, האתר מציג את שלושת הפירגונים הקבועים.
+        </p>
+      </div>
     );
   }
   return (
     <ul className="grid gap-3">
+      <li className="grid">{whole}</li>
       {rows.map((t) => (
         <li
           key={t.id}
@@ -1382,7 +1425,13 @@ function TestimonialsPanel({
             </span>
           </div>
           <p className="mt-3 whitespace-pre-wrap leading-relaxed">{t.quote}</p>
-          <div className="mt-4 flex gap-2">
+          <div className="mt-4 flex flex-wrap gap-2">
+            <PreviewButton
+              title="תצוגה מקדימה של הפירגון"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-neon/60 px-4 text-sm font-medium text-primary"
+            >
+              <PraisePreview rows={rows.filter((other) => other.approved || other.id === t.id)} />
+            </PreviewButton>
             <button
               type="button"
               onClick={() => {
@@ -1503,6 +1552,9 @@ function AboutPanel({
         >
           {busy ? "שומר…" : "שמירה"}
         </button>
+        <PreviewButton title={'תצוגה מקדימה של "אודות"'}>
+          <AboutPreview content={form} />
+        </PreviewButton>
         <button
           type="button"
           onClick={() => {
@@ -1597,7 +1649,7 @@ function AdminPage(): ReactElement {
   }
 
   return (
-    <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-8">
+    <main id="main-content" tabIndex={-1} className="w-full px-4 py-8 lg:px-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold">אזור ניהול</h1>

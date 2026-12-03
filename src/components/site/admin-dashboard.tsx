@@ -316,46 +316,48 @@ export function AdminDashboard({
         )}
       </Card>
 
-      <Card title="נרשמים לעדכונים" action={<Go to="subscribers" onPick={onPick} />}>
-        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-          <p className="font-display text-5xl font-bold">{data.subscribers.length}</p>
-          <p className="text-sm text-muted-foreground">
-            {`${String(countSince(data.subscribers, 7, now))} בשבוע האחרון · ${String(countSince(data.subscribers, 30, now))} ב-30 הימים האחרונים`}
-          </p>
-        </div>
-        <p className="mt-4 mb-1 text-sm font-semibold">הרשמות חדשות ב-8 השבועות האחרונים</p>
-        <SignupChart weeks={weeklyCounts(data.subscribers, 8, now)} />
-      </Card>
-
-      <Card title="מיילים ואישורי הגעה" action={<Go to="subscribers" onPick={onPick} />}>
-        {mail === null ? (
-          <p className="text-muted-foreground">טוען…</p>
-        ) : (
-          <>
+      <div className="grid gap-5 xl:grid-cols-2">
+        <Card title="נרשמים לעדכונים" action={<Go to="subscribers" onPick={onPick} />}>
+          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+            <p className="font-display text-5xl font-bold">{data.subscribers.length}</p>
             <p className="text-sm text-muted-foreground">
-              {campaign === null
-                ? "עדיין לא נשלחה הודעה לנרשמים."
-                : `ההודעה האחרונה: ${campaign.subject}`}
+              {`${String(countSince(data.subscribers, 7, now))} בשבוע האחרון · ${String(countSince(data.subscribers, 30, now))} ב-30 הימים האחרונים`}
             </p>
-            <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {[
-                { label: "מכסה להיום", value: mail.quota === null ? "—" : String(mail.quota) },
-                { label: "קיבלו", value: String(campaign?.sent.length ?? 0) },
-                { label: "אישרו הגעה", value: String(mail.coming.length) },
-                { label: "לא יגיעו", value: String(mail.notComing.length) },
-              ].map((figure) => (
-                <div key={figure.label} className="rounded-2xl bg-secondary p-3">
-                  <dt className="text-xs text-muted-foreground">{figure.label}</dt>
-                  <dd className="font-display text-2xl font-bold">{figure.value}</dd>
-                </div>
-              ))}
-            </dl>
-            {mail.quotaError.length > 0 && (
-              <p className="mt-3 text-sm text-destructive">{mail.quotaError}</p>
-            )}
-          </>
-        )}
-      </Card>
+          </div>
+          <p className="mt-4 mb-1 text-sm font-semibold">הרשמות חדשות ב-8 השבועות האחרונים</p>
+          <SignupChart weeks={weeklyCounts(data.subscribers, 8, now)} />
+        </Card>
+
+        <Card title="מיילים ואישורי הגעה" action={<Go to="subscribers" onPick={onPick} />}>
+          {mail === null ? (
+            <p className="text-muted-foreground">טוען…</p>
+          ) : (
+            <>
+              <p className="text-sm text-muted-foreground">
+                {campaign === null
+                  ? "עדיין לא נשלחה הודעה לנרשמים."
+                  : `ההודעה האחרונה: ${campaign.subject}`}
+              </p>
+              <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {[
+                  { label: "מכסה להיום", value: mail.quota === null ? "—" : String(mail.quota) },
+                  { label: "קיבלו", value: String(campaign?.sent.length ?? 0) },
+                  { label: "אישרו הגעה", value: String(mail.coming.length) },
+                  { label: "לא יגיעו", value: String(mail.notComing.length) },
+                ].map((figure) => (
+                  <div key={figure.label} className="rounded-2xl bg-secondary p-3">
+                    <dt className="text-xs text-muted-foreground">{figure.label}</dt>
+                    <dd className="font-display text-2xl font-bold">{figure.value}</dd>
+                  </div>
+                ))}
+              </dl>
+              {mail.quotaError.length > 0 && (
+                <p className="mt-3 text-sm text-destructive">{mail.quotaError}</p>
+              )}
+            </>
+          )}
+        </Card>
+      </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {content.map((item) => (
