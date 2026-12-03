@@ -7,8 +7,6 @@ const HEIGHT = 1350;
 const CYAN = "#22d3ee";
 const LIGHT = "#f1f5f9";
 const SOFT = "#cbd5e1";
-// Leads straight into the event's title, both in the picture and in the pasted text.
-const INVITATION = `${SITE.name} מזמינים אתכם ל -`;
 
 interface Block {
   text: string;
@@ -22,8 +20,7 @@ interface Block {
 export function shareText(event: ShowEvent, siteUrl: string): string {
   const venue = venueText(event);
   const lines = [
-    `🎶 ${INVITATION}`,
-    `*${event.title}*`,
+    `🎶 *${event.title}*`,
     event.kicker,
     event.description,
     event.lineup.length > 0 ? `👥 ${event.lineup.join(" · ")}` : "",
@@ -159,10 +156,6 @@ export async function drawEventImage(event: ShowEvent): Promise<Blob | null> {
     context.drawImage(logo, (WIDTH - width) / 2, y, width, height);
     y += height + 20;
   }
-  context.fillStyle = LIGHT;
-  context.font = '800 46px "Rubik", sans-serif';
-  context.fillText(INVITATION, WIDTH / 2, y, WIDTH - 120);
-  y += 66;
   context.fillStyle = CYAN;
   context.fillRect(WIDTH / 2 - 130, y, 260, 4);
   y += 38;
