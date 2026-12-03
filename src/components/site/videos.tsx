@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight, CirclePlay, ExternalLink } from "lucide-reac
 import { useEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
 
+import { useTexts } from "@/components/site/design-context";
 import { Reveal, SectionHead } from "@/components/site/stage-decor";
 import { youtubeEmbedUrl, youtubeThumbUrl, youtubeWatchUrl } from "@/lib/content";
 import type { VideoClip } from "@/lib/content";
@@ -86,6 +87,7 @@ export function Videos({
   clips: Array<VideoClip>;
   shorts: Array<string>;
 }): ReactElement | null {
+  const t = useTexts();
   const hasLoop = clips.length > 1;
   const extended: Array<VideoClip> = hasLoop
     ? [...clips.slice(-1), ...clips, ...clips.slice(0, 1)]
@@ -241,9 +243,9 @@ export function Videos({
     <section id="videos" className="scroll-mt-24">
       <Reveal>
         <SectionHead
-          index="ARCHIVE"
-          title="תיעודים מאירועים שלנו"
-          subtitle="גוללים הצידה בין הסרטונים"
+          index={t["videos.label"]}
+          title={t["videos.title"]}
+          subtitle={t["videos.subtitle"]}
         />
       </Reveal>
 
@@ -320,7 +322,7 @@ export function Videos({
             className="inline-flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-primary"
           >
             <ExternalLink className="size-4" />
-            ביוטיוב
+            {t["videos.youtube"]}
           </a>
         </div>
       </Reveal>

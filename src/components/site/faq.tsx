@@ -1,3 +1,4 @@
+import { useTexts } from "@/components/site/design-context";
 import type { ReactElement } from "react";
 
 import { Reveal, SectionHead } from "@/components/site/stage-decor";
@@ -10,10 +11,11 @@ import {
 import type { FaqItem } from "@/lib/faq";
 
 export function Faq({ items }: { items: Array<FaqItem> }): ReactElement {
+  const t = useTexts();
   return (
     <section id="faq" className="scroll-mt-24">
       <Reveal>
-        <SectionHead index="FAQ" title="שאלות נפוצות" />
+        <SectionHead index={t["faq.label"]} title={t["faq.title"]} />
       </Reveal>
 
       <Accordion

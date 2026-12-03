@@ -1,3 +1,4 @@
+import { useTexts } from "@/components/site/design-context";
 import { useEffect, useState } from "react";
 import type { ReactElement } from "react";
 
@@ -45,6 +46,7 @@ function Cell({ value, label }: { value: number; label: string }): ReactElement 
 }
 
 export function Countdown({ target }: { target: Date }): ReactElement | null {
+  const t = useTexts();
   const [now, setNow] = useState<Date | null>(null);
 
   useEffect(() => {
@@ -63,19 +65,19 @@ export function Countdown({ target }: { target: Date }): ReactElement | null {
 
   const parts = partsUntil(target, now);
   if (target.getTime() <= now.getTime()) {
-    return <p className="text-lg font-medium text-neon">האירוע מתקיים עכשיו — מוזמנים להצטרף!</p>;
+    return <p className="text-lg font-medium text-neon">{t["countdown.now"]}</p>;
   }
 
   return (
     <div>
       <p className="mono-nums text-[11px] tracking-[0.18em] text-hero-foreground/45">
-        T–MINUS
+        {t["countdown.title"]}
       </p>
       <div className="mt-2 flex gap-2 sm:gap-2.5" dir="rtl">
-        <Cell value={parts.days} label="ימים" />
-        <Cell value={parts.hours} label="שעות" />
-        <Cell value={parts.minutes} label="דקות" />
-        <Cell value={parts.seconds} label="שניות" />
+        <Cell value={parts.days} label={t["countdown.days"]} />
+        <Cell value={parts.hours} label={t["countdown.hours"]} />
+        <Cell value={parts.minutes} label={t["countdown.minutes"]} />
+        <Cell value={parts.seconds} label={t["countdown.seconds"]} />
       </div>
     </div>
   );

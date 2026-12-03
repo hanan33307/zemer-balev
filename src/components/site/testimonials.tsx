@@ -2,6 +2,7 @@ import { CircleCheck, Quote, Send } from "lucide-react";
 import { useState } from "react";
 import type { ReactElement, SyntheticEvent } from "react";
 
+import { useTexts } from "@/components/site/design-context";
 import { followPointer } from "@/components/site/effects";
 import { Reveal, SectionHead } from "@/components/site/stage-decor";
 import { Input } from "@/components/ui/input";
@@ -12,6 +13,7 @@ import type { Testimonial } from "@/lib/content";
 import { testimonialSchema } from "@/lib/schemas";
 
 function SubmitForm(): ReactElement {
+  const t = useTexts();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [role, setRole] = useState("");
@@ -45,10 +47,10 @@ function SubmitForm(): ReactElement {
     return (
       <div className="mt-8 rounded-3xl border border-neon/40 bg-card p-7 text-center">
         <CircleCheck className="mx-auto size-9 text-neon" />
-        <p className="mt-3 text-lg font-bold">תודה רבה!</p>
-        <p className="mt-1 text-muted-foreground">
-          ההמלצה התקבלה ותופיע באתר אחרי שנעבור עליה.
-        </p>
+        <p className="mt-3 text-lg font-bold">{t["praise.thanksTitle"]}</p>
+        {t["praise.thanksText"] !== "" && (
+          <p className="mt-1 text-muted-foreground">{t["praise.thanksText"]}</p>
+        )}
       </div>
     );
   }
@@ -64,7 +66,7 @@ function SubmitForm(): ReactElement {
           className="inline-flex h-12 items-center gap-2 rounded-full border border-border px-7 font-semibold transition-all hover:border-neon/60 hover:text-primary"
         >
           <Quote className="size-4" />
-          רוצים לפרגן לנו?
+          {t["praise.open"]}
         </button>
       </div>
     );
@@ -77,11 +79,11 @@ function SubmitForm(): ReactElement {
       }}
       className="mx-auto mt-8 grid max-w-2xl gap-4 rounded-3xl border border-neon/25 bg-card p-6 sm:p-8"
     >
-      <p className="font-display text-xl font-bold">שלחו המלצה</p>
+      <p className="font-display text-xl font-bold">{t["praise.formTitle"]}</p>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="grid gap-1.5">
-          <Label htmlFor="t-name">השם שלכם</Label>
+          <Label htmlFor="t-name">{t["praise.name"]}</Label>
           <Input
             id="t-name"
             value={name}
@@ -94,13 +96,13 @@ function SubmitForm(): ReactElement {
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="t-role">
-            תיאור קצר <span className="text-muted-foreground">(לא חובה)</span>
+            {t["praise.role"]} <span className="text-muted-foreground">(לא חובה)</span>
           </Label>
           <Input
             id="t-role"
             value={role}
             maxLength={80}
-            placeholder="למשל: אבי החתן"
+            placeholder={t["praise.rolePlaceholder"]}
             onChange={(e) => {
               setRole(e.target.value);
             }}
@@ -110,13 +112,13 @@ function SubmitForm(): ReactElement {
       </div>
 
       <div className="grid gap-1.5">
-        <Label htmlFor="t-quote">ההמלצה</Label>
+        <Label htmlFor="t-quote">{t["praise.quote"]}</Label>
         <Textarea
           id="t-quote"
           value={quote}
           maxLength={600}
           rows={4}
-          placeholder="ספרו איך היה…"
+          placeholder={t["praise.quotePlaceholder"]}
           onChange={(e) => {
             setQuote(e.target.value);
           }}
@@ -135,7 +137,7 @@ function SubmitForm(): ReactElement {
           className="neon-glow inline-flex h-12 items-center gap-2 rounded-xl bg-primary px-6 font-semibold text-primary-foreground disabled:opacity-60"
         >
           <Send className="size-4" />
-          {sending ? "שולח…" : "שליחה"}
+          {sending ? "שולח…" : t["praise.send"]}
         </button>
         <button
           type="button"
@@ -144,28 +146,32 @@ function SubmitForm(): ReactElement {
           }}
           className="h-12 rounded-xl border border-border px-5 font-medium"
         >
-          ביטול
+          {t["praise.cancel"]}
         </button>
       </div>
 
-      <p className="text-xs text-muted-foreground">
-        ההמלצה תפורסם באתר רק אחרי שנעבור עליה.
-      </p>
+      {t["praise.footnote"] !== "" && (
+        <p className="text-xs text-muted-foreground">{t["praise.footnote"]}</p>
+      )}
     </form>
   );
 }
 
 export function Testimonials({ items }: { items: Array<Testimonial> }): ReactElement {
+  const t = useTexts();
   return (
     <section id="testimonials" className="scroll-mt-24">
       <Reveal>
-        <SectionHead index="FEEDBACK" title="פירגונים" />
+        <SectionHead index={t["praise.label"]} title={t["praise.title"]} />
       </Reveal>
 
       <div className="mt-8 grid gap-4 sm:grid-cols-3">
         {items.map((item, i) => (
           <Reveal key={item.id} delay={i * 160} className="h-full">
-            <figure onPointerMove={followPointer} className="spotlight group relative flex h-full flex-col overflow-hidden rounded-3xl border border-border bg-card p-6 transition-all duration-300 hover:-translate-y-1.5 hover:border-neon/50">
+            <figure
+              onPointerMove={followPointer}
+              className="spotlight group relative flex h-full flex-col overflow-hidden rounded-3xl border border-border bg-card p-6 transition-all duration-300 hover:-translate-y-1.5 hover:border-neon/50"
+            >
               <span
                 aria-hidden="true"
                 className="absolute inset-y-0 right-0 w-px"

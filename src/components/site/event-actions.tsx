@@ -1,16 +1,18 @@
 import { Bell, Map as MapIcon, Navigation } from "lucide-react";
 import type { ReactElement } from "react";
 
+import { useDesign } from "@/components/site/design-context";
 import { ShareEvent } from "@/components/site/share-event";
 import { eventLocation, mapsUrl, wazeUrl } from "@/lib/events";
 import type { ShowEvent } from "@/lib/events";
 
 const STYLES = {
+  // Navigation stands out; the rest sit in one quieter row.
   large: {
-    box: "grid grid-cols-2 gap-3 xl:flex",
-    main: "neon-glow inline-flex h-14 items-center justify-center gap-2 rounded-2xl bg-neon px-3 lg:px-6 text-base font-bold text-ink transition-transform hover:scale-[1.03]",
+    box: "grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:items-center",
+    main: "neon-glow col-span-3 inline-flex h-14 items-center justify-center gap-2 rounded-2xl bg-neon px-7 text-lg font-bold text-ink transition-transform hover:scale-[1.03]",
     other:
-      "inline-flex h-14 items-center justify-center gap-2 rounded-2xl border border-hero-foreground/20 px-3 lg:px-5 text-base font-medium text-hero-foreground transition-colors hover:border-neon/60 hover:text-neon",
+      "inline-flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl border border-hero-foreground/20 px-2 text-center text-xs font-medium text-hero-foreground transition-colors hover:border-neon/60 hover:text-neon sm:min-h-11 sm:flex-row sm:gap-1.5 sm:px-4 sm:text-sm [&_svg]:size-4",
   },
   small: {
     box: "grid grid-cols-2 gap-2 sm:col-span-3 sm:flex sm:flex-wrap sm:justify-end",
@@ -27,27 +29,44 @@ export function EventActions({
   event: ShowEvent;
   size: "large" | "small";
 }): ReactElement {
+  const design = useDesign();
+  const t = design.texts;
   const style = STYLES[size];
   const location = eventLocation(event);
   return (
     <div className={style.box}>
-      {location.length > 0 && (
-        <>
-          <a href={wazeUrl(location)} target="_blank" rel="noopener noreferrer" className={style.main}>
-            <Navigation className="size-5" />
-            ניווט בוויז
-          </a>
-          <a href={mapsUrl(location)} target="_blank" rel="noopener noreferrer" className={style.other}>
-            <MapIcon className="size-5" />
-            הצגה במפה
-          </a>
-        </>
+      {location.length > 0 && design.show.waze && (
+        <a
+          href={wazeUrl(location)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={style.main}
+        >
+          <Navigation className="size-5" />
+          {t["event.waze"]}
+        </a>
       )}
-      <a href="#subscribe" className={location.length > 0 ? style.other : style.main}>
-        <Bell className="size-5" />
-        תזכורת
-      </a>
-      <ShareEvent event={event} className={style.other} />
+      {location.length > 0 && design.show.map && (
+        <a
+          href={mapsUrl(location)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={style.other}
+        >
+          <MapIcon className="size-5" />
+          {t["event.map"]}
+        </a>
+      )}
+      {design.show.remind && (
+        <a
+          href="#subscribe"
+          className={location.length > 0 && design.show.waze ? style.other : style.main}
+        >
+          <Bell className="size-5" />
+          {t["event.remind"]}
+        </a>
+      )}
+      {design.show.share && <ShareEvent event={event} className={style.other} />}
     </div>
   );
 }

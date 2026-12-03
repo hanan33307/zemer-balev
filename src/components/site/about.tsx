@@ -1,3 +1,4 @@
+import { useTexts } from "@/components/site/design-context";
 import { Quote } from "lucide-react";
 import type { ReactElement } from "react";
 
@@ -5,14 +6,17 @@ import { Reveal, WaveLine } from "@/components/site/stage-decor";
 import type { AboutContent } from "@/lib/about";
 
 export function About({ content }: { content: AboutContent }): ReactElement {
+  const t = useTexts();
   return (
     <section id="about" className="scroll-mt-24">
       <div className="grid gap-8 sm:grid-cols-[1.2fr_1fr] sm:items-center">
         <Reveal>
-          <p className="mono-nums inline-flex items-center gap-2 text-xs tracking-widest text-neon">
-            <span className="animate-glow-pulse size-1.5 rounded-full bg-neon" />
-            <span className="section-number">ABOUT</span>
-          </p>
+          {t["about.label"] !== "" && (
+            <p className="mono-nums inline-flex items-center gap-2 text-xs tracking-widest text-neon">
+              <span className="animate-glow-pulse size-1.5 rounded-full bg-neon" />
+              <span className="section-number">{t["about.label"]}</span>
+            </p>
+          )}
           <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
             {content.title}
           </h2>

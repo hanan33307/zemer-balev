@@ -11,7 +11,9 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import { AccessibilityMenu } from "@/components/site/accessibility-menu";
+import { DesignContext } from "@/components/site/design-context";
 import { Toaster } from "@/components/ui/sonner";
+import { loadDesign } from "@/lib/api";
 import appCss from "../styles.css?url";
 import { THEME_SCRIPT } from "../lib/theme";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -78,6 +80,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   staticData: { sitemap: false },
+  loader: () => loadDesign(),
   head: () => ({
     // Replace these placeholders with the app's name and description when first building the app.
     // Each content route, / included, must still set its own head(). Never add og:image or
@@ -142,6 +145,7 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const design = Route.useLoaderData();
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -149,7 +153,9 @@ function RootComponent() {
       <a href="#main-content" className="skip-link">
         דילוג לתוכן המרכזי
       </a>
-      <Outlet />
+      <DesignContext value={design}>
+        <Outlet />
+      </DesignContext>
       <AccessibilityMenu />
       <Toaster position="top-center" />
     </QueryClientProvider>

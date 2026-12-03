@@ -1,6 +1,7 @@
 import { MapPin, Ticket } from "lucide-react";
 import type { ReactElement } from "react";
 
+import { useTexts } from "@/components/site/design-context";
 import { followPointer } from "@/components/site/effects";
 import { EventActions } from "@/components/site/event-actions";
 import { Reveal, SectionHead } from "@/components/site/stage-decor";
@@ -9,15 +10,16 @@ import type { ShowEvent } from "@/lib/events";
 
 function EventRow({ event }: { event: ShowEvent }): ReactElement {
   return (
-    <li onPointerMove={followPointer} className="spotlight group relative overflow-hidden rounded-3xl border border-border bg-card p-5 transition-all duration-300 hover:-translate-y-1 hover:border-neon/60 sm:p-6">
+    <li
+      onPointerMove={followPointer}
+      className="spotlight group relative overflow-hidden rounded-3xl border border-border bg-card p-5 transition-all duration-300 hover:-translate-y-1 hover:border-neon/60 sm:p-6"
+    >
       <div className="grid gap-5 sm:grid-cols-[auto_1fr_auto] sm:items-center">
         <div className="flex size-16 shrink-0 flex-col items-center justify-center rounded-2xl border border-neon/25 bg-ink">
           <span dir="ltr" className="mono-nums text-lg font-semibold text-neon">
             {formatShortDate(event)}
           </span>
-          <span className="mono-nums text-[10px] text-hero-foreground/45">
-            {formatTime(event)}
-          </span>
+          <span className="mono-nums text-[10px] text-hero-foreground/45">{formatTime(event)}</span>
         </div>
 
         <div className="min-w-0">
@@ -48,6 +50,7 @@ function EventRow({ event }: { event: ShowEvent }): ReactElement {
 }
 
 export function Upcoming({ events }: { events: Array<ShowEvent> }): ReactElement | null {
+  const t = useTexts();
   if (events.length === 0) {
     return null;
   }
@@ -55,9 +58,9 @@ export function Upcoming({ events }: { events: Array<ShowEvent> }): ReactElement
     <section id="events" className="scroll-mt-24">
       <Reveal>
         <SectionHead
-          index="SCHEDULE"
-          title="האירועים הבאים"
-          subtitle="כל הערבים הקרובים — שמרו את התאריך"
+          index={t["events.label"]}
+          title={t["events.title"]}
+          subtitle={t["events.subtitle"]}
         />
       </Reveal>
 

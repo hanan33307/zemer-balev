@@ -1,3 +1,5 @@
+import { changedTexts, DEFAULT_DESIGN, designSchema, parseDesign } from "@/lib/design";
+import type { Design } from "@/lib/design";
 import { createServerFn } from "@tanstack/react-start";
 import { deleteCookie, getCookie, getRequestHeader, setCookie } from "@tanstack/react-start/server";
 
@@ -269,6 +271,42 @@ export const saveAboutLibrary = createServerFn({ method: "POST" })
         .upsert({ key: ABOUT_KEY, value: JSON.stringify(live) });
       if (shown.error !== null) {
         return { ok: false, error: failureText(shown.error.message) };
+      }
+      return { ok: true, error: "" };
+    } catch {
+      return { ok: false, error: NOT_READY };
+    }
+  });
+
+const DESIGN_KEY = "design";
+
+// Texts, logo, buttons and order as saved from the admin area, over the original ones.
+export const loadDesign = createServerFn({ method: "GET" }).handler(async (): Promise<Design> => {
+  try {
+    const { appDb } = await import("@/lib/db.server");
+    const { data, error } = await appDb()
+      .from("site_settings")
+      .select("value")
+      .eq("key", DESIGN_KEY)
+      .maybeSingle();
+    return error === null && data !== null ? parseDesign(data.value) : DEFAULT_DESIGN;
+  } catch {
+    return DEFAULT_DESIGN;
+  }
+});
+
+export const saveDesign = createServerFn({ method: "POST" })
+  .validator(designSchema)
+  .handler(async ({ data }): Promise<ActionResult> => {
+    if (!(await authorized())) {
+      return { ok: false, error: DENIED };
+    }
+    const { appDb } = await import("@/lib/db.server");
+    try {
+      const value = JSON.stringify({ ...data, texts: changedTexts(data.texts) });
+      const { error } = await appDb().from("site_settings").upsert({ key: DESIGN_KEY, value });
+      if (error !== null) {
+        return { ok: false, error: failureText(error.message) };
       }
       return { ok: true, error: "" };
     } catch {

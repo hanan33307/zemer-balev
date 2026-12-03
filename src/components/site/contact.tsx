@@ -2,6 +2,7 @@ import { CircleCheck, Send } from "lucide-react";
 import { useState } from "react";
 import type { ReactElement, SyntheticEvent } from "react";
 
+import { useTexts } from "@/components/site/design-context";
 import { Container } from "@/components/site/stage-decor";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,6 +11,7 @@ import { sendMessage } from "@/lib/api";
 import { messageSchema } from "@/lib/schemas";
 
 export function Contact(): ReactElement {
+  const t = useTexts();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
@@ -40,29 +42,38 @@ export function Contact(): ReactElement {
     <section id="contact" className="scroll-mt-24 py-14 sm:py-20">
       <Container className="max-w-2xl">
         <div className="text-center">
-          <p className="mono-nums inline-flex items-center gap-2 text-xs tracking-widest text-neon">
-            <span className="animate-glow-pulse size-1.5 rounded-full bg-neon" />
-            <span className="section-number">CONTACT</span>
-          </p>
+          {t["contact.label"] !== "" && (
+            <p className="mono-nums inline-flex items-center gap-2 text-xs tracking-widest text-neon">
+              <span className="animate-glow-pulse size-1.5 rounded-full bg-neon" />
+              <span className="section-number">{t["contact.label"]}</span>
+            </p>
+          )}
           <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
-            רוצים לדבר איתנו?
+            {t["contact.title"]}
           </h2>
-          <p className="mt-2 text-muted-foreground">
-            השאירו פרטים ונשתדל לחזור אליכם בהקדם.
-          </p>
+          {t["contact.subtitle"] !== "" && (
+            <p className="mt-2 text-muted-foreground">{t["contact.subtitle"]}</p>
+          )}
         </div>
 
         {done ? (
           <div className="mt-8 rounded-3xl border border-neon/40 bg-card p-8 text-center">
             <CircleCheck className="mx-auto size-10 text-neon" />
-            <p className="mt-3 text-xl font-bold">ההודעה נשלחה!</p>
-            <p className="mt-1 text-muted-foreground">נחזור אליכם בהקדם.</p>
+            <p className="mt-3 text-xl font-bold">{t["contact.doneTitle"]}</p>
+            {t["contact.doneText"] !== "" && (
+              <p className="mt-1 text-muted-foreground">{t["contact.doneText"]}</p>
+            )}
           </div>
         ) : (
-          <form onSubmit={(e) => { void onSubmit(e); }} className="mt-8 grid gap-4">
+          <form
+            onSubmit={(e) => {
+              void onSubmit(e);
+            }}
+            className="mt-8 grid gap-4"
+          >
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="grid gap-2">
-                <Label htmlFor="c-name">שם</Label>
+                <Label htmlFor="c-name">{t["contact.name"]}</Label>
                 <Input
                   id="c-name"
                   value={name}
@@ -75,7 +86,7 @@ export function Contact(): ReactElement {
                 />
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="c-phone">טלפון</Label>
+                <Label htmlFor="c-phone">{t["contact.phone"]}</Label>
                 <Input
                   id="c-phone"
                   type="tel"
@@ -92,7 +103,7 @@ export function Contact(): ReactElement {
             </div>
 
             <div className="grid gap-2">
-              <Label htmlFor="c-email">מייל</Label>
+              <Label htmlFor="c-email">{t["contact.email"]}</Label>
               <Input
                 id="c-email"
                 type="email"
@@ -109,13 +120,13 @@ export function Contact(): ReactElement {
             </div>
 
             <div className="grid gap-2">
-              <Label htmlFor="c-body">ההודעה</Label>
+              <Label htmlFor="c-body">{t["contact.body"]}</Label>
               <Textarea
                 id="c-body"
                 value={body}
                 maxLength={2000}
                 rows={4}
-                placeholder="מתי האירוע, איפה, וכל מה שחשוב שנדע"
+                placeholder={t["contact.bodyPlaceholder"]}
                 onChange={(e) => {
                   setBody(e.target.value);
                 }}
@@ -135,7 +146,7 @@ export function Contact(): ReactElement {
               className="neon-glow inline-flex h-13 w-full items-center justify-center gap-2 rounded-xl bg-primary px-7 text-lg font-bold text-primary-foreground transition-transform hover:scale-[1.02] disabled:opacity-60"
             >
               <Send className="size-5" />
-              {sending ? "שולח…" : "שליחה"}
+              {sending ? "שולח…" : t["contact.send"]}
             </button>
           </form>
         )}

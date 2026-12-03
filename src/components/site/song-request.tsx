@@ -2,18 +2,19 @@ import { CircleCheck, Send } from "lucide-react";
 import { useState } from "react";
 import type { ReactElement, SyntheticEvent } from "react";
 
+import { useTexts } from "@/components/site/design-context";
 import { Container, GridBackdrop } from "@/components/site/stage-decor";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { sendSongRequest } from "@/lib/api";
+import { lines } from "@/lib/design";
 import { songRequestSchema } from "@/lib/schemas";
-
-const POPULAR = ["ניגון שמחה", "כי הנה כחומר", "ממקומך", "ניגון דביקות", "אנא בכח"];
 
 const FIELD_CLASS =
   "h-13 rounded-xl border-hero-foreground/20 bg-white/5 text-hero-foreground placeholder:text-hero-foreground/35";
 
 export function SongRequest(): ReactElement {
+  const t = useTexts();
   const [song, setSong] = useState("");
   const [name, setName] = useState("");
   const [sending, setSending] = useState(false);
@@ -48,21 +49,23 @@ export function SongRequest(): ReactElement {
       <GridBackdrop />
 
       <Container className="relative z-10 max-w-xl text-center">
-        <p className="mono-nums inline-flex items-center gap-2 text-xs tracking-widest text-neon">
-          <span className="animate-glow-pulse size-1.5 rounded-full bg-neon" />
-          <span className="section-number">REQUESTS</span>
-        </p>
+        {t["requests.label"] !== "" && (
+          <p className="mono-nums inline-flex items-center gap-2 text-xs tracking-widest text-neon">
+            <span className="animate-glow-pulse size-1.5 rounded-full bg-neon" />
+            <span className="section-number">{t["requests.label"]}</span>
+          </p>
+        )}
         <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight">
-          איזה ניגון אתם רוצים לשמוע?
+          {t["requests.title"]}
         </h2>
-        <p className="mt-2 text-hero-foreground/65">
-          כתבו שם של שיר או ניגון, ונשתדל לנגן אותו בערב הקרוב.
-        </p>
+        {t["requests.subtitle"] !== "" && (
+          <p className="mt-2 text-hero-foreground/65">{t["requests.subtitle"]}</p>
+        )}
 
         {done ? (
           <div className="mt-8 rounded-2xl border border-neon/40 bg-white/5 p-7">
             <CircleCheck className="mx-auto size-9 text-neon" />
-            <p className="mt-3 text-lg font-bold">הבקשה נשלחה!</p>
+            <p className="mt-3 text-lg font-bold">{t["requests.done"]}</p>
             <button
               type="button"
               onClick={() => {
@@ -70,11 +73,16 @@ export function SongRequest(): ReactElement {
               }}
               className="mt-3 text-sm text-neon underline-offset-4 hover:underline"
             >
-              לבקש עוד שיר
+              {t["requests.again"]}
             </button>
           </div>
         ) : (
-          <form onSubmit={(e) => { void onSubmit(e); }} className="mt-7 grid gap-3">
+          <form
+            onSubmit={(e) => {
+              void onSubmit(e);
+            }}
+            className="mt-7 grid gap-3"
+          >
             <div className="text-right">
               <Label htmlFor="song" className="sr-only">
                 שם השיר
@@ -83,7 +91,7 @@ export function SongRequest(): ReactElement {
                 id="song"
                 value={song}
                 maxLength={120}
-                placeholder="שם השיר או הניגון"
+                placeholder={t["requests.songPlaceholder"]}
                 onChange={(e) => {
                   setSong(e.target.value);
                 }}
@@ -100,7 +108,7 @@ export function SongRequest(): ReactElement {
                   id="song-name"
                   value={name}
                   maxLength={60}
-                  placeholder="השם שלכם (לא חובה)"
+                  placeholder={t["requests.namePlaceholder"]}
                   onChange={(e) => {
                     setName(e.target.value);
                   }}
@@ -113,7 +121,7 @@ export function SongRequest(): ReactElement {
                 className="neon-glow inline-flex h-13 items-center justify-center gap-2 rounded-xl bg-neon px-7 font-bold text-ink transition-transform hover:scale-[1.03] disabled:opacity-60"
               >
                 <Send className="size-4" />
-                {sending ? "שולח…" : "שליחת בקשה"}
+                {sending ? "שולח…" : t["requests.send"]}
               </button>
             </div>
 
@@ -124,7 +132,7 @@ export function SongRequest(): ReactElement {
         )}
 
         <div className="mt-5 flex flex-wrap justify-center gap-2">
-          {POPULAR.map((item) => (
+          {lines(t["requests.popular"]).map((item) => (
             <button
               key={item}
               type="button"

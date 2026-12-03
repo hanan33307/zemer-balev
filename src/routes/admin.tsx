@@ -19,6 +19,7 @@ import type { ReactElement, SyntheticEvent } from "react";
 
 import { AdminDashboard } from "@/components/site/admin-dashboard";
 import { AboutPanel } from "@/components/site/about-panel";
+import { DesignPanel } from "@/components/site/design-panel";
 import { AdminNav, SITE_TABS } from "@/components/site/admin-nav";
 import { PraisePanel } from "@/components/site/praise-panel";
 import { SiteTabs } from "@/components/site/site-tabs";
@@ -456,15 +457,7 @@ function EventsPanel({
               <X className="size-5" />
             </button>
           </div>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            <Field
-              label="כותרת"
-              value={form.title}
-              onChange={(v) => {
-                setForm({ ...form, title: v });
-              }}
-              placeholder="ערב שירה וזיצים"
-            />
+          <div className="mt-4 grid gap-4">
             <Field
               label="כותרת משנה"
               value={form.kicker}
@@ -473,6 +466,31 @@ function EventsPanel({
               }}
               placeholder="ערב פתיחה"
             />
+            <Field
+              label="כותרת ראשית"
+              value={form.title}
+              onChange={(v) => {
+                setForm({ ...form, title: v });
+              }}
+              placeholder="ערב שירה וזיצים"
+            />
+          </div>
+
+          <div className="mt-4 grid gap-1.5">
+            <Label>תיאור האירוע</Label>
+            <Textarea
+              value={form.description}
+              maxLength={600}
+              rows={3}
+              placeholder="נתאסף כולנו להודות ולהלל…"
+              onChange={(e) => {
+                setForm({ ...form, description: e.target.value });
+              }}
+              className="bg-background"
+            />
+          </div>
+
+          <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             <Field
               label="טקסט שעה (אם עוד אין שעה)"
               value={form.timeLabel}
@@ -561,20 +579,6 @@ function EventsPanel({
             <p className="text-xs text-muted-foreground">
               מתמלא לבד מהתאריך שבחרתם. אפשר לערוך — למשל להוסיף שם פרשה.
             </p>
-          </div>
-
-          <div className="mt-4 grid gap-1.5">
-            <Label>תיאור האירוע</Label>
-            <Textarea
-              value={form.description}
-              maxLength={600}
-              rows={3}
-              placeholder="נתאסף כולנו להודות ולהלל…"
-              onChange={(e) => {
-                setForm({ ...form, description: e.target.value });
-              }}
-              className="bg-background"
-            />
           </div>
 
           <label className="mt-4 flex items-center gap-2 text-sm">
@@ -1551,6 +1555,7 @@ function AdminPage(): ReactElement {
               }}
             />
           )}
+          {tab === "design" && <DesignPanel data={data} />}
           {tab === "faq" && (
             <FaqPanel
               saved={data.faq}

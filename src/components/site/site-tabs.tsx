@@ -1,4 +1,4 @@
-import { CircleHelp, Heart, Info, Video } from "lucide-react";
+import { CircleHelp, Heart, Info, Palette, Video } from "lucide-react";
 import type { ReactElement } from "react";
 
 import type { AdminTab, Waiting } from "@/components/site/admin-nav";
@@ -8,9 +8,10 @@ const SECTIONS: Array<{ id: AdminTab; label: string; icon: typeof Info }> = [
   { id: "faq", label: "שאלות נפוצות", icon: CircleHelp },
   { id: "videos", label: "סרטונים", icon: Video },
   { id: "testimonials", label: "פירגונים", icon: Heart },
+  { id: "design", label: "עיצוב, טקסטים וסדר", icon: Palette },
 ];
 
-// The four parts of the public page that are edited under one menu entry.
+// The parts of the public page that are edited under one menu entry.
 export function SiteTabs({
   tab,
   waiting,
@@ -23,7 +24,7 @@ export function SiteTabs({
   return (
     <div className="mb-5">
       <h2 className="font-display text-xl font-bold">עריכת האתר</h2>
-      <div className="mt-3 grid grid-cols-2 gap-2 rounded-3xl bg-secondary p-2 lg:grid-cols-4">
+      <div className="mt-3 grid grid-cols-2 gap-2 rounded-3xl bg-secondary p-2 lg:grid-cols-5">
         {SECTIONS.map((section) => {
           const Icon = section.icon;
           const count = waiting[section.id] ?? 0;

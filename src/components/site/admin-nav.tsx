@@ -10,12 +10,19 @@ export type AdminTab =
   | "messages"
   | "songs"
   | "testimonials"
-  | "subscribers";
+  | "subscribers"
+  | "design";
 
 export type Waiting = Readonly<Partial<Record<AdminTab, number>>>;
 
 // The parts of the public page that share the "edit the site" entry.
-export const SITE_TABS: ReadonlyArray<AdminTab> = ["about", "faq", "videos", "testimonials"];
+export const SITE_TABS: ReadonlyArray<AdminTab> = [
+  "about",
+  "faq",
+  "videos",
+  "testimonials",
+  "design",
+];
 
 interface Item {
   id: AdminTab;

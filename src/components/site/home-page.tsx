@@ -1,0 +1,116 @@
+import { Fragment } from "react";
+import type { ReactElement } from "react";
+
+import { About } from "@/components/site/about";
+import { Contact } from "@/components/site/contact";
+import { useDesign } from "@/components/site/design-context";
+import { Faq } from "@/components/site/faq";
+import { Hero } from "@/components/site/hero";
+import { SiteFooter } from "@/components/site/site-footer";
+import { SiteHeader } from "@/components/site/site-header";
+import { SongRequest } from "@/components/site/song-request";
+import { Band } from "@/components/site/stage-decor";
+import { Subscribe } from "@/components/site/subscribe";
+import { Testimonials } from "@/components/site/testimonials";
+import { Upcoming } from "@/components/site/upcoming";
+import { Videos } from "@/components/site/videos";
+import type { PublicData } from "@/lib/api";
+import { TESTIMONIALS, VIDEOS } from "@/lib/content";
+import type { Testimonial, VideoClip } from "@/lib/content";
+import type { SectionId } from "@/lib/design";
+import { EVENTS, fromRow, upcoming } from "@/lib/events";
+import type { ShowEvent } from "@/lib/events";
+
+// The whole public page, with its parts in the order chosen in the admin area.
+export function HomePage({ data }: { data: PublicData }): ReactElement {
+  const design = useDesign();
+
+  const events: Array<ShowEvent> =
+    data.ready && data.events.length > 0 ? data.events.map(fromRow) : EVENTS;
+  const clips: Array<VideoClip> =
+    data.ready && data.videos.length > 0
+      ? data.videos.map((row) => ({ id: row.id, youtubeId: row.youtube_id, title: row.title }))
+      : VIDEOS;
+  const praise: Array<Testimonial> =
+    data.testimonials.length > 0
+      ? data.testimonials.map((row) => ({
+          id: row.id,
+          quote: row.quote,
+          name: row.name,
+          role: row.role ?? "",
+        }))
+      : TESTIMONIALS;
+
+  const list = upcoming(events, new Date());
+  const [next, ...rest] = list;
+  const shown = design.sections.filter((item) => !item.hidden).map((item) => item.id);
+  // With the opening card switched off, the nearest event belongs in the list.
+  const listed = shown.includes("next") ? rest : list;
+
+  // The contact section already leaves room above the sign-up box.
+  const afterContact = shown[shown.indexOf("subscribe") - 1] === "contact";
+  const parts: Record<SectionId, ReactElement | null> = {
+    next:
+      next === undefined ? (
+        <section id="top" className="console stage py-20 text-center text-hero-foreground">
+          <h1 className="font-display text-4xl font-extrabold">{design.texts["brand.name"]}</h1>
+          <p className="neon-text mt-3 font-display text-xl font-semibold">
+            {design.texts["brand.tagline"]}
+          </p>
+          <p className="mt-4 text-hero-foreground/70">{design.texts["hero.empty"]}</p>
+        </section>
+      ) : (
+        <Hero event={next} />
+      ),
+    events:
+      listed.length === 0 ? null : (
+        <Band>
+          <Upcoming events={listed} />
+        </Band>
+      ),
+    about: (
+      <Band tone="soft">
+        <About content={data.about} />
+      </Band>
+    ),
+    videos: (
+      <Band tone="stage">
+        <Videos clips={clips} shorts={data.shorts} />
+      </Band>
+    ),
+    testimonials: (
+      <Band tone="soft">
+        <Testimonials items={praise} />
+      </Band>
+    ),
+    requests: <SongRequest />,
+    contact: <Contact />,
+    subscribe: (
+      <Band className={afterContact ? "pb-14 sm:pb-20" : "py-14 sm:py-20"}>
+        <Subscribe />
+      </Band>
+    ),
+    faq:
+      data.faq.length === 0 ? null : (
+        <Band tone="soft">
+          <Faq items={data.faq} />
+        </Band>
+      ),
+  };
+
+  return (
+    <div>
+      <SiteHeader />
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="numbered-sections grid grid-cols-[minmax(0,1fr)]"
+      >
+        {shown.map((id) => (
+          <Fragment key={id}>{parts[id]}</Fragment>
+        ))}
+        <SiteFooter />
+      </main>
+    </div>
+  );
+}

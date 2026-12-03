@@ -1,0 +1,567 @@
+import { z } from "zod";
+
+import { SITE } from "@/lib/site";
+
+// Every fixed text on the public pages, as it was written before it became editable.
+// "{שם}" inside a text is replaced by the business name.
+export const TEXT_DEFAULTS = {
+  "brand.name": SITE.name,
+  "brand.shortName": SITE.shortName,
+  "brand.tagline": SITE.tagline,
+
+  "hero.badge": "LIVE MUSIC",
+  "hero.onAir": "ON AIR",
+  "hero.fallbackKicker": "האירוע הקרוב",
+  "hero.blurb": SITE.blurb,
+  "hero.empty": "התאריכים הבאים בדרך. השאירו פרטים ונעדכן אתכם ראשונים.",
+  "event.entry": "כניסה",
+  "event.waze": "ניווט בוויז",
+  "event.map": "הצגה במפה",
+  "event.remind": "תזכורת",
+  "event.share": "שיתוף האירוע",
+  "countdown.title": "T–MINUS",
+  "countdown.days": "ימים",
+  "countdown.hours": "שעות",
+  "countdown.minutes": "דקות",
+  "countdown.seconds": "שניות",
+  "countdown.now": "האירוע מתקיים עכשיו — מוזמנים להצטרף!",
+
+  "events.label": "SCHEDULE",
+  "events.title": "האירועים הבאים",
+  "events.subtitle": "כל הערבים הקרובים — שמרו את התאריך",
+
+  "about.label": "ABOUT",
+
+  "videos.label": "ARCHIVE",
+  "videos.title": "תיעודים מאירועים שלנו",
+  "videos.subtitle": "גוללים הצידה בין הסרטונים",
+  "videos.youtube": "ביוטיוב",
+
+  "praise.label": "FEEDBACK",
+  "praise.title": "פירגונים",
+  "praise.open": "רוצים לפרגן לנו?",
+  "praise.formTitle": "שלחו המלצה",
+  "praise.name": "השם שלכם",
+  "praise.role": "תיאור קצר",
+  "praise.rolePlaceholder": "למשל: אבי החתן",
+  "praise.quote": "ההמלצה",
+  "praise.quotePlaceholder": "ספרו איך היה…",
+  "praise.send": "שליחה",
+  "praise.cancel": "ביטול",
+  "praise.footnote": "ההמלצה תפורסם באתר רק אחרי שנעבור עליה.",
+  "praise.thanksTitle": "תודה רבה!",
+  "praise.thanksText": "ההמלצה התקבלה ותופיע באתר אחרי שנעבור עליה.",
+
+  "requests.label": "REQUESTS",
+  "requests.title": "איזה ניגון אתם רוצים לשמוע?",
+  "requests.subtitle": "כתבו שם של שיר או ניגון, ונשתדל לנגן אותו בערב הקרוב.",
+  "requests.songPlaceholder": "שם השיר או הניגון",
+  "requests.namePlaceholder": "השם שלכם (לא חובה)",
+  "requests.send": "שליחת בקשה",
+  "requests.done": "הבקשה נשלחה!",
+  "requests.again": "לבקש עוד שיר",
+  "requests.popular": "ניגון שמחה\nכי הנה כחומר\nממקומך\nניגון דביקות\nאנא בכח",
+
+  "contact.label": "CONTACT",
+  "contact.title": "רוצים לדבר איתנו?",
+  "contact.subtitle": "השאירו פרטים ונשתדל לחזור אליכם בהקדם.",
+  "contact.name": "שם",
+  "contact.phone": "טלפון",
+  "contact.email": "מייל",
+  "contact.body": "ההודעה",
+  "contact.bodyPlaceholder": "מתי האירוע, איפה, וכל מה שחשוב שנדע",
+  "contact.send": "שליחה",
+  "contact.doneTitle": "ההודעה נשלחה!",
+  "contact.doneText": "נחזור אליכם בהקדם.",
+
+  "subscribe.title": "שלא תפספסו ערב",
+  "subscribe.subtitle": "השאירו שם וכתובת מייל — נעדכן אתכם במייל לפני כל אירוע, בלי הצפה.",
+  "subscribe.name": "שם",
+  "subscribe.email": "מייל",
+  "subscribe.send": "עדכנו אותי",
+  "subscribe.done": "תודה! נרשמתם לעדכונים.",
+  "subscribe.footnote": "הכתובת נשמרת רק לעדכונים על אירועים, ואפשר לבקש להסיר בכל עת.",
+
+  "faq.label": "FAQ",
+  "faq.title": "שאלות נפוצות",
+
+  "footer.copyright": "{שם} · כל הזכויות שמורות",
+  "footer.accessibility": "הצהרת נגישות",
+  "footer.privacy": "מדיניות פרטיות",
+  "footer.credit": "האתר נערך ע״י חנן - עורכים את המציאות מחדש.",
+  "footer.admin": "ניהול",
+
+  "share.invite": "לכל הפרטים",
+  "share.title": "שיתוף האירוע",
+
+  "rsvp.prompt": "נשמח לדעת אם תגיעו. לחצו על התשובה שלכם:",
+  "rsvp.saved": "תודה, התשובה נרשמה. אפשר לשנות אותה כאן בכל עת.",
+  "rsvp.yes": 'בעז"ה אני מתכונן להגיע',
+  "rsvp.no": "לא אוכל להגיע הפעם",
+  "unsubscribe.prompt": "רוצים להפסיק לקבל הודעות על אירועים חדשים?",
+  "unsubscribe.button": "כן, להסיר אותי מהרשימה",
+  "unsubscribe.done": "הוסרתם מרשימת העדכונים ולא תקבלו מאיתנו עוד הודעות על אירועים חדשים.",
+  "page.back": "חזרה לאתר",
+
+  "privacy.title": "מדיניות פרטיות",
+  "privacy.intro": "כאן מוסבר איזה מידע נאסף באתר של {שם} ומה נעשה בו.",
+  "privacy.title1": "איזה מידע נאסף",
+  "privacy.items1": [
+    "טופס יצירת קשר: שם, טלפון, כתובת מייל ותוכן ההודעה.",
+    "בקשת שיר: שם השיר, ושם אם בחרתם לכתוב אותו.",
+    "פירגון: שם, תיאור קצר אם נכתב, ותוכן הפירגון. פירגון שאושר מתפרסם באתר עם השם והתיאור.",
+    "הרשמה לעדכונים: שם וכתובת מייל.",
+    "אישור הגעה: התשובה שבחרתם בקישור שקיבלתם במייל.",
+    "הגנה מפני שימוש לרעה: טביעה מוצפנת של כתובת האינטרנט, לצורך הגבלת מספר הניסיונות בזמן קצר.",
+  ].join("\n"),
+  "privacy.title2": "לשם מה המידע משמש",
+  "privacy.items2": [
+    "כדי לחזור אל מי שפנה, לשלוח עדכונים על אירועים למי שנרשם, להיערך לאירועים ולהגן על האתר.",
+    "אין חובה חוקית למסור מידע. בלי הפרטים המסומנים כנדרשים בטופס לא נוכל לטפל בפנייה.",
+    "איננו מוכרים את המידע.",
+  ].join("\n"),
+  "privacy.title3": "שירותים חיצוניים",
+  "privacy.items3": [
+    "האתר ומסד הנתונים מאוחסנים בשירותים של Lovable ושל ספקים הפועלים מטעמה.",
+    "המיילים נשלחים באמצעות שירותי Google.",
+    "הסרטונים והתמונות שלהם מגיעים מ-YouTube, והגופנים מ-Google Fonts. שירותים אלו עשויים לקבל מידע טכני מהמכשיר, כגון כתובת האינטרנט.",
+    "קישורים לניווט ולשיתוף מעבירים לאתרים חיצוניים, הפועלים לפי המדיניות שלהם.",
+  ].join("\n"),
+  "privacy.title4": "שמירה במכשיר שלכם",
+  "privacy.items4": [
+    "בחירת מצב התצוגה והגדרות הנגישות נשמרות בדפדפן שלכם.",
+    "ספק האחסון עשוי להציב עוגייה טכנית לצורכי אבטחה.",
+  ].join("\n"),
+  "privacy.title5": "הזכויות שלכם",
+  "privacy.items5": [
+    "אפשר לבקש לעיין במידע עליכם, לתקן אותו או למחוק אותו, דרך טופס יצירת הקשר באתר.",
+    "אפשר להסיר את עצמכם מרשימת העדכונים בכל עת, בקישור שבתחתית המייל.",
+  ].join("\n"),
+  "privacy.updated": "המדיניות עודכנה בתאריך 2 בדצמבר 2026.",
+
+  "access.title": "הצהרת נגישות",
+  "access.intro":
+    "ב{שם} חשוב לנו שכל אחד יוכל להשתמש באתר בנוחות ובכבוד, גם אנשים עם מוגבלות. אנו פועלים להנגיש את האתר בהתאם לתקנות שוויון זכויות לאנשים עם מוגבלות (התאמות נגישות לשירות), התשע״ג-2013, ולתקן הישראלי ת״י 5568 ברמה AA.",
+  "access.doneTitle": "התאמות שבוצעו באתר",
+  "access.done": [
+    "תפריט נגישות בפינה השמאלית התחתונה: הגדלת טקסט, ניגודיות גבוהה, גווני אפור, הדגשת קישורים, גופן קריא ועצירת אנימציות.",
+    "ניווט באמצעות מקלדת, כולל קישור דילוג לתוכן המרכזי וסימון ברור של הרכיב שבמיקוד.",
+    "אתר המותאם לתצוגה בטלפון נייד, בטאבלט ובמחשב.",
+    "כיווניות ושפה מוגדרות (עברית, מימין לשמאל), ותוויות לשדות הטפסים.",
+  ].join("\n"),
+  "access.limitsTitle": "מגבלות ידועות",
+  "access.limits":
+    "ייתכן שחלקים מסוימים באתר עדיין אינם מונגשים במלואם. בפרט, סרטונים המוטמעים מיוטיוב עשויים להיות ללא כתוביות או תיאור קולי.",
+  "access.contactTitle": "פנייה בנושא נגישות",
+  "access.contact":
+    "נתקלתם בקושי, או שאתם זקוקים להתאמה? נשמח לשמוע ולטפל. כדאי לציין באיזה עמוד הייתה הבעיה ובאיזה דפדפן או מכשיר השתמשתם.",
+  "access.coordinator": "",
+  "access.phone": "",
+  "access.email": "",
+  "access.formLink": "אפשר לפנות גם דרך טופס יצירת הקשר באתר.",
+  "access.updated": "ההצהרה עודכנה בתאריך 2 בדצמבר 2026.",
+};
+
+export type TextKey = keyof typeof TEXT_DEFAULTS;
+export type Texts = Record<TextKey, string>;
+
+export interface TextField {
+  key: TextKey;
+  label: string;
+  // "optional": may be emptied, and then it is not shown. "lines": one item per line.
+  kind?: "optional" | "lines" | "long";
+}
+
+export const TEXT_GROUPS: Array<{ title: string; fields: Array<TextField> }> = [
+  {
+    title: "שם העסק וסיסמה",
+    fields: [
+      { key: "brand.name", label: "שם העסק המלא" },
+      { key: "brand.shortName", label: "שם קצר (בראש האתר)" },
+      { key: "brand.tagline", label: "הסיסמה", kind: "optional" },
+    ],
+  },
+  {
+    title: "ראש הדף והאירוע הקרוב",
+    fields: [
+      { key: "hero.badge", label: "התווית שמעל השם", kind: "optional" },
+      { key: "hero.onAir", label: "התווית בפינת כרטיס האירוע", kind: "optional" },
+      { key: "hero.fallbackKicker", label: "כותרת הכרטיס כשאין כותרת משנה", kind: "optional" },
+      { key: "hero.blurb", label: "הפסקה שמתחת לכרטיס", kind: "optional" },
+      { key: "hero.empty", label: "ההודעה כשאין אירוע קרוב", kind: "long" },
+      { key: "event.entry", label: "המילה שלפני המחיר", kind: "optional" },
+    ],
+  },
+  {
+    title: "כפתורי האירוע והספירה לאחור",
+    fields: [
+      { key: "event.waze", label: "כפתור הניווט" },
+      { key: "event.map", label: "כפתור המפה" },
+      { key: "event.remind", label: "כפתור התזכורת" },
+      { key: "event.share", label: "כפתור השיתוף" },
+      { key: "share.title", label: "כותרת חלון השיתוף" },
+      { key: "share.invite", label: "השורה שלפני כתובת האתר בשיתוף" },
+      { key: "countdown.title", label: "כותרת הספירה לאחור", kind: "optional" },
+      { key: "countdown.days", label: "ימים" },
+      { key: "countdown.hours", label: "שעות" },
+      { key: "countdown.minutes", label: "דקות" },
+      { key: "countdown.seconds", label: "שניות" },
+      { key: "countdown.now", label: "ההודעה בזמן האירוע" },
+    ],
+  },
+  {
+    title: "כותרות האזורים",
+    fields: [
+      { key: "events.label", label: "אירועים: תווית קטנה", kind: "optional" },
+      { key: "events.title", label: "אירועים: כותרת" },
+      { key: "events.subtitle", label: "אירועים: שורת הסבר", kind: "optional" },
+      { key: "about.label", label: "אודות: תווית קטנה", kind: "optional" },
+      { key: "videos.label", label: "סרטונים: תווית קטנה", kind: "optional" },
+      { key: "videos.title", label: "סרטונים: כותרת" },
+      { key: "videos.subtitle", label: "סרטונים: שורת הסבר", kind: "optional" },
+      { key: "videos.youtube", label: "סרטונים: הקישור ליוטיוב" },
+      { key: "faq.label", label: "שאלות נפוצות: תווית קטנה", kind: "optional" },
+      { key: "faq.title", label: "שאלות נפוצות: כותרת" },
+    ],
+  },
+  {
+    title: "אזור הפירגונים והטופס שלו",
+    fields: [
+      { key: "praise.label", label: "תווית קטנה", kind: "optional" },
+      { key: "praise.title", label: "כותרת" },
+      { key: "praise.open", label: "כפתור פתיחת הטופס" },
+      { key: "praise.formTitle", label: "כותרת הטופס" },
+      { key: "praise.name", label: "שדה השם" },
+      { key: "praise.role", label: "שדה התיאור" },
+      { key: "praise.rolePlaceholder", label: "דוגמה בשדה התיאור", kind: "optional" },
+      { key: "praise.quote", label: "שדה הפירגון" },
+      { key: "praise.quotePlaceholder", label: "דוגמה בשדה הפירגון", kind: "optional" },
+      { key: "praise.send", label: "כפתור השליחה" },
+      { key: "praise.cancel", label: "כפתור הביטול" },
+      { key: "praise.footnote", label: "הערה מתחת לטופס", kind: "optional" },
+      { key: "praise.thanksTitle", label: "אחרי שליחה: כותרת" },
+      { key: "praise.thanksText", label: "אחרי שליחה: טקסט", kind: "optional" },
+    ],
+  },
+  {
+    title: "בקשות שירים",
+    fields: [
+      { key: "requests.label", label: "תווית קטנה", kind: "optional" },
+      { key: "requests.title", label: "כותרת" },
+      { key: "requests.subtitle", label: "שורת הסבר", kind: "optional" },
+      { key: "requests.songPlaceholder", label: "דוגמה בשדה השיר" },
+      { key: "requests.namePlaceholder", label: "דוגמה בשדה השם" },
+      { key: "requests.send", label: "כפתור השליחה" },
+      { key: "requests.done", label: "אחרי שליחה" },
+      { key: "requests.again", label: "כפתור בקשה נוספת" },
+      { key: "requests.popular", label: "ניגונים מוצעים (אחד בכל שורה)", kind: "lines" },
+    ],
+  },
+  {
+    title: "יצירת קשר",
+    fields: [
+      { key: "contact.label", label: "תווית קטנה", kind: "optional" },
+      { key: "contact.title", label: "כותרת" },
+      { key: "contact.subtitle", label: "שורת הסבר", kind: "optional" },
+      { key: "contact.name", label: "שדה השם" },
+      { key: "contact.phone", label: "שדה הטלפון" },
+      { key: "contact.email", label: "שדה המייל" },
+      { key: "contact.body", label: "שדה ההודעה" },
+      { key: "contact.bodyPlaceholder", label: "דוגמה בשדה ההודעה", kind: "optional" },
+      { key: "contact.send", label: "כפתור השליחה" },
+      { key: "contact.doneTitle", label: "אחרי שליחה: כותרת" },
+      { key: "contact.doneText", label: "אחרי שליחה: טקסט", kind: "optional" },
+    ],
+  },
+  {
+    title: "הרשמה לעדכונים",
+    fields: [
+      { key: "subscribe.title", label: "כותרת" },
+      { key: "subscribe.subtitle", label: "שורת הסבר", kind: "optional" },
+      { key: "subscribe.name", label: "שדה השם" },
+      { key: "subscribe.email", label: "שדה המייל" },
+      { key: "subscribe.send", label: "כפתור ההרשמה" },
+      { key: "subscribe.done", label: "אחרי הרשמה" },
+      { key: "subscribe.footnote", label: "הערה בתחתית", kind: "optional" },
+    ],
+  },
+  {
+    title: "תחתית האתר",
+    fields: [
+      { key: "footer.copyright", label: "שורת הזכויות (אחרי © והשנה)" },
+      { key: "footer.accessibility", label: "קישור הנגישות" },
+      { key: "footer.privacy", label: "קישור הפרטיות" },
+      { key: "footer.credit", label: "שורת הקרדיט", kind: "optional" },
+      { key: "footer.admin", label: "קישור הניהול" },
+    ],
+  },
+  {
+    title: "עמודי אישור הגעה והסרה",
+    fields: [
+      { key: "rsvp.prompt", label: "אישור הגעה: השאלה" },
+      { key: "rsvp.yes", label: "כפתור: מגיע" },
+      { key: "rsvp.no", label: "כפתור: לא מגיע" },
+      { key: "rsvp.saved", label: "אחרי תשובה" },
+      { key: "unsubscribe.prompt", label: "הסרה: השאלה" },
+      { key: "unsubscribe.button", label: "הסרה: הכפתור" },
+      { key: "unsubscribe.done", label: "הסרה: אחרי ההסרה", kind: "long" },
+      { key: "page.back", label: "קישור החזרה לאתר" },
+    ],
+  },
+  {
+    title: "עמוד מדיניות הפרטיות",
+    fields: [
+      { key: "privacy.title", label: "כותרת העמוד" },
+      { key: "privacy.intro", label: "פתיחה", kind: "long" },
+      { key: "privacy.title1", label: "כותרת חלק 1", kind: "optional" },
+      { key: "privacy.items1", label: "סעיפי חלק 1 (אחד בכל שורה)", kind: "lines" },
+      { key: "privacy.title2", label: "כותרת חלק 2", kind: "optional" },
+      { key: "privacy.items2", label: "סעיפי חלק 2", kind: "lines" },
+      { key: "privacy.title3", label: "כותרת חלק 3", kind: "optional" },
+      { key: "privacy.items3", label: "סעיפי חלק 3", kind: "lines" },
+      { key: "privacy.title4", label: "כותרת חלק 4", kind: "optional" },
+      { key: "privacy.items4", label: "סעיפי חלק 4", kind: "lines" },
+      { key: "privacy.title5", label: "כותרת חלק 5", kind: "optional" },
+      { key: "privacy.items5", label: "סעיפי חלק 5", kind: "lines" },
+      { key: "privacy.updated", label: "שורת העדכון", kind: "optional" },
+    ],
+  },
+  {
+    title: "עמוד הצהרת הנגישות",
+    fields: [
+      { key: "access.title", label: "כותרת העמוד" },
+      { key: "access.intro", label: "פתיחה", kind: "long" },
+      { key: "access.doneTitle", label: "כותרת ההתאמות" },
+      { key: "access.done", label: "ההתאמות (אחת בכל שורה)", kind: "lines" },
+      { key: "access.limitsTitle", label: "כותרת המגבלות", kind: "optional" },
+      { key: "access.limits", label: "המגבלות", kind: "optional" },
+      { key: "access.contactTitle", label: "כותרת הפנייה" },
+      { key: "access.contact", label: "טקסט הפנייה", kind: "long" },
+      { key: "access.coordinator", label: "שם רכז הנגישות", kind: "optional" },
+      { key: "access.phone", label: "טלפון הרכז", kind: "optional" },
+      { key: "access.email", label: "מייל הרכז", kind: "optional" },
+      { key: "access.formLink", label: "הקישור לטופס יצירת הקשר" },
+      { key: "access.updated", label: "שורת העדכון", kind: "optional" },
+    ],
+  },
+];
+
+export type SectionId =
+  | "next"
+  | "events"
+  | "about"
+  | "videos"
+  | "testimonials"
+  | "requests"
+  | "contact"
+  | "subscribe"
+  | "faq";
+
+// In the order the home page had before it could be changed.
+export const SECTIONS: Array<{ id: SectionId; label: string; anchor: string }> = [
+  { id: "next", label: "ראש הדף והאירוע הקרוב", anchor: "#top" },
+  { id: "events", label: "האירועים הבאים", anchor: "#events" },
+  { id: "about", label: "אודות", anchor: "#about" },
+  { id: "videos", label: "סרטונים", anchor: "#videos" },
+  { id: "testimonials", label: "פירגונים", anchor: "#testimonials" },
+  { id: "requests", label: "בקשות שירים", anchor: "#requests" },
+  { id: "contact", label: "יצירת קשר", anchor: "#contact" },
+  { id: "subscribe", label: "הרשמה לעדכונים", anchor: "#subscribe" },
+  { id: "faq", label: "שאלות נפוצות", anchor: "#faq" },
+];
+
+export type ShowKey =
+  "themeToggle" | "countdown" | "waze" | "map" | "remind" | "share" | "heroNotes" | "footerBadge";
+
+export const SHOW_OPTIONS: Array<{ key: ShowKey; label: string }> = [
+  { key: "themeToggle", label: "כפתור מצב כהה / בהיר" },
+  { key: "countdown", label: "ספירה לאחור באירוע הקרוב" },
+  { key: "waze", label: "כפתור ניווט בוויז" },
+  { key: "map", label: "כפתור הצגה במפה" },
+  { key: "remind", label: "כפתור תזכורת" },
+  { key: "share", label: "כפתור שיתוף" },
+  { key: "heroNotes", label: "תווים מרחפים בראש הדף" },
+  { key: "footerBadge", label: "הלוגו הגדול בתחתית" },
+];
+
+const SHOW_ALL: Record<ShowKey, boolean> = {
+  themeToggle: true,
+  countdown: true,
+  waze: true,
+  map: true,
+  remind: true,
+  share: true,
+  heroNotes: true,
+  footerBadge: true,
+};
+
+const SAFE_TARGET = /^(#|\/(?!\/)|https?:\/\/|mailto:|tel:)/u;
+
+const linkSchema = z.object({
+  id: z.string().min(1).max(60),
+  label: z
+    .string()
+    .trim()
+    .min(1, { message: "לכל כפתור צריך טקסט" })
+    .max(60, { message: "הטקסט של הכפתור ארוך מדי" }),
+  target: z.string().trim().max(300).regex(SAFE_TARGET, {
+    message: "כתובת של כפתור צריכה להתחיל ב-# או / או https:// או tel: או mailto:",
+  }),
+  hidden: z.boolean(),
+});
+
+export type SiteLink = z.infer<typeof linkSchema>;
+
+// A picture kept inside the settings themselves; empty means the original file.
+const imageSchema = z
+  .string()
+  .max(300_000, { message: "התמונה גדולה מדי" })
+  .regex(/^(data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+)?$/u, {
+    message: "קובץ התמונה לא תקין",
+  });
+
+export const designSchema = z.object({
+  texts: z
+    .record(z.string(), z.string().max(3000, { message: "אחד הטקסטים ארוך מדי" }))
+    .default({}),
+  sections: z
+    .array(z.object({ id: z.string().max(30), hidden: z.boolean() }))
+    .max(20)
+    .default([]),
+  nav: z.array(linkSchema).max(10, { message: "אפשר עד 10 קישורים בתפריט" }).optional(),
+  headerButton: linkSchema.optional(),
+  footer: z.array(linkSchema).max(6, { message: "אפשר עד 6 כפתורים בתחתית" }).optional(),
+  show: z.record(z.string(), z.boolean()).default({}),
+  logo: imageSchema.default(""),
+  badge: imageSchema.default(""),
+});
+
+export type StoredDesign = z.infer<typeof designSchema>;
+
+export interface Design {
+  texts: Texts;
+  sections: Array<{ id: SectionId; hidden: boolean }>;
+  nav: Array<SiteLink>;
+  headerButton: SiteLink;
+  footer: Array<SiteLink>;
+  show: Record<ShowKey, boolean>;
+  logo: string;
+  badge: string;
+}
+
+const DEFAULT_NAV: Array<SiteLink> = [
+  { id: "nav-events", label: "אירועים", target: "#events", hidden: false },
+  { id: "nav-videos", label: "תיעודים", target: "#videos", hidden: false },
+  { id: "nav-praise", label: "פירגונים", target: "#testimonials", hidden: false },
+  { id: "nav-contact", label: "צור קשר", target: "#contact", hidden: false },
+];
+
+const DEFAULT_HEADER_BUTTON: SiteLink = {
+  id: "header-button",
+  label: "רוצה לקבל הודעה שיש אירוע חדש?",
+  target: "#subscribe",
+  hidden: false,
+};
+
+const DEFAULT_FOOTER: Array<SiteLink> = [
+  { id: "footer-message", label: "שליחת הודעה", target: "#contact", hidden: false },
+  {
+    id: "footer-youtube",
+    label: "יוטיוב",
+    target: "https://www.youtube.com/channel/UCLgr-bi3sBu3OcxhSKxqF1A",
+    hidden: false,
+  },
+];
+
+const FIELDS: Array<TextField> = TEXT_GROUPS.flatMap((group) => group.fields);
+
+function resolveTexts(stored: Readonly<Record<string, string>>): Texts {
+  const texts: Texts = { ...TEXT_DEFAULTS };
+  for (const field of FIELDS) {
+    const value = stored[field.key];
+    if (value !== undefined && (value.trim().length > 0 || field.kind === "optional")) {
+      texts[field.key] = value.trim();
+    }
+  }
+  return texts;
+}
+
+function resolveSections(stored: StoredDesign["sections"]): Design["sections"] {
+  const result: Design["sections"] = [];
+  for (const item of stored) {
+    const known = SECTIONS.find((section) => section.id === item.id);
+    if (known !== undefined && !result.some((other) => other.id === known.id)) {
+      result.push({ id: known.id, hidden: item.hidden });
+    }
+  }
+  for (const section of SECTIONS) {
+    if (!result.some((other) => other.id === section.id)) {
+      result.push({ id: section.id, hidden: false });
+    }
+  }
+  return result;
+}
+
+// The full design the pages are drawn from: whatever was saved, over the original.
+export function resolveDesign(stored: StoredDesign): Design {
+  const show: Record<ShowKey, boolean> = { ...SHOW_ALL };
+  for (const option of SHOW_OPTIONS) {
+    show[option.key] = stored.show[option.key] ?? true;
+  }
+  return {
+    texts: resolveTexts(stored.texts),
+    sections: resolveSections(stored.sections),
+    nav: stored.nav ?? DEFAULT_NAV,
+    headerButton: stored.headerButton ?? DEFAULT_HEADER_BUTTON,
+    footer: stored.footer ?? DEFAULT_FOOTER,
+    show,
+    logo: stored.logo,
+    badge: stored.badge,
+  };
+}
+
+export const DEFAULT_DESIGN: Design = resolveDesign(designSchema.parse({}));
+
+export function parseDesign(value: string | null): Design {
+  if (value === null) {
+    return DEFAULT_DESIGN;
+  }
+  try {
+    const parsed = designSchema.safeParse(JSON.parse(value));
+    return parsed.success ? resolveDesign(parsed.data) : DEFAULT_DESIGN;
+  } catch {
+    return DEFAULT_DESIGN;
+  }
+}
+
+// Only the texts that differ from the original are stored.
+export type ChangedTexts = Partial<Texts>;
+
+export function changedTexts(texts: Readonly<Record<string, string>>): ChangedTexts {
+  return Object.fromEntries(
+    FIELDS.flatMap((field) => {
+      const value = texts[field.key];
+      return value === undefined || value === TEXT_DEFAULTS[field.key] ? [] : [[field.key, value]];
+    }),
+  );
+}
+
+export function withName(text: string, name: string): string {
+  return text.split("{שם}").join(name);
+}
+
+export function lines(text: string): Array<string> {
+  return [...new Set(text.split("\n").map((line) => line.trim()))].filter(
+    (line) => line.length > 0,
+  );
+}
+
+// A link inside the page that points at a section which is switched off is left out.
+export function visibleLinks(design: Design, links: Array<SiteLink>): Array<SiteLink> {
+  const off = new Set(
+    design.sections
+      .filter((item) => item.hidden)
+      .map((item) => SECTIONS.find((section) => section.id === item.id)?.anchor),
+  );
+  return links.filter((link) => !link.hidden && !off.has(link.target));
+}

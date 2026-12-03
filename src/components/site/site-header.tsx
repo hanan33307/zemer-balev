@@ -3,19 +3,16 @@ import { useEffect, useState } from "react";
 import type { ReactElement } from "react";
 
 import { BrandMark } from "@/components/site/brand";
+import { useDesign } from "@/components/site/design-context";
 import { ThemeToggle } from "@/components/site/theme-toggle";
-import { SITE } from "@/lib/site";
-
-const LINKS = [
-  { href: "#events", label: "אירועים" },
-  { href: "#videos", label: "תיעודים" },
-  { href: "#testimonials", label: "פירגונים" },
-  { href: "#contact", label: "צור קשר" },
-];
-
-const MOBILE_LINKS = [...LINKS, { href: "#subscribe", label: "רוצה לקבל הודעה שיש אירוע חדש?" }];
+import { visibleLinks } from "@/lib/design";
 
 export function SiteHeader(): ReactElement {
+  const design = useDesign();
+  const t = design.texts;
+  const links = visibleLinks(design, design.nav);
+  const [button] = visibleLinks(design, [design.headerButton]);
+  const menu = button === undefined ? links : [...links, button];
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -46,19 +43,19 @@ export function SiteHeader(): ReactElement {
           <BrandMark className="h-12 transition-transform duration-300 group-hover:scale-105" />
           <span className="flex flex-col leading-tight">
             <span className="font-display text-base font-extrabold tracking-tight sm:text-lg">
-              {SITE.shortName}
+              {t["brand.shortName"]}
             </span>
             <span className="mono-nums max-w-[46vw] truncate text-[10px] tracking-wider text-muted-foreground sm:max-w-none">
-              {SITE.tagline}
+              {t["brand.tagline"]}
             </span>
           </span>
         </a>
 
         <nav className="hidden items-center gap-6 text-sm font-medium lg:flex">
-          {LINKS.map((link) => (
+          {links.map((link) => (
             <a
-              key={link.href}
-              href={link.href}
+              key={link.id}
+              href={link.target}
               className="relative text-muted-foreground transition-colors hover:text-primary after:absolute after:-bottom-1.5 after:inset-x-0 after:h-px after:origin-right after:scale-x-0 after:bg-neon after:transition-transform after:duration-300 hover:after:scale-x-100"
             >
               {link.label}
@@ -67,14 +64,16 @@ export function SiteHeader(): ReactElement {
         </nav>
 
         <div className="flex items-center gap-2">
-          <ThemeToggle />
-          <a
-            href="#subscribe"
-            className="hidden h-10 items-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground transition-all hover:scale-[1.04] sm:inline-flex"
-          >
-            <Bell className="size-4" />
-            רוצה לקבל הודעה שיש אירוע חדש?
-          </a>
+          {design.show.themeToggle && <ThemeToggle />}
+          {button !== undefined && (
+            <a
+              href={button.target}
+              className="hidden h-10 items-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground transition-all hover:scale-[1.04] sm:inline-flex"
+            >
+              <Bell className="size-4" />
+              {button.label}
+            </a>
+          )}
           <button
             type="button"
             aria-label={menuOpen ? "סגירת התפריט" : "פתיחת התפריט"}
@@ -92,10 +91,10 @@ export function SiteHeader(): ReactElement {
       {menuOpen && (
         <nav className="border-t border-neon/20 bg-background px-4 pb-4 lg:hidden">
           <ul className="mx-auto grid max-w-6xl">
-            {MOBILE_LINKS.map((link) => (
-              <li key={link.href}>
+            {menu.map((link) => (
+              <li key={link.id}>
                 <a
-                  href={link.href}
+                  href={link.target}
                   onClick={() => {
                     setMenuOpen(false);
                   }}

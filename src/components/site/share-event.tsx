@@ -1,8 +1,10 @@
+import { useDesign } from "@/components/site/design-context";
 import { Copy, Download, Image as ImageIcon, Link, Share2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
 
 import type { ShowEvent } from "@/lib/events";
+import type { Design } from "@/lib/design";
 import { drawEventImage, shareText } from "@/lib/share-image";
 import { SITE } from "@/lib/site";
 
@@ -11,6 +13,8 @@ const ACTION =
   "inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-border px-4 text-sm font-semibold transition-colors hover:border-neon/60 hover:text-primary disabled:opacity-50";
 
 function ShareDialog({ event, onClose }: { event: ShowEvent; onClose: () => void }): ReactElement {
+  const design: Design = useDesign();
+  const t = design.texts;
   const dialog = useRef<HTMLDialogElement>(null);
   const [image, setImage] = useState<{ blob: Blob; url: string } | null>(null);
   const [text, setText] = useState("");
@@ -19,10 +23,10 @@ function ShareDialog({ event, onClose }: { event: ShowEvent; onClose: () => void
 
   useEffect(() => {
     dialog.current?.showModal();
-    setText(shareText(event, SITE.url));
+    setText(shareText(event, SITE.url, design));
     let url = "";
     let closed = false;
-    void drawEventImage(event).then(
+    void drawEventImage(event, design).then(
       (blob) => {
         if (blob !== null && !closed) {
           url = URL.createObjectURL(blob);
@@ -38,7 +42,7 @@ function ShareDialog({ event, onClose }: { event: ShowEvent; onClose: () => void
         URL.revokeObjectURL(url);
       }
     };
-  }, [event]);
+  }, [event, design]);
 
   // The picture is already drawn, so the clipboard is written straight from the click.
   async function copyImage(withLink: boolean): Promise<void> {
@@ -79,11 +83,11 @@ function ShareDialog({ event, onClose }: { event: ShowEvent; onClose: () => void
     <dialog
       ref={dialog}
       onClose={onClose}
-      aria-label="שיתוף האירוע"
+      aria-label={t["share.title"]}
       className="dark m-auto max-h-[92vh] w-[min(30rem,94vw)] overflow-y-auto rounded-3xl border border-neon/30 bg-card p-5 text-foreground backdrop:bg-black/70"
     >
       <div className="flex items-center justify-between">
-        <h2 className="font-display text-xl font-bold">שיתוף האירוע</h2>
+        <h2 className="font-display text-xl font-bold">{t["share.title"]}</h2>
         <button
           type="button"
           aria-label="סגירה"
@@ -181,6 +185,7 @@ export function ShareEvent({
   event: ShowEvent;
   className: string;
 }): ReactElement {
+  const t = useDesign().texts;
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -192,7 +197,7 @@ export function ShareEvent({
         className={className}
       >
         <Share2 className="size-5" />
-        שיתוף האירוע
+        {t["event.share"]}
       </button>
       {open && (
         <ShareDialog

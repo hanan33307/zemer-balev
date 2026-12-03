@@ -1,3 +1,4 @@
+import { useTexts } from "@/components/site/design-context";
 import { CircleCheck } from "lucide-react";
 import { useState } from "react";
 import type { ReactElement, SyntheticEvent } from "react";
@@ -8,6 +9,7 @@ import { subscribeToUpdates } from "@/lib/api";
 import { subscribeSchema } from "@/lib/subscribe";
 
 export function Subscribe(): ReactElement {
+  const t = useTexts();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [sending, setSending] = useState(false);
@@ -38,16 +40,18 @@ export function Subscribe(): ReactElement {
       className="signal-ring scroll-mt-24 rounded-[2rem] border border-neon/25 bg-card p-6 sm:p-10"
     >
       <div className="mx-auto max-w-2xl text-center">
-        <h2 className="font-display text-3xl font-extrabold tracking-tight">שלא תפספסו ערב</h2>
-        <p className="mt-2 text-muted-foreground">
-          השאירו שם וכתובת מייל — נעדכן אתכם במייל לפני כל אירוע, בלי הצפה.
-        </p>
+        <h2 className="font-display text-3xl font-extrabold tracking-tight">
+          {t["subscribe.title"]}
+        </h2>
+        {t["subscribe.subtitle"] !== "" && (
+          <p className="mt-2 text-muted-foreground">{t["subscribe.subtitle"]}</p>
+        )}
       </div>
 
       {done ? (
         <p className="mt-8 flex items-center justify-center gap-2 text-lg font-medium text-primary">
           <CircleCheck className="size-5" />
-          תודה! נרשמתם לעדכונים.
+          {t["subscribe.done"]}
         </p>
       ) : (
         <form
@@ -57,7 +61,7 @@ export function Subscribe(): ReactElement {
           className="mx-auto mt-7 grid max-w-2xl gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
         >
           <div className="grid gap-2 text-right">
-            <Label htmlFor="s-name">שם</Label>
+            <Label htmlFor="s-name">{t["subscribe.name"]}</Label>
             <Input
               id="s-name"
               value={name}
@@ -70,7 +74,7 @@ export function Subscribe(): ReactElement {
             />
           </div>
           <div className="grid gap-2 text-right">
-            <Label htmlFor="s-email">מייל</Label>
+            <Label htmlFor="s-email">{t["subscribe.email"]}</Label>
             <Input
               id="s-email"
               type="email"
@@ -89,7 +93,7 @@ export function Subscribe(): ReactElement {
             disabled={sending}
             className="neon-glow inline-flex h-12 items-center justify-center rounded-xl bg-primary px-6 font-semibold text-primary-foreground transition-transform hover:scale-[1.03] disabled:opacity-60"
           >
-            {sending ? "שולח…" : "עדכנו אותי"}
+            {sending ? "שולח…" : t["subscribe.send"]}
           </button>
         </form>
       )}
@@ -100,9 +104,9 @@ export function Subscribe(): ReactElement {
         </p>
       )}
 
-      <p className="mt-4 text-center text-xs text-muted-foreground">
-        הכתובת נשמרת רק לעדכונים על אירועים, ואפשר לבקש להסיר בכל עת.
-      </p>
+      {t["subscribe.footnote"] !== "" && (
+        <p className="mt-4 text-center text-xs text-muted-foreground">{t["subscribe.footnote"]}</p>
+      )}
     </section>
   );
 }
