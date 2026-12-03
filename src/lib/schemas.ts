@@ -85,6 +85,12 @@ export const testimonialSchema = z.object({
 
 export type TestimonialInput = z.infer<typeof testimonialSchema>;
 
+// What the owner writes or corrects in the admin area; the id is empty for a new one.
+export const adminPraiseSchema = testimonialSchema.extend({
+  id: z.uuid().nullable(),
+  approved: z.boolean(),
+});
+
 export const approvalSchema = z.object({ id: z.uuid(), approved: z.boolean() });
 
 export const adminCodeSchema = z.object({

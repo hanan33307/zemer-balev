@@ -3,7 +3,9 @@ import { deleteCookie, getCookie, getRequestHeader, setCookie } from "@tanstack/
 
 import { aboutSchema, DEFAULT_ABOUT } from "@/lib/about";
 import type { AboutContent } from "@/lib/about";
-import { DEFAULT_FAQ, faqSchema } from "@/lib/faq";
+import { aboutLibrarySchema, activeContent, libraryFor, singleVersion } from "@/lib/about-versions";
+import type { AboutLibrary } from "@/lib/about-versions";
+import { DEFAULT_FAQ, faqSchema, shownQuestions } from "@/lib/faq";
 import type { FaqItem } from "@/lib/faq";
 import type {
   EventRow,
@@ -14,6 +16,7 @@ import type {
 } from "@/lib/db.server";
 import {
   adminCodeSchema,
+  adminPraiseSchema,
   bulkEmailSchema,
   eventSchema,
   handledSchema,
@@ -45,6 +48,8 @@ export interface PublicData {
 }
 
 export interface AdminData {
+  aboutVersions: AboutLibrary;
+  seenPraise: Array<string>;
   about: AboutContent;
   faq: Array<FaqItem>;
   authorized: boolean;
@@ -231,19 +236,39 @@ async function readAbout(): Promise<AboutContent> {
   }
 }
 
-export const saveAbout = createServerFn({ method: "POST" })
-  .validator(aboutSchema)
+const ABOUT_VERSIONS_KEY = "about_versions";
+
+async function readAboutLibrary(live: AboutContent): Promise<AboutLibrary> {
+  const { appDb } = await import("@/lib/db.server");
+  const { data, error } = await appDb()
+    .from("site_settings")
+    .select("value")
+    .eq("key", ABOUT_VERSIONS_KEY)
+    .maybeSingle();
+  return libraryFor(error === null && data !== null ? data.value : null, live);
+}
+
+// Saves all the wordings, and puts the chosen one on the site.
+export const saveAboutLibrary = createServerFn({ method: "POST" })
+  .validator(aboutLibrarySchema)
   .handler(async ({ data }): Promise<ActionResult> => {
     if (!(await authorized())) {
       return { ok: false, error: DENIED };
     }
+    const live = activeContent(data);
     const { appDb } = await import("@/lib/db.server");
     try {
       const { error } = await appDb()
         .from("site_settings")
-        .upsert({ key: ABOUT_KEY, value: JSON.stringify(data) });
+        .upsert({ key: ABOUT_VERSIONS_KEY, value: JSON.stringify(data) });
       if (error !== null) {
         return { ok: false, error: failureText(error.message) };
+      }
+      const shown = await appDb()
+        .from("site_settings")
+        .upsert({ key: ABOUT_KEY, value: JSON.stringify(live) });
+      if (shown.error !== null) {
+        return { ok: false, error: failureText(shown.error.message) };
       }
       return { ok: true, error: "" };
     } catch {
@@ -367,7 +392,7 @@ export const loadPublicData = createServerFn({ method: "GET" }).handler(
       }
       return {
         about,
-        faq,
+        faq: shownQuestions(faq),
         events: eventsResult.data,
         videos: videosResult.data,
         shorts,
@@ -413,6 +438,55 @@ export const sendTestimonial = createServerFn({ method: "POST" })
     }
   });
 
+// Marks a praise as dealt with, so one that was left off the site stops counting as waiting.
+const SEEN_PREFIX = "praise-seen:";
+
+async function markSeen(id: string): Promise<void> {
+  const { appDb } = await import("@/lib/db.server");
+  await appDb()
+    .from("site_settings")
+    .upsert({ key: `${SEEN_PREFIX}${id}`, value: "yes" });
+}
+
+async function readSeen(): Promise<Array<string>> {
+  const { appDb } = await import("@/lib/db.server");
+  const { data, error } = await appDb()
+    .from("site_settings")
+    .select("key")
+    .like("key", `${SEEN_PREFIX}%`);
+  return error === null ? data.map((row) => row.key.slice(SEEN_PREFIX.length)) : [];
+}
+
+export const saveTestimonial = createServerFn({ method: "POST" })
+  .validator(adminPraiseSchema)
+  .handler(async ({ data }): Promise<ActionResult> => {
+    if (!(await authorized())) {
+      return { ok: false, error: DENIED };
+    }
+    const { appDb } = await import("@/lib/db.server");
+    const id = data.id ?? globalThis.crypto.randomUUID();
+    const row = {
+      name: data.name,
+      role: data.role.length > 0 ? data.role : null,
+      quote: data.quote,
+      approved: data.approved,
+    };
+    try {
+      const table = appDb().from("site_testimonials");
+      const { error } =
+        data.id === null
+          ? await table.insert({ id, ...row })
+          : await table.update(row).eq("id", id);
+      if (error !== null) {
+        return { ok: false, error: failureText(error.message) };
+      }
+      await markSeen(id);
+      return { ok: true, error: "" };
+    } catch {
+      return { ok: false, error: NOT_READY };
+    }
+  });
+
 export const approveTestimonial = createServerFn({ method: "POST" })
   .validator(approvalSchema)
   .handler(async ({ data }): Promise<ActionResult> => {
@@ -428,6 +502,7 @@ export const approveTestimonial = createServerFn({ method: "POST" })
       if (error !== null) {
         return { ok: false, error: failureText(error.message) };
       }
+      await markSeen(data.id);
       return { ok: true, error: "" };
     } catch {
       return { ok: false, error: NOT_READY };
@@ -597,6 +672,8 @@ export const loadAdminData = createServerFn({ method: "GET" }).handler(
   async (): Promise<AdminData> => {
     const empty: AdminData = {
       about: DEFAULT_ABOUT,
+      aboutVersions: singleVersion(DEFAULT_ABOUT),
+      seenPraise: [],
       faq: DEFAULT_FAQ,
       authorized: false,
       ready: false,
@@ -624,8 +701,11 @@ export const loadAdminData = createServerFn({ method: "GET" }).handler(
       if (messages.error !== null || events.error !== null || videos.error !== null) {
         return { ...empty, authorized: true, error: NOT_READY };
       }
+      const about = await readAbout();
       return {
-        about: await readAbout(),
+        about,
+        aboutVersions: await readAboutLibrary(about),
+        seenPraise: await readSeen(),
         faq: await readFaq(),
         authorized: true,
         ready: true,

@@ -1,14 +1,4 @@
-import {
-  CalendarDays,
-  CircleHelp,
-  Heart,
-  Info,
-  LayoutDashboard,
-  Mail,
-  Music,
-  Users,
-  Video,
-} from "lucide-react";
+import { CalendarDays, LayoutDashboard, Mail, Music, PanelsTopLeft, Users } from "lucide-react";
 import type { ReactElement } from "react";
 
 export type AdminTab =
@@ -24,8 +14,12 @@ export type AdminTab =
 
 export type Waiting = Readonly<Partial<Record<AdminTab, number>>>;
 
+// The parts of the public page that share the "edit the site" entry.
+export const SITE_TABS: ReadonlyArray<AdminTab> = ["about", "faq", "videos", "testimonials"];
+
 interface Item {
   id: AdminTab;
+  covers?: ReadonlyArray<AdminTab>;
   label: string;
   icon: typeof Mail;
 }
@@ -37,9 +31,7 @@ const GROUPS: Array<{ title: string; items: Array<Item> }> = [
     title: "תוכן האתר",
     items: [
       { id: "events", label: "אירועים", icon: CalendarDays },
-      { id: "videos", label: "סרטונים", icon: Video },
-      { id: "about", label: "אודות", icon: Info },
-      { id: "faq", label: "שאלות נפוצות", icon: CircleHelp },
+      { id: "about", label: "עריכת האתר", icon: PanelsTopLeft, covers: SITE_TABS },
     ],
   },
   {
@@ -47,7 +39,6 @@ const GROUPS: Array<{ title: string; items: Array<Item> }> = [
     items: [
       { id: "messages", label: "הודעות", icon: Mail },
       { id: "songs", label: "בקשות שירים", icon: Music },
-      { id: "testimonials", label: "פירגונים", icon: Heart },
       { id: "subscribers", label: "נרשמים", icon: Users },
     ],
   },
@@ -114,8 +105,11 @@ export function AdminNav({
               <NavButton
                 key={item.id}
                 item={item}
-                active={tab === item.id}
-                waiting={waiting[item.id] ?? 0}
+                active={(item.covers ?? [item.id]).includes(tab)}
+                waiting={(item.covers ?? [item.id]).reduce(
+                  (sum, id) => sum + (waiting[id] ?? 0),
+                  0,
+                )}
                 onPick={onPick}
               />
             ))}

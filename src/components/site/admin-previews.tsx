@@ -2,16 +2,19 @@ import { useState } from "react";
 import type { ReactElement } from "react";
 
 import { About } from "@/components/site/about";
+import { Faq } from "@/components/site/faq";
 import { Hero } from "@/components/site/hero";
 import { Band } from "@/components/site/stage-decor";
 import { Testimonials } from "@/components/site/testimonials";
 import { Upcoming } from "@/components/site/upcoming";
+import { Videos } from "@/components/site/videos";
 import type { AboutContent } from "@/lib/about";
-import { TESTIMONIALS } from "@/lib/content";
-import type { TestimonialRow } from "@/lib/db.server";
+import { TESTIMONIALS, VIDEOS } from "@/lib/content";
+import type { TestimonialRow, VideoRow } from "@/lib/db.server";
 import { emailPreviewHtml } from "@/lib/email-preview";
 import { fromRow } from "@/lib/events";
 import type { EventRowLike } from "@/lib/events";
+import type { FaqItem } from "@/lib/faq";
 import { SITE } from "@/lib/site";
 
 const HEADING = "px-4 pt-5 pb-2 text-sm font-semibold text-muted-foreground";
@@ -50,6 +53,38 @@ export function AboutPreview({ content }: { content: AboutContent }): ReactEleme
     <div inert>
       <Band tone="soft">
         <About content={content} />
+      </Band>
+    </div>
+  );
+}
+
+export function FaqPreview({ items }: { items: Array<FaqItem> }): ReactElement {
+  if (items.length === 0) {
+    return <p className="p-6">אף שאלה לא מסומנת להצגה, ולכן האזור לא יופיע באתר.</p>;
+  }
+  // The questions can be opened here, to read the answers.
+  return (
+    <Band tone="soft">
+      <Faq items={items} />
+    </Band>
+  );
+}
+
+export function VideosPreview({
+  rows,
+  shorts,
+}: {
+  rows: Array<VideoRow>;
+  shorts: Array<string>;
+}): ReactElement {
+  const clips =
+    rows.length === 0
+      ? VIDEOS
+      : rows.map((row) => ({ id: row.id, youtubeId: row.youtube_id, title: row.title }));
+  return (
+    <div inert>
+      <Band tone="stage">
+        <Videos clips={clips} shorts={shorts} />
       </Band>
     </div>
   );

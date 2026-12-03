@@ -1,12 +1,14 @@
-import { ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronUp, Copy, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import type { ReactElement, SyntheticEvent } from "react";
 
+import { FaqPreview } from "@/components/site/admin-previews";
+import { PreviewButton } from "@/components/site/preview-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { saveFaq } from "@/lib/api";
-import { DEFAULT_FAQ, faqSchema } from "@/lib/faq";
+import { DEFAULT_FAQ, faqSchema, shownQuestions } from "@/lib/faq";
 import type { FaqItem } from "@/lib/faq";
 
 const SMALL_BUTTON =
@@ -41,6 +43,12 @@ export function FaqPanel({
     change(next);
   }
 
+  function duplicate(index: number, item: FaqItem): void {
+    const next = [...items];
+    next.splice(index + 1, 0, { ...item, id: globalThis.crypto.randomUUID(), hidden: true });
+    change(next);
+  }
+
   async function submit(ev: SyntheticEvent<HTMLFormElement>): Promise<void> {
     ev.preventDefault();
     setError("");
@@ -70,11 +78,26 @@ export function FaqPanel({
     >
       <h3 className="font-display text-lg font-bold">עריכת "שאלות נפוצות"</h3>
       <p className="text-sm text-muted-foreground">
-        אחרי כל שינוי לוחצים "שמירה". אם מוחקים את כל השאלות, האזור לא יוצג באתר.
+        לכל שאלה בוחרים אם תוצג באתר. "שכפול" יוצר נוסח נוסף של אותה שאלה, מוסתר עד שתבחרו בו. אחרי
+        כל שינוי לוחצים "שמירה". כשאף שאלה לא מוצגת, האזור לא יופיע באתר.
       </p>
 
       {items.map((item, index) => (
-        <div key={item.id} className="grid gap-3 rounded-2xl border border-border p-4">
+        <div
+          key={item.id}
+          className={`grid gap-3 rounded-2xl border border-border p-4 ${item.hidden ? "border-dashed" : ""}`}
+        >
+          <label className="flex items-center gap-2 text-sm font-semibold">
+            <input
+              type="checkbox"
+              checked={!item.hidden}
+              onChange={(e) => {
+                update(item.id, { hidden: !e.target.checked });
+              }}
+              className="size-5 accent-[var(--neon)]"
+            />
+            {item.hidden ? "מוסתרת" : "מוצגת באתר"}
+          </label>
           <div className="grid gap-1.5">
             <Label htmlFor={`q-${item.id}`}>{`שאלה ${String(index + 1)}`}</Label>
             <Input
@@ -125,6 +148,17 @@ export function FaqPanel({
             </button>
             <button
               type="button"
+              disabled={items.length >= 30}
+              onClick={() => {
+                duplicate(index, item);
+              }}
+              className={SMALL_BUTTON}
+            >
+              <Copy className="size-4" />
+              שכפול
+            </button>
+            <button
+              type="button"
               onClick={() => {
                 change(items.filter((other) => other.id !== item.id));
               }}
@@ -140,7 +174,7 @@ export function FaqPanel({
       <button
         type="button"
         onClick={() => {
-          change([...items, { id: globalThis.crypto.randomUUID(), q: "", a: "" }]);
+          change([...items, { id: globalThis.crypto.randomUUID(), q: "", a: "", hidden: false }]);
         }}
         className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-dashed border-border font-medium"
       >
@@ -156,6 +190,9 @@ export function FaqPanel({
         >
           {busy ? "שומר…" : "שמירה"}
         </button>
+        <PreviewButton title={'תצוגה מקדימה של "שאלות נפוצות"'}>
+          <FaqPreview items={shownQuestions(items)} />
+        </PreviewButton>
         <button
           type="button"
           onClick={() => {
@@ -167,7 +204,9 @@ export function FaqPanel({
         </button>
       </div>
       {note.length > 0 && (
-        <p className="rounded-xl bg-primary/10 px-4 py-3 text-sm font-medium text-primary">{note}</p>
+        <p className="rounded-xl bg-primary/10 px-4 py-3 text-sm font-medium text-primary">
+          {note}
+        </p>
       )}
       {error.length > 0 && (
         <p role="alert" className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">

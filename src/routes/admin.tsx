@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import {
   ArrowRight,
+  CircleCheck,
   ChevronDown,
   ChevronUp,
-  CircleCheck,
   LogOut,
   Mail,
   Pencil,
@@ -18,13 +18,11 @@ import { useEffect, useRef, useState } from "react";
 import type { ReactElement, SyntheticEvent } from "react";
 
 import { AdminDashboard } from "@/components/site/admin-dashboard";
-import { AdminNav } from "@/components/site/admin-nav";
-import {
-  AboutPreview,
-  EmailPreview,
-  EventPreview,
-  PraisePreview,
-} from "@/components/site/admin-previews";
+import { AboutPanel } from "@/components/site/about-panel";
+import { AdminNav, SITE_TABS } from "@/components/site/admin-nav";
+import { PraisePanel } from "@/components/site/praise-panel";
+import { SiteTabs } from "@/components/site/site-tabs";
+import { EmailPreview, EventPreview, VideosPreview } from "@/components/site/admin-previews";
 import { PreviewButton } from "@/components/site/preview-button";
 import type { AdminTab } from "@/components/site/admin-nav";
 import { FaqPanel } from "@/components/site/faq-panel";
@@ -35,35 +33,26 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
   adminLogin,
-  approveTestimonial,
   adminLogout,
   closeCampaign,
   deleteEvent,
   deleteMessage,
   deleteSubscriber,
-  deleteTestimonial,
   deleteVideo,
   loadAdminData,
   loadMailStatus,
   markMessage,
-  saveAbout,
   saveEvent,
   saveVideo,
   setVideoShort,
   sendUpdateEmail,
 } from "@/lib/api";
 import type { AdminData, MailStatus } from "@/lib/api";
-import { aboutSchema, DEFAULT_ABOUT } from "@/lib/about";
-import type { AboutContent } from "@/lib/about";
+import { DEFAULT_ABOUT } from "@/lib/about";
+import { singleVersion } from "@/lib/about-versions";
 import { youtubeIdFromUrl, youtubeWatchUrl } from "@/lib/content";
 import { DEFAULT_FAQ } from "@/lib/faq";
-import type {
-  EventRow,
-  MessageRow,
-  SubscriberRow,
-  TestimonialRow,
-  VideoRow,
-} from "@/lib/db.server";
+import type { EventRow, MessageRow, SubscriberRow, VideoRow } from "@/lib/db.server";
 import { bulkEmailSchema, eventSchema, videoSchema } from "@/lib/schemas";
 import { SITE } from "@/lib/site";
 
@@ -77,6 +66,8 @@ export const Route = createFileRoute("/admin")({
 
 const EMPTY: AdminData = {
   about: DEFAULT_ABOUT,
+  aboutVersions: singleVersion(DEFAULT_ABOUT),
+  seenPraise: [],
   faq: DEFAULT_FAQ,
   authorized: false,
   ready: false,
@@ -875,12 +866,25 @@ function VideosPanel({
         </form>
       )}
 
+      <PreviewButton
+        title="תצוגה מקדימה של אזור הסרטונים"
+        label="תצוגה מקדימה של מה שמופיע באתר"
+        className="inline-flex h-11 items-center gap-2 justify-self-start rounded-xl border border-neon/60 px-5 font-medium text-primary"
+      >
+        <VideosPreview rows={videos.filter((row) => row.published)} shorts={shorts} />
+      </PreviewButton>
+      <p className="text-sm text-muted-foreground">
+        לכל סרטון בוחרים אם יוצג באתר. כשאף אחד לא מוצג, האתר מציג את הסרטונים הקבועים.
+      </p>
       <p className="text-sm text-muted-foreground">
         סדר הסרטונים כאן הוא גם סדר ההופעה באתר. אפשר לשנות עם החצים.
       </p>
       <ul className="grid gap-3">
         {videos.map((row, i) => (
-          <li key={row.id} className="flex items-center gap-3 rounded-2xl bg-card p-3">
+          <li
+            key={row.id}
+            className={`flex flex-wrap items-center gap-3 rounded-2xl bg-card p-3 ${row.published ? "" : "border border-dashed border-border"}`}
+          >
             <div className="flex shrink-0 flex-col gap-1">
               <button
                 type="button"
@@ -913,7 +917,32 @@ function VideosPanel({
               alt=""
               className="h-14 w-24 shrink-0 rounded-lg object-cover"
             />
-            <p className="min-w-0 flex-1 truncate font-medium">{row.title}</p>
+            <p className="min-w-32 flex-1 truncate font-medium">{row.title}</p>
+            <button
+              type="button"
+              aria-pressed={row.published}
+              onClick={() => {
+                runThen(
+                  saveVideo({
+                    data: {
+                      id: row.id,
+                      title: row.title,
+                      youtubeId: row.youtube_id,
+                      sortOrder: row.sort_order,
+                      published: !row.published,
+                    },
+                  }),
+                  onChanged,
+                );
+              }}
+              className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium ${
+                row.published
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border text-muted-foreground"
+              }`}
+            >
+              {row.published ? "מוצג באתר ✓" : "מוסתר"}
+            </button>
             <button
               type="button"
               aria-pressed={shorts.includes(row.youtube_id)}
@@ -1018,9 +1047,7 @@ function SubscribersPanel({
   }
 
   const sentSet: ReadonlySet<string> =
-    status !== null && status.campaign !== null
-      ? new Set(status.campaign.sent)
-      : new Set();
+    status !== null && status.campaign !== null ? new Set(status.campaign.sent) : new Set();
   const quota = status === null ? null : status.quota;
   const withEmail = rows.filter((r) => r.email !== null && r.email.length > 0);
   const chosenRows = withEmail.filter((r) => !skipped.has(r.id) && !sentSet.has(r.id));
@@ -1029,8 +1056,7 @@ function SubscribersPanel({
   const overQuota = quota !== null && chosenRows.length > quota;
   const sendRows = quota === null ? chosenRows : chosenRows.slice(0, quota);
   const addresses = chosenRows.map((r) => r.email ?? "").join(",");
-  const showAnswers =
-    status !== null && status.campaign !== null && status.campaign.rsvp;
+  const showAnswers = status !== null && status.campaign !== null && status.campaign.rsvp;
   const coming: ReadonlySet<string> = new Set(showAnswers ? status.coming : []);
   const notComing: ReadonlySet<string> = new Set(showAnswers ? status.notComing : []);
   const comingCount = rows.filter((r) => coming.has(r.id)).length;
@@ -1383,216 +1409,6 @@ function SubscribersPanel({
   );
 }
 
-function TestimonialsPanel({
-  rows,
-  onChanged,
-}: {
-  rows: Array<TestimonialRow>;
-  onChanged: () => void;
-}): ReactElement {
-  const whole = (
-    <PreviewButton
-      title="תצוגה מקדימה של אזור הפירגונים"
-      label="תצוגה מקדימה של מה שמופיע באתר"
-      className="inline-flex h-11 items-center gap-2 justify-self-start rounded-xl border border-neon/60 px-5 font-medium text-primary"
-    >
-      <PraisePreview rows={rows.filter((t) => t.approved)} />
-    </PreviewButton>
-  );
-  if (rows.length === 0) {
-    return (
-      <div className="grid gap-3">
-        {whole}
-        <p className="rounded-2xl bg-card p-6 text-muted-foreground">
-          אין עדיין פירגונים. כל עוד אין, האתר מציג את שלושת הפירגונים הקבועים.
-        </p>
-      </div>
-    );
-  }
-  return (
-    <ul className="grid gap-3">
-      <li className="grid">{whole}</li>
-      {rows.map((t) => (
-        <li
-          key={t.id}
-          className={
-            t.approved
-              ? "rounded-2xl border border-border bg-card p-5"
-              : "rounded-2xl border border-neon/50 bg-card p-5"
-          }
-        >
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <p className="font-bold">{t.name}</p>
-              {t.role !== null && t.role.length > 0 && (
-                <p className="text-sm text-muted-foreground">{t.role}</p>
-              )}
-            </div>
-            <span
-              className={
-                t.approved
-                  ? "rounded-full bg-secondary px-3 py-1 text-xs"
-                  : "rounded-full bg-neon/20 px-3 py-1 text-xs font-semibold text-primary"
-              }
-            >
-              {t.approved ? "מופיע באתר" : "ממתין לאישור"}
-            </span>
-          </div>
-          <p className="mt-3 whitespace-pre-wrap leading-relaxed">{t.quote}</p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <PreviewButton
-              title="תצוגה מקדימה של הפירגון"
-              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-neon/60 px-4 text-sm font-medium text-primary"
-            >
-              <PraisePreview rows={rows.filter((other) => other.approved || other.id === t.id)} />
-            </PreviewButton>
-            <button
-              type="button"
-              onClick={() => {
-                runThen(
-                  approveTestimonial({ data: { id: t.id, approved: !t.approved } }),
-                  onChanged,
-                );
-              }}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-secondary px-4 text-sm font-medium"
-            >
-              <CircleCheck className="size-4" />
-              {t.approved ? "הסרה מהאתר" : "אישור לפרסום"}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                runThen(deleteTestimonial({ data: { id: t.id } }), onChanged);
-              }}
-              className="inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-sm font-medium text-destructive hover:bg-destructive/10"
-            >
-              <Trash2 className="size-4" />
-              מחיקה
-            </button>
-          </div>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function AboutPanel({
-  saved,
-  onSaved,
-}: {
-  saved: AboutContent;
-  onSaved: (about: AboutContent) => void;
-}): ReactElement {
-  const [form, setForm] = useState<AboutContent>(saved);
-  const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState("");
-  const [error, setError] = useState("");
-
-  function change(patch: Partial<AboutContent>): void {
-    setNote("");
-    setForm((prev) => ({ ...prev, ...patch }));
-  }
-
-  async function submit(ev: SyntheticEvent<HTMLFormElement>): Promise<void> {
-    ev.preventDefault();
-    setError("");
-    setNote("");
-    const parsed = aboutSchema.safeParse(form);
-    if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? "נא לבדוק את הפרטים");
-      return;
-    }
-    setBusy(true);
-    const result = await saveAbout({ data: parsed.data });
-    setBusy(false);
-    if (!result.ok) {
-      setError(result.error);
-      return;
-    }
-    onSaved(parsed.data);
-    setNote("נשמר. השינוי כבר מופיע באתר (אחרי רענון העמוד).");
-  }
-
-  const areas: Array<{ key: "text" | "note" | "quote"; label: string; rows: number }> = [
-    { key: "text", label: "הטקסט הראשי", rows: 5 },
-    { key: "note", label: "שורה נוספת (אפשר להשאיר ריק)", rows: 3 },
-    { key: "quote", label: "הציטוט שבמסגרת (ריק = בלי מסגרת)", rows: 4 },
-  ];
-
-  return (
-    <form
-      onSubmit={(e) => {
-        void submit(e);
-      }}
-      className="grid gap-4 rounded-3xl border border-border bg-card p-6"
-    >
-      <h3 className="font-display text-lg font-bold">עריכת אזור "אודות"</h3>
-      <Field
-        label="כותרת"
-        value={form.title}
-        onChange={(title) => {
-          change({ title });
-        }}
-        placeholder={DEFAULT_ABOUT.title}
-      />
-      {areas.map((area) => (
-        <div key={area.key} className="grid gap-1.5">
-          <Label htmlFor={`about-${area.key}`}>{area.label}</Label>
-          <Textarea
-            id={`about-${area.key}`}
-            value={form[area.key]}
-            rows={area.rows}
-            onChange={(e) => {
-              change({ [area.key]: e.target.value });
-            }}
-            className="bg-background"
-          />
-        </div>
-      ))}
-      <Field
-        label="החתימה מתחת לציטוט"
-        value={form.signature}
-        onChange={(signature) => {
-          change({ signature });
-        }}
-        placeholder={DEFAULT_ABOUT.signature}
-      />
-
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="submit"
-          disabled={busy}
-          className="h-11 rounded-xl bg-primary px-6 font-semibold text-primary-foreground disabled:opacity-60"
-        >
-          {busy ? "שומר…" : "שמירה"}
-        </button>
-        <PreviewButton title={'תצוגה מקדימה של "אודות"'}>
-          <AboutPreview content={form} />
-        </PreviewButton>
-        <button
-          type="button"
-          onClick={() => {
-            change(DEFAULT_ABOUT);
-          }}
-          className="h-11 rounded-xl border border-border px-5 font-medium"
-        >
-          החזרת הטקסט המקורי
-        </button>
-      </div>
-      {note.length > 0 && (
-        <p className="rounded-xl bg-primary/10 px-4 py-3 text-sm font-medium text-primary">
-          {note}
-        </p>
-      )}
-      {error.length > 0 && (
-        <p role="alert" className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
-          {error}
-        </p>
-      )}
-    </form>
-  );
-}
-
 function AdminPage(): ReactElement {
   const [data, setData] = useState<AdminData>(EMPTY);
   const [loading, setLoading] = useState(true);
@@ -1649,7 +1465,9 @@ function AdminPage(): ReactElement {
   }
   const unread = generalMessages.filter((m) => !m.handled).length;
   const unreadSongs = songRequests.filter((m) => !m.handled).length;
-  const pendingPraise = data.testimonials.filter((t) => !t.approved).length;
+  const pendingPraise = data.testimonials.filter(
+    (t) => !t.approved && !data.seenPraise.includes(t.id),
+  ).length;
   const waiting = { messages: unread, songs: unreadSongs, testimonials: pendingPraise };
 
   function pick(next: AdminTab): void {
@@ -1724,11 +1542,12 @@ function AdminPage(): ReactElement {
               emptyText="אין עדיין בקשות שירים."
             />
           )}
+          {SITE_TABS.includes(tab) && <SiteTabs tab={tab} waiting={waiting} onPick={pick} />}
           {tab === "about" && (
             <AboutPanel
-              saved={data.about}
-              onSaved={(about) => {
-                setData((prev) => ({ ...prev, about }));
+              saved={data.aboutVersions}
+              onSaved={(aboutVersions, about) => {
+                setData((prev) => ({ ...prev, about, aboutVersions }));
               }}
             />
           )}
@@ -1748,7 +1567,7 @@ function AdminPage(): ReactElement {
             <SubscribersPanel rows={data.subscribers} onChanged={refresh} />
           )}
           {tab === "testimonials" && (
-            <TestimonialsPanel rows={data.testimonials} onChanged={refresh} />
+            <PraisePanel rows={data.testimonials} seen={data.seenPraise} onChanged={refresh} />
           )}
         </div>
       </div>

@@ -7,6 +7,7 @@ import type { WeekCount } from "@/lib/admin-stats";
 import { loadMailStatus } from "@/lib/api";
 import type { AdminData, MailStatus } from "@/lib/api";
 import type { MessageRow } from "@/lib/db.server";
+import { shownQuestions } from "@/lib/faq";
 import { formatDay, fromRow, timeText, upcoming, venueText } from "@/lib/events";
 
 const CARD = "rounded-3xl border border-border bg-card p-5";
@@ -229,7 +230,10 @@ export function AdminDashboard({
   const songs = data.messages.filter((m) => m.kind === songKind);
   const unread = messages.filter((m) => !m.handled).length;
   const unreadSongs = songs.filter((m) => !m.handled).length;
-  const pending = data.testimonials.filter((t) => !t.approved).length;
+  const pending = data.testimonials.filter(
+    (t) => !t.approved && !data.seenPraise.includes(t.id),
+  ).length;
+  const shownPraise = data.testimonials.filter((t) => t.approved).length;
   const published = data.events.filter((e) => e.published);
   const [next] = upcoming(
     published.map((row) => fromRow(row)),
@@ -259,10 +263,15 @@ export function AdminDashboard({
     {
       tab: "testimonials",
       label: "פירגונים באתר",
-      value: data.testimonials.length - pending,
+      value: shownPraise,
       hint: `${String(pending)} ממתינים`,
     },
-    { tab: "faq", label: "שאלות נפוצות", value: data.faq.length, hint: "מוצגות באתר" },
+    {
+      tab: "faq",
+      label: "שאלות נפוצות",
+      value: shownQuestions(data.faq).length,
+      hint: "מוצגות באתר",
+    },
   ];
 
   return (
