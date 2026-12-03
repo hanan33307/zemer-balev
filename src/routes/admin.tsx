@@ -9,8 +9,10 @@ import {
   Pencil,
   Plus,
   RefreshCw,
+  RotateCcw,
   Trash2,
   Video as VideoIcon,
+  X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { ReactElement, SyntheticEvent } from "react";
@@ -55,7 +57,9 @@ import { SITE } from "@/lib/site";
 
 export const Route = createFileRoute("/admin")({
   staticData: { sitemap: false },
-  head: () => ({ meta: [{ title: `ניהול · ${SITE.name}` }, { name: "robots", content: "noindex" }] }),
+  head: () => ({
+    meta: [{ title: `ניהול · ${SITE.name}` }, { name: "robots", content: "noindex" }],
+  }),
   component: AdminPage,
 });
 
@@ -236,9 +240,9 @@ function Login({
           )}
           {cookieBlocked && (
             <p className="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm leading-relaxed">
-              הקוד התקבל, אבל הדפדפן חסם את שמירת ההתחברות. זה קורה כשפותחים את אזור
-              הניהול בתוך התצוגה המקדימה של Lovable. פתחו את כתובת האתר בלשונית רגילה
-              בדפדפן, והוסיפו <span dir="ltr">/admin</span> בסוף.
+              הקוד התקבל, אבל הדפדפן חסם את שמירת ההתחברות. זה קורה כשפותחים את אזור הניהול בתוך
+              התצוגה המקדימה של Lovable. פתחו את כתובת האתר בלשונית רגילה בדפדפן, והוסיפו{" "}
+              <span dir="ltr">/admin</span> בסוף.
             </p>
           )}
           <button
@@ -348,6 +352,33 @@ function EventsPanel({
   const [form, setForm] = useState<EventForm>(BLANK_EVENT);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  function show(next: EventForm): void {
+    setForm(next);
+    setError("");
+    setOpen(true);
+  }
+
+  function close(): void {
+    setForm(BLANK_EVENT);
+    setError("");
+    setOpen(false);
+  }
+
+  // A new event goes back to empty; an edited one goes back to what is saved.
+  function resetFields(): void {
+    const saved = events.find((row) => row.id === form.id);
+    show(saved === undefined ? BLANK_EVENT : eventToForm(saved));
+  }
+
+  // The form appears above the list, so bring it into view once it is on the page.
+  useEffect(() => {
+    if (open) {
+      formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [open, form.id]);
 
   async function submit(ev: SyntheticEvent<HTMLFormElement>): Promise<void> {
     ev.preventDefault();
@@ -366,180 +397,215 @@ function EventsPanel({
       setError(result.error);
       return;
     }
-    setForm(BLANK_EVENT);
+    close();
     onChanged();
   }
 
   return (
     <div className="grid gap-6">
-      <form
-        onSubmit={(e) => { void submit(e); }}
-        className="rounded-3xl border border-border bg-card p-6"
-      >
-        <h3 className="font-display text-lg font-bold">
-          {form.id === null ? "הוספת אירוע" : "עריכת אירוע"}
-        </h3>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <Field
-            label="כותרת"
-            value={form.title}
-            onChange={(v) => {
-              setForm({ ...form, title: v });
-            }}
-            placeholder="ערב שירה וזיצים"
-          />
-          <Field
-            label="כותרת משנה"
-            value={form.kicker}
-            onChange={(v) => {
-              setForm({ ...form, kicker: v });
-            }}
-            placeholder="ערב פתיחה"
-          />
-          <Field
-            label="טקסט שעה (אם עוד אין שעה)"
-            value={form.timeLabel}
-            onChange={(v) => {
-              setForm({ ...form, timeLabel: v });
-            }}
-            placeholder="השעה תפורסם בהמשך"
-          />
-          <Field
-            label="פתיחת דלתות"
-            value={form.doors}
-            onChange={(v) => {
-              setForm({ ...form, doors: v });
-            }}
-            placeholder="20:00"
-          />
-          <Field
-            label="שם המקום"
-            value={form.venue}
-            onChange={(v) => {
-              setForm({ ...form, venue: v });
-            }}
-          />
-          <Field
-            label="עיר"
-            value={form.city}
-            onChange={(v) => {
-              setForm({ ...form, city: v });
-            }}
-          />
-          <Field
-            label="כתובת מלאה (לוויז)"
-            value={form.address}
-            onChange={(v) => {
-              setForm({ ...form, address: v });
-            }}
-          />
-          <Field
-            label="מחיר כניסה"
-            value={form.price}
-            onChange={(v) => {
-              setForm({ ...form, price: v });
-            }}
-            placeholder="₪60"
-          />
-          <Field
-            label="משתתפים (מופרד בפסיק)"
-            value={form.lineup}
-            onChange={(v) => {
-              setForm({ ...form, lineup: v });
-            }}
-          />
-          <Field
-            label="הערה"
-            value={form.note}
-            onChange={(v) => {
-              setForm({ ...form, note: v });
-            }}
-            placeholder="פרטים נוספים יבואו בהמשך…"
-          />
-        </div>
-
-        <div className="mt-4">
-          <HebrewDateField
-            value={form.starts}
-            onChange={(v) => {
-              setForm((prev) => ({ ...prev, starts: v }));
-            }}
-            onLabel={(label) => {
-              setForm((prev) => (prev.labelTouched ? prev : { ...prev, dateLabel: label }));
-            }}
-          />
-        </div>
-
-        <div className="mt-4 grid gap-1.5">
-          <Label>תאריך להצגה באתר</Label>
-          <Input
-            value={form.dateLabel}
-            maxLength={120}
-            placeholder="מוצ״ש פרשת מקץ · ב׳ טבת · 12.12"
-            onChange={(e) => {
-              setForm({ ...form, dateLabel: e.target.value, labelTouched: true });
-            }}
-            className="h-11 bg-background"
-          />
-          <p className="text-xs text-muted-foreground">
-            מתמלא לבד מהתאריך שבחרתם. אפשר לערוך — למשל להוסיף שם פרשה.
-          </p>
-        </div>
-
-        <div className="mt-4 grid gap-1.5">
-          <Label>תיאור האירוע</Label>
-          <Textarea
-            value={form.description}
-            maxLength={600}
-            rows={3}
-            placeholder="נתאסף כולנו להודות ולהלל…"
-            onChange={(e) => {
-              setForm({ ...form, description: e.target.value });
-            }}
-            className="bg-background"
-          />
-        </div>
-
-        <label className="mt-4 flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={form.published}
-            onChange={(e) => {
-              setForm({ ...form, published: e.target.checked });
-            }}
-            className="size-4"
-          />
-          מוצג באתר
-        </label>
-
-        {error.length > 0 && (
-          <p className="mt-4 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
-            {error}
-          </p>
-        )}
-
-        <div className="mt-5 flex gap-2">
-          <button
-            type="submit"
-            disabled={busy}
-            className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-6 font-semibold text-primary-foreground disabled:opacity-60"
-          >
-            <Plus className="size-4" />
-            {busy ? "שומר…" : "שמירה"}
-          </button>
-          {form.id !== null && (
+      {!open && (
+        <button
+          type="button"
+          onClick={() => {
+            show(BLANK_EVENT);
+          }}
+          className="inline-flex h-12 items-center justify-center gap-2 justify-self-start rounded-xl bg-primary px-6 font-semibold text-primary-foreground"
+        >
+          <Plus className="size-4" />
+          הוספת אירוע חדש
+        </button>
+      )}
+      {open && (
+        <form
+          ref={formRef}
+          onSubmit={(e) => {
+            void submit(e);
+          }}
+          className="rounded-3xl border border-border bg-card p-6"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="font-display text-lg font-bold">
+              {form.id === null ? "הוספת אירוע" : "עריכת אירוע"}
+            </h3>
             <button
               type="button"
-              onClick={() => {
-                setForm(BLANK_EVENT);
+              onClick={close}
+              aria-label="סגירה"
+              className="inline-flex size-10 items-center justify-center rounded-full border border-border"
+            >
+              <X className="size-5" />
+            </button>
+          </div>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <Field
+              label="כותרת"
+              value={form.title}
+              onChange={(v) => {
+                setForm({ ...form, title: v });
               }}
+              placeholder="ערב שירה וזיצים"
+            />
+            <Field
+              label="כותרת משנה"
+              value={form.kicker}
+              onChange={(v) => {
+                setForm({ ...form, kicker: v });
+              }}
+              placeholder="ערב פתיחה"
+            />
+            <Field
+              label="טקסט שעה (אם עוד אין שעה)"
+              value={form.timeLabel}
+              onChange={(v) => {
+                setForm({ ...form, timeLabel: v });
+              }}
+              placeholder="השעה תפורסם בהמשך"
+            />
+            <Field
+              label="פתיחת דלתות"
+              value={form.doors}
+              onChange={(v) => {
+                setForm({ ...form, doors: v });
+              }}
+              placeholder="20:00"
+            />
+            <Field
+              label="שם המקום"
+              value={form.venue}
+              onChange={(v) => {
+                setForm({ ...form, venue: v });
+              }}
+            />
+            <Field
+              label="עיר"
+              value={form.city}
+              onChange={(v) => {
+                setForm({ ...form, city: v });
+              }}
+            />
+            <Field
+              label="כתובת מלאה (לוויז)"
+              value={form.address}
+              onChange={(v) => {
+                setForm({ ...form, address: v });
+              }}
+            />
+            <Field
+              label="מחיר כניסה"
+              value={form.price}
+              onChange={(v) => {
+                setForm({ ...form, price: v });
+              }}
+              placeholder="₪60"
+            />
+            <Field
+              label="משתתפים (מופרד בפסיק)"
+              value={form.lineup}
+              onChange={(v) => {
+                setForm({ ...form, lineup: v });
+              }}
+            />
+            <Field
+              label="הערה"
+              value={form.note}
+              onChange={(v) => {
+                setForm({ ...form, note: v });
+              }}
+              placeholder="פרטים נוספים יבואו בהמשך…"
+            />
+          </div>
+
+          <div className="mt-4">
+            <HebrewDateField
+              value={form.starts}
+              onChange={(v) => {
+                setForm((prev) => ({ ...prev, starts: v }));
+              }}
+              onLabel={(label) => {
+                setForm((prev) => (prev.labelTouched ? prev : { ...prev, dateLabel: label }));
+              }}
+            />
+          </div>
+
+          <div className="mt-4 grid gap-1.5">
+            <Label>תאריך להצגה באתר</Label>
+            <Input
+              value={form.dateLabel}
+              maxLength={120}
+              placeholder="מוצ״ש פרשת מקץ · ב׳ טבת · 12.12"
+              onChange={(e) => {
+                setForm({ ...form, dateLabel: e.target.value, labelTouched: true });
+              }}
+              className="h-11 bg-background"
+            />
+            <p className="text-xs text-muted-foreground">
+              מתמלא לבד מהתאריך שבחרתם. אפשר לערוך — למשל להוסיף שם פרשה.
+            </p>
+          </div>
+
+          <div className="mt-4 grid gap-1.5">
+            <Label>תיאור האירוע</Label>
+            <Textarea
+              value={form.description}
+              maxLength={600}
+              rows={3}
+              placeholder="נתאסף כולנו להודות ולהלל…"
+              onChange={(e) => {
+                setForm({ ...form, description: e.target.value });
+              }}
+              className="bg-background"
+            />
+          </div>
+
+          <label className="mt-4 flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={form.published}
+              onChange={(e) => {
+                setForm({ ...form, published: e.target.checked });
+              }}
+              className="size-4"
+            />
+            מוצג באתר
+          </label>
+
+          {error.length > 0 && (
+            <p className="mt-4 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
+              {error}
+            </p>
+          )}
+
+          <div className="mt-5 flex flex-wrap gap-2">
+            <button
+              type="submit"
+              disabled={busy}
+              className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-6 font-semibold text-primary-foreground disabled:opacity-60"
+            >
+              <Plus className="size-4" />
+              {busy ? "שומר…" : "שמירה"}
+            </button>
+            <button
+              type="button"
+              onClick={resetFields}
+              className="inline-flex h-11 items-center gap-2 rounded-xl border border-border px-5 font-medium"
+            >
+              <RotateCcw className="size-4" />
+              איפוס שדות
+            </button>
+            <button
+              type="button"
+              onClick={close}
               className="h-11 rounded-xl border border-border px-5 font-medium"
             >
-              ביטול
+              סגירה
             </button>
-          )}
-        </div>
-      </form>
+          </div>
+        </form>
+      )}
+
+      {events.length === 0 && (
+        <p className="rounded-2xl bg-card p-6 text-muted-foreground">אין עדיין אירועים.</p>
+      )}
 
       <ul className="grid gap-3">
         {events.map((row) => (
@@ -564,7 +630,7 @@ function EventsPanel({
               <button
                 type="button"
                 onClick={() => {
-                  setForm(eventToForm(row));
+                  show(eventToForm(row));
                 }}
                 className="inline-flex h-9 items-center gap-1.5 rounded-full bg-secondary px-4 text-sm"
               >
@@ -574,6 +640,9 @@ function EventsPanel({
               <button
                 type="button"
                 onClick={() => {
+                  if (form.id === row.id) {
+                    close();
+                  }
                   runThen(deleteEvent({ data: { id: row.id } }), onChanged);
                 }}
                 className="inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-sm text-destructive hover:bg-destructive/10"
@@ -694,7 +763,9 @@ function VideosPanel({
     <div className="grid gap-6">
       <form
         ref={formRef}
-        onSubmit={(e) => { void submit(e); }}
+        onSubmit={(e) => {
+          void submit(e);
+        }}
         className="rounded-3xl border border-border bg-card p-6"
       >
         <h3 className="font-display text-lg font-bold">
@@ -899,7 +970,8 @@ function SubscribersPanel({
   const overQuota = quota !== null && chosenRows.length > quota;
   const sendRows = quota === null ? chosenRows : chosenRows.slice(0, quota);
   const addresses = chosenRows.map((r) => r.email ?? "").join(",");
-  const showAnswers = status !== null && status.campaign !== null && status.campaign.rsvp && !newCampaign;
+  const showAnswers =
+    status !== null && status.campaign !== null && status.campaign.rsvp && !newCampaign;
   const coming: ReadonlySet<string> = new Set(showAnswers ? status.coming : []);
   const notComing: ReadonlySet<string> = new Set(showAnswers ? status.notComing : []);
   const comingCount = rows.filter((r) => coming.has(r.id)).length;
@@ -1038,8 +1110,8 @@ function SubscribersPanel({
         <div className="rounded-3xl border border-border bg-card p-6">
           <h3 className="font-display text-lg font-bold">שליחת הודעה לנרשמים</h3>
           <p className="mt-1 text-sm text-muted-foreground">
-            כל נרשם מקבל מייל אישי עם קישור להסרה מהרשימה. מכסת השליחה היומית של גוגל מוגבלת,
-            לכן אפשר לשלוח בכמה ימים: האתר זוכר למי כבר נשלח ומדלג עליהם.
+            כל נרשם מקבל מייל אישי עם קישור להסרה מהרשימה. מכסת השליחה היומית של גוגל מוגבלת, לכן
+            אפשר לשלוח בכמה ימים: האתר זוכר למי כבר נשלח ומדלג עליהם.
           </p>
 
           <div className="mt-4 grid gap-4">
@@ -1289,7 +1361,10 @@ function TestimonialsPanel({
             <button
               type="button"
               onClick={() => {
-                runThen(approveTestimonial({ data: { id: t.id, approved: !t.approved } }), onChanged);
+                runThen(
+                  approveTestimonial({ data: { id: t.id, approved: !t.approved } }),
+                  onChanged,
+                );
               }}
               className="inline-flex h-9 items-center gap-1.5 rounded-full bg-secondary px-4 text-sm font-medium"
             >
@@ -1414,7 +1489,9 @@ function AboutPanel({
         </button>
       </div>
       {note.length > 0 && (
-        <p className="rounded-xl bg-primary/10 px-4 py-3 text-sm font-medium text-primary">{note}</p>
+        <p className="rounded-xl bg-primary/10 px-4 py-3 text-sm font-medium text-primary">
+          {note}
+        </p>
       )}
       {error.length > 0 && (
         <p role="alert" className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
@@ -1425,7 +1502,8 @@ function AboutPanel({
   );
 }
 
-type Tab = "faq" | "about" | "messages" | "songs" | "events" | "videos" | "subscribers" | "testimonials";
+type Tab =
+  "faq" | "about" | "messages" | "songs" | "events" | "videos" | "subscribers" | "testimonials";
 
 function AdminPage(): ReactElement {
   const [data, setData] = useState<AdminData>(EMPTY);
@@ -1485,13 +1563,19 @@ function AdminPage(): ReactElement {
   const pendingPraise = data.testimonials.filter((t) => !t.approved).length;
   const TABS: Array<{ id: Tab; label: string }> = [
     { id: "messages", label: unread > 0 ? `הודעות (${String(unread)})` : "הודעות" },
-    { id: "songs", label: unreadSongs > 0 ? `בקשות שירים (${String(unreadSongs)})` : "בקשות שירים" },
+    {
+      id: "songs",
+      label: unreadSongs > 0 ? `בקשות שירים (${String(unreadSongs)})` : "בקשות שירים",
+    },
     { id: "events", label: "אירועים" },
     { id: "about", label: "אודות" },
     { id: "faq", label: "שאלות נפוצות" },
     { id: "videos", label: "סרטונים" },
     { id: "subscribers", label: "נרשמים" },
-    { id: "testimonials", label: pendingPraise > 0 ? `המלצות (${String(pendingPraise)})` : "המלצות" },
+    {
+      id: "testimonials",
+      label: pendingPraise > 0 ? `המלצות (${String(pendingPraise)})` : "המלצות",
+    },
   ];
 
   return (
@@ -1559,10 +1643,18 @@ function AdminPage(): ReactElement {
 
       <div className="mt-6">
         {tab === "messages" && (
-          <MessagesPanel messages={generalMessages} onChanged={refresh} emptyText="אין עדיין הודעות." />
+          <MessagesPanel
+            messages={generalMessages}
+            onChanged={refresh}
+            emptyText="אין עדיין הודעות."
+          />
         )}
         {tab === "songs" && (
-          <MessagesPanel messages={songRequests} onChanged={refresh} emptyText="אין עדיין בקשות שירים." />
+          <MessagesPanel
+            messages={songRequests}
+            onChanged={refresh}
+            emptyText="אין עדיין בקשות שירים."
+          />
         )}
         {tab === "about" && (
           <AboutPanel
@@ -1581,10 +1673,10 @@ function AdminPage(): ReactElement {
           />
         )}
         {tab === "events" && <EventsPanel events={data.events} onChanged={refresh} />}
-        {tab === "videos" && <VideosPanel videos={data.videos} shorts={data.shorts} onChanged={refresh} />}
-        {tab === "subscribers" && (
-          <SubscribersPanel rows={data.subscribers} onChanged={refresh} />
+        {tab === "videos" && (
+          <VideosPanel videos={data.videos} shorts={data.shorts} onChanged={refresh} />
         )}
+        {tab === "subscribers" && <SubscribersPanel rows={data.subscribers} onChanged={refresh} />}
         {tab === "testimonials" && (
           <TestimonialsPanel rows={data.testimonials} onChanged={refresh} />
         )}
