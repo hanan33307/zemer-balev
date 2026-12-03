@@ -17,6 +17,9 @@ import {
 import { useEffect, useRef, useState } from "react";
 import type { ReactElement, SyntheticEvent } from "react";
 
+import { AdminDashboard } from "@/components/site/admin-dashboard";
+import { AdminNav } from "@/components/site/admin-nav";
+import type { AdminTab } from "@/components/site/admin-nav";
 import { FaqPanel } from "@/components/site/faq-panel";
 import { HebrewDateField } from "@/components/site/hebrew-date-field";
 import { Input } from "@/components/ui/input";
@@ -675,6 +678,14 @@ function VideosPanel({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
+  const [open, setOpen] = useState(false);
+
+  // The form appears above the list, so bring it into view once it is on the page.
+  useEffect(() => {
+    if (open) {
+      formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [open, editing]);
 
   function resetForm(): void {
     setTitle("");
@@ -682,6 +693,7 @@ function VideosPanel({
     setVertical(false);
     setEditing(null);
     setError("");
+    setOpen(false);
   }
 
   function startEdit(row: VideoRow): void {
@@ -690,7 +702,7 @@ function VideosPanel({
     setVertical(shorts.includes(row.youtube_id));
     setEditing(row.id);
     setError("");
-    formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setOpen(true);
   }
 
   async function submit(ev: SyntheticEvent<HTMLFormElement>): Promise<void> {
@@ -761,65 +773,78 @@ function VideosPanel({
 
   return (
     <div className="grid gap-6">
-      <form
-        ref={formRef}
-        onSubmit={(e) => {
-          void submit(e);
-        }}
-        className="rounded-3xl border border-border bg-card p-6"
-      >
-        <h3 className="font-display text-lg font-bold">
-          {editing === null ? "הוספת סרטון מיוטיוב" : "עריכת סרטון"}
-        </h3>
-        <p className="mt-1 text-sm text-muted-foreground">
-          מדביקים את הקישור המלא מיוטיוב — אני מזהה את הסרטון לבד.
-        </p>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <Field label="כותרת" value={title} onChange={setTitle} placeholder="זיץ חנוכה בצפת" />
-          <Field
-            label="קישור יוטיוב"
-            value={url}
-            onChange={setUrl}
-            placeholder="https://www.youtube.com/watch?v=..."
-          />
-        </div>
-        <label className="mt-4 flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={vertical || isShortLink}
-            disabled={isShortLink}
-            onChange={(e) => {
-              setVertical(e.target.checked);
-            }}
-            className="size-4 accent-primary"
-          />
-          סרטון שורט (יוצג לאורך)
-        </label>
-        {error.length > 0 && (
-          <p className="mt-4 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
-            {error}
+      {!open && (
+        <button
+          type="button"
+          onClick={() => {
+            resetForm();
+            setOpen(true);
+          }}
+          className="inline-flex h-12 items-center justify-center gap-2 justify-self-start rounded-xl bg-primary px-6 font-semibold text-primary-foreground"
+        >
+          <Plus className="size-4" />
+          הוספת סרטון חדש
+        </button>
+      )}
+      {open && (
+        <form
+          ref={formRef}
+          onSubmit={(e) => {
+            void submit(e);
+          }}
+          className="rounded-3xl border border-border bg-card p-6"
+        >
+          <h3 className="font-display text-lg font-bold">
+            {editing === null ? "הוספת סרטון מיוטיוב" : "עריכת סרטון"}
+          </h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            מדביקים את הקישור המלא מיוטיוב — אני מזהה את הסרטון לבד.
           </p>
-        )}
-        <div className="mt-5 flex flex-wrap gap-2">
-          <button
-            type="submit"
-            disabled={busy}
-            className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-6 font-semibold text-primary-foreground disabled:opacity-60"
-          >
-            <VideoIcon className="size-4" />
-            {busy ? "שומר…" : editing === null ? "הוספה" : "שמירת השינויים"}
-          </button>
-          {editing !== null && (
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <Field label="כותרת" value={title} onChange={setTitle} placeholder="זיץ חנוכה בצפת" />
+            <Field
+              label="קישור יוטיוב"
+              value={url}
+              onChange={setUrl}
+              placeholder="https://www.youtube.com/watch?v=..."
+            />
+          </div>
+          <label className="mt-4 flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={vertical || isShortLink}
+              disabled={isShortLink}
+              onChange={(e) => {
+                setVertical(e.target.checked);
+              }}
+              className="size-4 accent-primary"
+            />
+            סרטון שורט (יוצג לאורך)
+          </label>
+          {error.length > 0 && (
+            <p className="mt-4 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
+              {error}
+            </p>
+          )}
+          <div className="mt-5 flex flex-wrap gap-2">
+            <button
+              type="submit"
+              disabled={busy}
+              className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-6 font-semibold text-primary-foreground disabled:opacity-60"
+            >
+              <VideoIcon className="size-4" />
+              {busy ? "שומר…" : editing === null ? "הוספה" : "שמירת השינויים"}
+            </button>
             <button
               type="button"
               onClick={resetForm}
               className="h-11 rounded-xl border border-border px-5 font-medium"
             >
-              ביטול
+              סגירה
             </button>
-          )}
-        </div>
-      </form>
+          </div>
+        </form>
+      )}
 
       <p className="text-sm text-muted-foreground">
         סדר הסרטונים כאן הוא גם סדר ההופעה באתר. אפשר לשנות עם החצים.
@@ -1324,7 +1349,7 @@ function TestimonialsPanel({
   if (rows.length === 0) {
     return (
       <p className="rounded-2xl bg-card p-6 text-muted-foreground">
-        אין עדיין המלצות. כל עוד אין, האתר מציג את שלוש ההמלצות הקבועות.
+        אין עדיין פירגונים. כל עוד אין, האתר מציג את שלושת הפירגונים הקבועים.
       </p>
     );
   }
@@ -1353,7 +1378,7 @@ function TestimonialsPanel({
                   : "rounded-full bg-neon/20 px-3 py-1 text-xs font-semibold text-primary"
               }
             >
-              {t.approved ? "מופיעה באתר" : "ממתינה לאישור"}
+              {t.approved ? "מופיע באתר" : "ממתין לאישור"}
             </span>
           </div>
           <p className="mt-3 whitespace-pre-wrap leading-relaxed">{t.quote}</p>
@@ -1502,13 +1527,11 @@ function AboutPanel({
   );
 }
 
-type Tab =
-  "faq" | "about" | "messages" | "songs" | "events" | "videos" | "subscribers" | "testimonials";
-
 function AdminPage(): ReactElement {
   const [data, setData] = useState<AdminData>(EMPTY);
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState<Tab>("messages");
+  const [tab, setTab] = useState<AdminTab>("home");
+  const content = useRef<HTMLDivElement>(null);
   const [cookieBlocked, setCookieBlocked] = useState(false);
 
   function load(afterLogin: boolean): void {
@@ -1561,25 +1584,20 @@ function AdminPage(): ReactElement {
   const unread = generalMessages.filter((m) => !m.handled).length;
   const unreadSongs = songRequests.filter((m) => !m.handled).length;
   const pendingPraise = data.testimonials.filter((t) => !t.approved).length;
-  const TABS: Array<{ id: Tab; label: string }> = [
-    { id: "messages", label: unread > 0 ? `הודעות (${String(unread)})` : "הודעות" },
-    {
-      id: "songs",
-      label: unreadSongs > 0 ? `בקשות שירים (${String(unreadSongs)})` : "בקשות שירים",
-    },
-    { id: "events", label: "אירועים" },
-    { id: "about", label: "אודות" },
-    { id: "faq", label: "שאלות נפוצות" },
-    { id: "videos", label: "סרטונים" },
-    { id: "subscribers", label: "נרשמים" },
-    {
-      id: "testimonials",
-      label: pendingPraise > 0 ? `המלצות (${String(pendingPraise)})` : "המלצות",
-    },
-  ];
+  const waiting = { messages: unread, songs: unreadSongs, testimonials: pendingPraise };
+
+  function pick(next: AdminTab): void {
+    setTab(next);
+    // On a phone the menu sits above the content, so move down to what was chosen.
+    if (globalThis.innerWidth < 768) {
+      globalThis.requestAnimationFrame(() => {
+        content.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
+  }
 
   return (
-    <main id="main-content" tabIndex={-1} className="mx-auto max-w-4xl px-4 py-8">
+    <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-bold">אזור ניהול</h1>
@@ -1622,64 +1640,51 @@ function AdminPage(): ReactElement {
         </p>
       )}
 
-      <div className="mt-6 flex flex-wrap gap-2 rounded-3xl bg-secondary p-1">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => {
-              setTab(t.id);
-            }}
-            className={
-              tab === t.id
-                ? "flex-1 whitespace-nowrap rounded-full bg-card px-3 py-2.5 text-sm font-semibold shadow-sm"
-                : "flex-1 whitespace-nowrap rounded-full px-3 py-2.5 text-sm font-medium text-muted-foreground"
-            }
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-
-      <div className="mt-6">
-        {tab === "messages" && (
-          <MessagesPanel
-            messages={generalMessages}
-            onChanged={refresh}
-            emptyText="אין עדיין הודעות."
-          />
-        )}
-        {tab === "songs" && (
-          <MessagesPanel
-            messages={songRequests}
-            onChanged={refresh}
-            emptyText="אין עדיין בקשות שירים."
-          />
-        )}
-        {tab === "about" && (
-          <AboutPanel
-            saved={data.about}
-            onSaved={(about) => {
-              setData((prev) => ({ ...prev, about }));
-            }}
-          />
-        )}
-        {tab === "faq" && (
-          <FaqPanel
-            saved={data.faq}
-            onSaved={(faq) => {
-              setData((prev) => ({ ...prev, faq }));
-            }}
-          />
-        )}
-        {tab === "events" && <EventsPanel events={data.events} onChanged={refresh} />}
-        {tab === "videos" && (
-          <VideosPanel videos={data.videos} shorts={data.shorts} onChanged={refresh} />
-        )}
-        {tab === "subscribers" && <SubscribersPanel rows={data.subscribers} onChanged={refresh} />}
-        {tab === "testimonials" && (
-          <TestimonialsPanel rows={data.testimonials} onChanged={refresh} />
-        )}
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[14rem_minmax(0,1fr)]">
+        <AdminNav tab={tab} waiting={waiting} onPick={pick} />
+        <div ref={content} className="min-w-0 scroll-mt-4">
+          {tab === "home" && <AdminDashboard data={data} songKind={SONG_KIND} onPick={pick} />}
+          {tab === "messages" && (
+            <MessagesPanel
+              messages={generalMessages}
+              onChanged={refresh}
+              emptyText="אין עדיין הודעות."
+            />
+          )}
+          {tab === "songs" && (
+            <MessagesPanel
+              messages={songRequests}
+              onChanged={refresh}
+              emptyText="אין עדיין בקשות שירים."
+            />
+          )}
+          {tab === "about" && (
+            <AboutPanel
+              saved={data.about}
+              onSaved={(about) => {
+                setData((prev) => ({ ...prev, about }));
+              }}
+            />
+          )}
+          {tab === "faq" && (
+            <FaqPanel
+              saved={data.faq}
+              onSaved={(faq) => {
+                setData((prev) => ({ ...prev, faq }));
+              }}
+            />
+          )}
+          {tab === "events" && <EventsPanel events={data.events} onChanged={refresh} />}
+          {tab === "videos" && (
+            <VideosPanel videos={data.videos} shorts={data.shorts} onChanged={refresh} />
+          )}
+          {tab === "subscribers" && (
+            <SubscribersPanel rows={data.subscribers} onChanged={refresh} />
+          )}
+          {tab === "testimonials" && (
+            <TestimonialsPanel rows={data.testimonials} onChanged={refresh} />
+          )}
+        </div>
       </div>
 
       <p className="mt-10 flex items-center justify-center gap-2 text-center text-xs text-muted-foreground">
