@@ -118,8 +118,12 @@ export function formatShortDate(event: ShowEvent): string {
 }
 
 export function formatTime(event: ShowEvent): string {
-  const d = eventDate(event);
-  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  // Always Israel time, so the server and every visitor show the same hour.
+  return eventDate(event).toLocaleTimeString("en-GB", {
+    timeZone: "Asia/Jerusalem",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 export function upcoming(events: Array<ShowEvent>, now: Date): Array<ShowEvent> {

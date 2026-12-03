@@ -352,7 +352,9 @@ function EventsPanel({
   async function submit(ev: SyntheticEvent<HTMLFormElement>): Promise<void> {
     ev.preventDefault();
     setError("");
-    const parsed = eventSchema.safeParse(form);
+    // The field holds the owner's clock time; only the browser knows its zone, the server runs on UTC.
+    const starts = form.starts.length > 0 ? new Date(form.starts).toISOString() : "";
+    const parsed = eventSchema.safeParse({ ...form, starts });
     if (!parsed.success) {
       setError(parsed.error.issues[0]?.message ?? "נא לבדוק את הפרטים");
       return;
