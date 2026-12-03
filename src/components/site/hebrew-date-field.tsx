@@ -5,6 +5,7 @@ import type { DayButton } from "react-day-picker";
 import { getDateLib } from "react-day-picker/hebrew";
 import { he } from "react-day-picker/locale";
 
+import { TimePicker } from "@/components/site/time-picker";
 import { Calendar, CalendarDayButton } from "@/components/ui/calendar";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -39,14 +40,6 @@ function parseLocalInput(value: string): Date | null {
 const hebrewDateLib = getDateLib({ locale: he });
 
 const DEFAULT_TIME = "20:00";
-
-const QUICK_TIMES = ["19:00", "19:30", "20:00", "20:30", "21:00", "21:30", "22:00", "22:30"];
-
-// Every quarter hour of the day.
-const ALL_TIMES = Array.from(
-  { length: 96 },
-  (_, i) => `${pad(Math.floor(i / 4))}:${pad((i % 4) * 15)}`,
-);
 
 const EMPTY_EVENTS: Array<JewishEvent> = [];
 
@@ -131,12 +124,6 @@ export function HebrewDateField({
     onChange(toLocalInput(found));
     onLabel(displayDateLabel(found));
   }
-
-  // A saved time that is not on a quarter hour still has to appear in the list.
-  const timeOptions =
-    timeValue.length === 0 || ALL_TIMES.includes(timeValue)
-      ? ALL_TIMES
-      : [timeValue, ...ALL_TIMES];
 
   function applyTime(time: string): void {
     applyCivil(`${toLocalInput(base).slice(0, 10)}T${time}`);
@@ -279,45 +266,7 @@ export function HebrewDateField({
           </Popover>
         </div>
 
-        <div className="grid gap-1.5">
-          <Label htmlFor="civil-time">שעה אחרת (רשימה)</Label>
-          <select
-            id="civil-time"
-            className={selectClass}
-            value={timeValue}
-            onChange={(e) => {
-              applyTime(e.target.value);
-            }}
-          >
-            {timeValue.length === 0 && <option value="">בחירת שעה</option>}
-            {timeOptions.map((time) => (
-              <option key={time} value={time}>
-                {time}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      <p className="mt-3 text-sm font-medium">שעות נפוצות</p>
-      <div className="mt-2 grid grid-cols-4 gap-2">
-        {QUICK_TIMES.map((time) => (
-          <button
-            key={time}
-            type="button"
-            aria-pressed={time === timeValue}
-            onClick={() => {
-              applyTime(time);
-            }}
-            className={`mono-nums h-11 rounded-xl border text-base font-semibold ${
-              time === timeValue
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border bg-background"
-            }`}
-          >
-            {time}
-          </button>
-        ))}
+        <TimePicker value={timeValue} onChange={applyTime} />
       </div>
 
       <p className="mono-nums mt-3 rounded-xl bg-secondary px-3 py-2 text-sm">
