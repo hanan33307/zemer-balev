@@ -106,7 +106,6 @@ export const rsvpSchema = z.object({
 });
 
 export const bulkEmailSchema = z.object({
-  newCampaign: z.boolean(),
   withRsvp: z.boolean(),
   ids: z.array(z.uuid()).min(1, { message: "נא לבחור לפחות נרשם אחד" }).max(2000),
   subject: z

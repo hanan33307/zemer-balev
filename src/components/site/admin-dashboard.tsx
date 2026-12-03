@@ -241,6 +241,7 @@ export function AdminDashboard({
   );
   const activity = recentActivity(data, songKind);
   const campaign = mail?.campaign ?? null;
+  const lastArchived = mail?.history[0];
 
   const content: Array<{ tab: AdminTab; label: string; value: number; hint: string }> = [
     {
@@ -334,9 +335,11 @@ export function AdminDashboard({
           ) : (
             <>
               <p className="text-sm text-muted-foreground">
-                {campaign === null
-                  ? "עדיין לא נשלחה הודעה לנרשמים."
-                  : `ההודעה האחרונה: ${campaign.subject}`}
+                {campaign !== null && `ההודעה האחרונה: ${campaign.subject}`}
+                {campaign === null &&
+                  (lastArchived === undefined
+                    ? "עדיין לא נשלחה הודעה לנרשמים."
+                    : `אין הודעה פעילה. האחרונה בהיסטוריה: ${lastArchived.subject}`)}
               </p>
               <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {[

@@ -1,10 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import {
-  deleteCookie,
-  getCookie,
-  getRequestHeader,
-  setCookie,
-} from "@tanstack/react-start/server";
+import { deleteCookie, getCookie, getRequestHeader, setCookie } from "@tanstack/react-start/server";
 
 import { aboutSchema, DEFAULT_ABOUT } from "@/lib/about";
 import type { AboutContent } from "@/lib/about";
@@ -32,7 +27,9 @@ import {
   videoSchema,
   videoShortSchema,
 } from "@/lib/schemas";
-import { z } from "zod";
+
+import { archiveEntry, HISTORY_PREFIX, newestFirst, parseCampaign } from "@/lib/mail-history";
+import type { MailCampaign } from "@/lib/mail-history";
 import { allowAttempt, LIMITS } from "@/lib/rate-limit";
 import { SITE } from "@/lib/site";
 import { subscribeSchema } from "@/lib/subscribe";
@@ -61,18 +58,24 @@ export interface AdminData {
   error: string;
 }
 
-export interface MailCampaign {
+export type { MailCampaign };
+
+export interface SentMessage {
   id: string;
   rsvp: boolean;
   subject: string;
   body: string;
-  sent: Array<string>;
+  sentAt: string;
+  sentCount: number;
+  comingCount: number;
+  notComingCount: number;
 }
 
 export interface MailStatus {
   quota: number | null;
   quotaError: string;
   campaign: MailCampaign | null;
+  history: Array<SentMessage>;
   coming: Array<string>;
   notComing: Array<string>;
 }
@@ -119,14 +122,6 @@ async function authorized(): Promise<boolean> {
 
 const CAMPAIGN_KEY = "update_campaign";
 
-const campaignSchema = z.object({
-  id: z.string().default(""),
-  rsvp: z.boolean().default(false),
-  subject: z.string(),
-  body: z.string(),
-  sent: z.array(z.string()),
-});
-
 async function readCampaign(): Promise<MailCampaign | null> {
   const { appDb } = await import("@/lib/db.server");
   const { data, error } = await appDb()
@@ -134,15 +129,11 @@ async function readCampaign(): Promise<MailCampaign | null> {
     .select("value")
     .eq("key", CAMPAIGN_KEY)
     .maybeSingle();
-  if (error !== null || data === null) {
-    return null;
+  // A failed read must not look like "no message", or everyone would be sent to again.
+  if (error !== null) {
+    throw new Error(error.message);
   }
-  try {
-    const parsed = campaignSchema.safeParse(JSON.parse(data.value));
-    return parsed.success ? parsed.data : null;
-  } catch {
-    return null;
-  }
+  return data === null ? null : parseCampaign(data.value);
 }
 
 async function writeCampaign(campaign: MailCampaign): Promise<void> {
@@ -183,6 +174,40 @@ async function readAnswers(
     }
   }
   return { coming, notComing };
+}
+
+async function readHistory(): Promise<Array<SentMessage>> {
+  const { appDb } = await import("@/lib/db.server");
+  const { data, error } = await appDb()
+    .from("site_settings")
+    .select("value")
+    .like("key", `${HISTORY_PREFIX}%`);
+  if (error !== null) {
+    return [];
+  }
+  const stored: Array<MailCampaign> = [];
+  for (const row of data) {
+    const campaign = parseCampaign(row.value);
+    if (campaign !== null) {
+      stored.push(campaign);
+    }
+  }
+  // Answers keep arriving for old messages too, so they are counted afresh each time.
+  return Promise.all(
+    newestFirst(stored).map(async (campaign): Promise<SentMessage> => {
+      const answers = await readAnswers(campaign.id);
+      return {
+        id: campaign.id,
+        rsvp: campaign.rsvp,
+        subject: campaign.subject,
+        body: campaign.body,
+        sentAt: campaign.sentAt,
+        sentCount: campaign.sent.length,
+        comingCount: answers.coming.length,
+        notComingCount: answers.notComing.length,
+      };
+    }),
+  );
 }
 
 const ABOUT_KEY = "about";
@@ -351,14 +376,14 @@ export const loadPublicData = createServerFn({ method: "GET" }).handler(
       };
     } catch {
       return {
-          about: DEFAULT_ABOUT,
-          faq: DEFAULT_FAQ,
-          events: [],
-          videos: [],
-          shorts: [],
-          testimonials: [],
-          ready: false,
-        };
+        about: DEFAULT_ABOUT,
+        faq: DEFAULT_FAQ,
+        events: [],
+        videos: [],
+        shorts: [],
+        testimonials: [],
+        ready: false,
+      };
     }
   },
 );
@@ -537,9 +562,8 @@ export const subscribeToUpdates = createServerFn({ method: "POST" })
 export const adminLogin = createServerFn({ method: "POST" })
   .validator(adminCodeSchema)
   .handler(async ({ data }): Promise<ActionResult> => {
-    const { ADMIN_COOKIE, adminCodeIsSet, codeMatches, cookieOptions, sessionToken } = await import(
-      "@/lib/admin.server"
-    );
+    const { ADMIN_COOKIE, adminCodeIsSet, codeMatches, cookieOptions, sessionToken } =
+      await import("@/lib/admin.server");
     if (!adminCodeIsSet()) {
       return {
         ok: false,
@@ -785,7 +809,14 @@ function sendFailure(error: string): SendReport {
 export const loadMailStatus = createServerFn({ method: "GET" }).handler(
   async (): Promise<MailStatus> => {
     if (!(await authorized())) {
-      return { quota: null, quotaError: DENIED, campaign: null, coming: [], notComing: [] };
+      return {
+        quota: null,
+        quotaError: DENIED,
+        campaign: null,
+        history: [],
+        coming: [],
+        notComing: [],
+      };
     }
     const { relayQuota } = await import("@/lib/email-relay.server");
     const quota = await relayQuota();
@@ -794,7 +825,38 @@ export const loadMailStatus = createServerFn({ method: "GET" }).handler(
       coming: [],
       notComing: [],
     }));
-    return { quota: quota.remaining, quotaError: quota.error, campaign, ...answers };
+    const history = await readHistory().catch(() => []);
+    return { quota: quota.remaining, quotaError: quota.error, campaign, history, ...answers };
+  },
+);
+
+// Puts the current message into the history, so the next one starts from an empty form.
+export const closeCampaign = createServerFn({ method: "POST" }).handler(
+  async (): Promise<ActionResult> => {
+    if (!(await authorized())) {
+      return { ok: false, error: DENIED };
+    }
+    const { appDb } = await import("@/lib/db.server");
+    try {
+      const current = await readCampaign();
+      const entry = current === null ? null : archiveEntry(current, new Date().toISOString());
+      if (entry !== null) {
+        const id = entry.id === "" ? globalThis.crypto.randomUUID() : entry.id;
+        const { error } = await appDb()
+          .from("site_settings")
+          .upsert({ key: `${HISTORY_PREFIX}${id}`, value: JSON.stringify({ ...entry, id }) });
+        // Nothing is cleared unless the copy was saved.
+        if (error !== null) {
+          return { ok: false, error: failureText(error.message) };
+        }
+      }
+      const { error } = await appDb().from("site_settings").delete().eq("key", CAMPAIGN_KEY);
+      return error === null
+        ? { ok: true, error: "" }
+        : { ok: false, error: failureText(error.message) };
+    } catch {
+      return { ok: false, error: NOT_READY };
+    }
   },
 );
 
@@ -812,7 +874,7 @@ export const sendUpdateEmail = createServerFn({ method: "POST" })
       if (error !== null) {
         return sendFailure(failureText(error.message));
       }
-      const previous = data.newCampaign ? null : await readCampaign();
+      const previous = await readCampaign();
       const alreadySent = new Set(previous === null ? [] : previous.sent);
       const chosen = new Set(data.ids);
       const { unsubscribeSignature, rsvpSignature, relayQuota, sendIndividualEmails } =
@@ -840,9 +902,7 @@ export const sendUpdateEmail = createServerFn({ method: "POST" })
         }
       }
       const signatures = await Promise.all(targets.map((t) => unsubscribeSignature(t.id)));
-      const rsvpSignatures = await Promise.all(
-        targets.map((t) => rsvpSignature(campaignId, t.id)),
-      );
+      const rsvpSignatures = await Promise.all(targets.map((t) => rsvpSignature(campaignId, t.id)));
       const items: Array<{ email: string; unsubscribeUrl: string; rsvpUrl: string }> = [];
       const idByEmail = new Map<string, string>();
       targets.forEach((target, index) => {
@@ -882,6 +942,7 @@ export const sendUpdateEmail = createServerFn({ method: "POST" })
           subject: data.subject,
           body: data.body,
           sent: [...alreadySent, ...sentIds],
+          sentAt: new Date().toISOString(),
         });
       }
       return {

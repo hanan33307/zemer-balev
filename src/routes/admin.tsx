@@ -29,6 +29,7 @@ import { PreviewButton } from "@/components/site/preview-button";
 import type { AdminTab } from "@/components/site/admin-nav";
 import { FaqPanel } from "@/components/site/faq-panel";
 import { HebrewDateField } from "@/components/site/hebrew-date-field";
+import { MailHistory } from "@/components/site/mail-history";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -36,6 +37,7 @@ import {
   adminLogin,
   approveTestimonial,
   adminLogout,
+  closeCampaign,
   deleteEvent,
   deleteMessage,
   deleteSubscriber,
@@ -976,7 +978,7 @@ function SubscribersPanel({
   const [sendError, setSendError] = useState("");
   const [skipped, setSkipped] = useState<ReadonlySet<string>>(new Set());
   const [status, setStatus] = useState<MailStatus | null>(null);
-  const [newCampaign, setNewCampaign] = useState(false);
+  const [closing, setClosing] = useState(false);
   const [withRsvp, setWithRsvp] = useState(true);
   const [prefilled, setPrefilled] = useState(false);
 
@@ -1007,11 +1009,16 @@ function SubscribersPanel({
   }, [status, prefilled]);
 
   if (rows.length === 0) {
-    return <p className="rounded-2xl bg-card p-6 text-muted-foreground">אין עדיין נרשמים.</p>;
+    return (
+      <div className="grid gap-5">
+        <p className="rounded-2xl bg-card p-6 text-muted-foreground">אין עדיין נרשמים.</p>
+        {status !== null && <MailHistory items={status.history} />}
+      </div>
+    );
   }
 
   const sentSet: ReadonlySet<string> =
-    status !== null && status.campaign !== null && !newCampaign
+    status !== null && status.campaign !== null
       ? new Set(status.campaign.sent)
       : new Set();
   const quota = status === null ? null : status.quota;
@@ -1023,7 +1030,7 @@ function SubscribersPanel({
   const sendRows = quota === null ? chosenRows : chosenRows.slice(0, quota);
   const addresses = chosenRows.map((r) => r.email ?? "").join(",");
   const showAnswers =
-    status !== null && status.campaign !== null && status.campaign.rsvp && !newCampaign;
+    status !== null && status.campaign !== null && status.campaign.rsvp;
   const coming: ReadonlySet<string> = new Set(showAnswers ? status.coming : []);
   const notComing: ReadonlySet<string> = new Set(showAnswers ? status.notComing : []);
   const comingCount = rows.filter((r) => coming.has(r.id)).length;
@@ -1065,13 +1072,22 @@ function SubscribersPanel({
     setSkipped(new Set(withEmail.filter((r) => !keep.has(r.id)).map((r) => r.id)));
   }
 
-  function startNewCampaign(): void {
-    setNewCampaign(true);
+  async function startNewCampaign(): Promise<void> {
+    setSendNote("");
+    setSendError("");
+    setClosing(true);
+    const result = await closeCampaign();
+    setClosing(false);
+    if (!result.ok) {
+      setSendError(result.error);
+      return;
+    }
+    setPrefilled(true);
     setSubject("");
     setBody("");
     setSkipped(new Set());
-    setSendNote("");
-    setSendError("");
+    setSendNote("אפשר לכתוב הודעה חדשה. ההודעה הקודמת, אם נשלחה, נמצאת בהיסטוריה.");
+    reloadStatus();
   }
 
   function openMailApp(): void {
@@ -1085,7 +1101,6 @@ function SubscribersPanel({
     setSendError("");
     setSendNote("");
     const parsed = bulkEmailSchema.safeParse({
-      newCampaign,
       withRsvp,
       ids: sendRows.map((r) => r.id),
       subject,
@@ -1100,7 +1115,6 @@ function SubscribersPanel({
     setSending(false);
     reloadStatus();
     if (result.sentNow > 0) {
-      setNewCampaign(false);
       setSendNote(
         `נשלחו ${String(result.sentNow)} מיילים. ${
           result.quota === null ? "" : `נשארו ${String(result.quota)} במכסה להיום.`
@@ -1232,7 +1246,10 @@ function SubscribersPanel({
             </button>
             <button
               type="button"
-              onClick={startNewCampaign}
+              onClick={() => {
+                void startNewCampaign();
+              }}
+              disabled={closing || sending}
               className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-border px-5 font-medium"
             >
               הודעה חדשה (איפוס מי שקיבל)
@@ -1262,11 +1279,6 @@ function SubscribersPanel({
             </button>
           </div>
 
-          {newCampaign && (
-            <p className="mt-4 text-sm text-muted-foreground">
-              זו הודעה חדשה: כולם ייחשבו כמי שעוד לא קיבלו אותה.
-            </p>
-          )}
           {sendNote.length > 0 && (
             <p className="mt-4 rounded-xl bg-primary/10 px-4 py-3 text-sm font-medium text-primary">
               {sendNote}
@@ -1301,6 +1313,8 @@ function SubscribersPanel({
           ניקוי בחירה
         </button>
       </div>
+
+      {status !== null && <MailHistory items={status.history} />}
 
       <ul className="grid gap-2">
         {rows.map((r) => {
