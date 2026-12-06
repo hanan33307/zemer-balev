@@ -457,130 +457,146 @@ function EventsPanel({
               <X className="size-5" />
             </button>
           </div>
-          <div className="mt-4 grid gap-4">
-            <Field
-              label="כותרת משנה"
-              value={form.kicker}
-              onChange={(v) => {
-                setForm({ ...form, kicker: v });
-              }}
-              placeholder="ערב פתיחה"
-            />
-            <Field
-              label="כותרת ראשית"
-              value={form.title}
-              onChange={(v) => {
-                setForm({ ...form, title: v });
-              }}
-              placeholder="ערב שירה וזיצים"
-            />
-          </div>
 
-          <div className="mt-4 grid gap-1.5">
-            <Label>תיאור האירוע</Label>
-            <Textarea
-              value={form.description}
-              maxLength={600}
-              rows={3}
-              placeholder="נתאסף כולנו להודות ולהלל…"
-              onChange={(e) => {
-                setForm({ ...form, description: e.target.value });
-              }}
-              className="bg-background"
-            />
-          </div>
+          <fieldset className="mt-5 rounded-2xl border border-border p-4">
+            <legend className="px-2 font-display font-bold">1. מה האירוע</legend>
+            <div className="mt-4 grid gap-4">
+              <Field
+                label="כותרת משנה"
+                value={form.kicker}
+                onChange={(v) => {
+                  setForm({ ...form, kicker: v });
+                }}
+                placeholder="ערב פתיחה"
+              />
+              <Field
+                label="כותרת ראשית"
+                value={form.title}
+                onChange={(v) => {
+                  setForm({ ...form, title: v });
+                }}
+                placeholder="ערב שירה וזיצים"
+              />
+            </div>
 
-          <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            <Field
-              label="טקסט שעה (אם עוד אין שעה)"
-              value={form.timeLabel}
-              onChange={(v) => {
-                setForm({ ...form, timeLabel: v });
-              }}
-              placeholder="השעה תפורסם בהמשך"
-            />
-            <Field
-              label="פתיחת דלתות"
-              value={form.doors}
-              onChange={(v) => {
-                setForm({ ...form, doors: v });
-              }}
-              placeholder="20:00"
-            />
-            <Field
-              label="שם המקום"
-              value={form.venue}
-              onChange={(v) => {
-                setForm({ ...form, venue: v });
-              }}
-            />
-            <Field
-              label="עיר"
-              value={form.city}
-              onChange={(v) => {
-                setForm({ ...form, city: v });
-              }}
-            />
-            <Field
-              label="כתובת מלאה (לוויז)"
-              value={form.address}
-              onChange={(v) => {
-                setForm({ ...form, address: v });
-              }}
-            />
-            <Field
-              label="מחיר כניסה"
-              value={form.price}
-              onChange={(v) => {
-                setForm({ ...form, price: v });
-              }}
-              placeholder="₪60"
-            />
-            <Field
-              label="משתתפים (מופרד בפסיק)"
-              value={form.lineup}
-              onChange={(v) => {
-                setForm({ ...form, lineup: v });
-              }}
-            />
-            <Field
-              label="הערה"
-              value={form.note}
-              onChange={(v) => {
-                setForm({ ...form, note: v });
-              }}
-              placeholder="פרטים נוספים יבואו בהמשך…"
-            />
-          </div>
+            <div className="mt-4 grid gap-1.5">
+              <Label>תיאור האירוע</Label>
+              <Textarea
+                value={form.description}
+                maxLength={600}
+                rows={3}
+                placeholder="נתאסף כולנו להודות ולהלל…"
+                onChange={(e) => {
+                  setForm({ ...form, description: e.target.value });
+                }}
+                className="bg-background"
+              />
+            </div>
+          </fieldset>
+          <fieldset className="mt-5 rounded-2xl border border-border p-4">
+            <legend className="px-2 font-display font-bold">2. מתי</legend>
+            <div>
+              <HebrewDateField
+                value={form.starts}
+                onChange={(v) => {
+                  setForm((prev) => ({ ...prev, starts: v }));
+                }}
+                onLabel={(label) => {
+                  setForm((prev) => (prev.labelTouched ? prev : { ...prev, dateLabel: label }));
+                }}
+              />
+            </div>
 
-          <div className="mt-4">
-            <HebrewDateField
-              value={form.starts}
-              onChange={(v) => {
-                setForm((prev) => ({ ...prev, starts: v }));
-              }}
-              onLabel={(label) => {
-                setForm((prev) => (prev.labelTouched ? prev : { ...prev, dateLabel: label }));
-              }}
-            />
-          </div>
+            <div className="mt-4 grid gap-1.5">
+              <Label>תאריך להצגה באתר</Label>
+              <Input
+                value={form.dateLabel}
+                maxLength={120}
+                placeholder="מוצ״ש פרשת מקץ · ב׳ טבת · 12.12"
+                onChange={(e) => {
+                  setForm({ ...form, dateLabel: e.target.value, labelTouched: true });
+                }}
+                className="h-11 bg-background"
+              />
+              <p className="text-xs text-muted-foreground">
+                מתמלא לבד מהתאריך שבחרתם. אפשר לערוך — למשל להוסיף שם פרשה.
+              </p>
+            </div>
 
-          <div className="mt-4 grid gap-1.5">
-            <Label>תאריך להצגה באתר</Label>
-            <Input
-              value={form.dateLabel}
-              maxLength={120}
-              placeholder="מוצ״ש פרשת מקץ · ב׳ טבת · 12.12"
-              onChange={(e) => {
-                setForm({ ...form, dateLabel: e.target.value, labelTouched: true });
-              }}
-              className="h-11 bg-background"
-            />
-            <p className="text-xs text-muted-foreground">
-              מתמלא לבד מהתאריך שבחרתם. אפשר לערוך — למשל להוסיף שם פרשה.
-            </p>
-          </div>
-
+            <div className="mt-4" />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field
+                label="טקסט שעה (אם עוד אין שעה)"
+                value={form.timeLabel}
+                onChange={(v) => {
+                  setForm({ ...form, timeLabel: v });
+                }}
+                placeholder="השעה תפורסם בהמשך"
+              />
+              <Field
+                label="פתיחת דלתות"
+                value={form.doors}
+                onChange={(v) => {
+                  setForm({ ...form, doors: v });
+                }}
+                placeholder="20:00"
+              />
+            </div>
+          </fieldset>
+          <fieldset className="mt-5 rounded-2xl border border-border p-4">
+            <legend className="px-2 font-display font-bold">3. איפה</legend>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field
+                label="שם המקום"
+                value={form.venue}
+                onChange={(v) => {
+                  setForm({ ...form, venue: v });
+                }}
+              />
+              <Field
+                label="עיר"
+                value={form.city}
+                onChange={(v) => {
+                  setForm({ ...form, city: v });
+                }}
+              />
+              <Field
+                label="כתובת מלאה (לוויז)"
+                value={form.address}
+                onChange={(v) => {
+                  setForm({ ...form, address: v });
+                }}
+              />
+            </div>
+          </fieldset>
+          <fieldset className="mt-5 rounded-2xl border border-border p-4">
+            <legend className="px-2 font-display font-bold">4. כניסה והערות</legend>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field
+                label="מחיר כניסה"
+                value={form.price}
+                onChange={(v) => {
+                  setForm({ ...form, price: v });
+                }}
+                placeholder="₪60"
+              />
+              <Field
+                label="קהל יעד / משתתפים (מופרד בפסיק)"
+                value={form.lineup}
+                onChange={(v) => {
+                  setForm({ ...form, lineup: v });
+                }}
+              />
+              <Field
+                label="הערה"
+                value={form.note}
+                onChange={(v) => {
+                  setForm({ ...form, note: v });
+                }}
+                placeholder="פרטים נוספים יבואו בהמשך…"
+              />
+            </div>
+          </fieldset>
           <label className="mt-4 flex items-center gap-2 text-sm">
             <input
               type="checkbox"

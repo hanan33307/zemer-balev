@@ -1,10 +1,13 @@
 // The email as scripts/email-relay/email-relay.gs builds it, for the admin preview. The script runs
 // inside Google, so the markup is repeated here; src/test/email-preview.test.ts keeps them equal.
 
+import { DEFAULT_DESIGN, emailStyle } from "@/lib/design";
+import type { EmailStyle } from "@/lib/design";
+
 const SENDER_NAME = "אירועי השם הפקות";
 const RTL = "direction:rtl;text-align:right;";
 const FONT = "font-family:'Segoe UI',Arial,sans-serif;";
-const CYAN = "#22d3ee";
+export const DEFAULT_EMAIL_STYLE: EmailStyle = emailStyle(DEFAULT_DESIGN.texts);
 
 function esc(text: string): string {
   return text
@@ -14,11 +17,11 @@ function esc(text: string): string {
     .replaceAll('"', "&quot;");
 }
 
-function rsvpButton(href: string, label: string, filled: boolean): string {
-  const look = filled ? `background:${CYAN};color:#04222a;` : "background:#121a24;color:#f1f5f9;";
+function rsvpButton(href: string, label: string, filled: boolean, accent: string): string {
+  const look = filled ? `background:${accent};color:#04222a;` : "background:#121a24;color:#f1f5f9;";
   return (
     `<a href="${href}" style="${FONT}${look}display:inline-block;border:1px solid ` +
-    `${CYAN};text-decoration:none;font-size:15px;font-weight:800;padding:12px 20px;` +
+    `${accent};text-decoration:none;font-size:15px;font-weight:800;padding:12px 20px;` +
     `border-radius:12px;margin:4px;">${esc(label)}</a>`
   );
 }
@@ -29,7 +32,10 @@ export function emailPreviewHtml(
   body: string,
   site: string,
   withRsvp: boolean,
+  style: EmailStyle = DEFAULT_EMAIL_STYLE,
 ): string {
+  const accent = /^#[0-9a-fA-F]{6}$/u.test(style.accent) ? style.accent : "#22d3ee";
+  const background = /^#[0-9a-fA-F]{6}$/u.test(style.background) ? style.background : "#0b1118";
   const title = subject
     .replaceAll(/[\r\n]+/gu, " ")
     .trim()
@@ -46,28 +52,32 @@ export function emailPreviewHtml(
   const rsvpLink = `${site}/rsvp?preview=1`;
   const rsvp = withRsvp
     ? `<div style="${RTL}padding:6px 0 12px;text-align:center;">` +
-      rsvpButton(`${rsvpLink}&a=yes`, 'בעז"ה אני מתכונן להגיע', true) +
-      rsvpButton(`${rsvpLink}&a=no`, "לא אוכל להגיע הפעם", false) +
+      rsvpButton(`${rsvpLink}&a=yes`, style.rsvpYes, true, accent) +
+      rsvpButton(`${rsvpLink}&a=no`, style.rsvpNo, false, accent) +
       "</div>"
     : "";
   const unsubscribe =
     `<div style="${RTL}${FONT}padding-top:6px;font-size:11px;color:#64748b;">` +
-    `לא רוצים לקבל עוד הודעות? <a href="${site}/unsubscribe?preview=1` +
-    `" style="color:${CYAN};">להסרה מהרשימה</a></div>`;
+    `${esc(style.unsubscribe)} <a href="${site}/unsubscribe?preview=1` +
+    `" style="color:${accent};">${esc(style.unsubscribeLink)}</a></div>`;
   const button =
-    `<div style="${RTL}padding:6px 0 4px;"><a href="${site}/` +
-    `" style="${FONT}display:inline-block;background:${CYAN}` +
-    ";color:#04222a;text-decoration:none;font-size:15px;font-weight:800;" +
-    'padding:12px 26px;border-radius:12px;">לאתר</a></div>';
+    style.button === ""
+      ? ""
+      : `<div style="${RTL}padding:6px 0 4px;"><a href="${site}/` +
+        `" style="${FONT}display:inline-block;background:${accent}` +
+        ";color:#04222a;text-decoration:none;font-size:15px;font-weight:800;" +
+        `padding:12px 26px;border-radius:12px;">${esc(style.button)}</a></div>`;
   return (
-    `<div style="${RTL}${FONT}background:#0b1118;padding:24px 10px;">` +
+    `<div style="${RTL}${FONT}background:${background};padding:24px 10px;">` +
     `<div style="${RTL}max-width:560px;margin:0 auto;background:#121a24;` +
     'border:1px solid #1f3a44;border-radius:18px;overflow:hidden;">' +
     `<div style="${RTL}background:#0f1822;padding:22px 24px 18px;` +
-    `border-bottom:2px solid ${CYAN};text-align:center;">` +
+    `border-bottom:2px solid ${accent};text-align:center;">` +
     logo +
-    `<div style="${FONT}font-size:12px;letter-spacing:3px;color:${CYAN}` +
-    ';padding-top:8px;text-align:center;">שאמונה פוגשת מוזיקה</div>' +
+    (style.tagline === ""
+      ? ""
+      : `<div style="${FONT}font-size:12px;letter-spacing:3px;color:${accent}` +
+        `;padding-top:8px;text-align:center;">${esc(style.tagline)}</div>`) +
     "</div>" +
     `<div style="${RTL}${FONT}padding:26px 24px 10px;">` +
     `<div style="${RTL}${FONT}font-size:22px;font-weight:800;color:#f1f5f9;` +
@@ -79,7 +89,7 @@ export function emailPreviewHtml(
     button +
     "</div>" +
     `<div style="${RTL}${FONT}padding:16px 24px 20px;font-size:11px;color:#64748b;">` +
-    `${esc(SENDER_NAME)}${unsubscribe}</div>` +
+    `${esc(style.footer)}${unsubscribe}</div>` +
     "</div>" +
     "</div>"
   );

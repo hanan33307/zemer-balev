@@ -5,6 +5,7 @@ import type { ReactElement, ReactNode } from "react";
 
 import { DesignContext, useDesign } from "@/components/site/design-context";
 import { HomePage } from "@/components/site/home-page";
+import { EmailPreview } from "@/components/site/admin-previews";
 import { PreviewButton } from "@/components/site/preview-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -336,7 +337,17 @@ function TextInput({
           </button>
         )}
       </div>
-      {long ? (
+      {field.kind === "color" ? (
+        <input
+          id={id}
+          type="color"
+          value={value}
+          onChange={(e) => {
+            onChange(e.target.value);
+          }}
+          className="h-11 w-24 rounded-md border border-input bg-background p-1"
+        />
+      ) : long ? (
         <Textarea
           id={id}
           value={value}
@@ -597,6 +608,15 @@ export function DesignPanel({ data }: { data: AdminData }): ReactElement {
               <div inert>
                 <HomePage data={publicData(data)} />
               </div>
+            </DesignContext>
+          </PreviewButton>
+          <PreviewButton title="כך ייראה המייל לנרשמים" label="תצוגה מקדימה של המייל">
+            <DesignContext value={draft}>
+              <EmailPreview
+                subject="ערב שירה בחנוכה"
+                body={"שלום וברכה,\nנשמח לראותכם בערב הקרוב."}
+                withRsvp
+              />
             </DesignContext>
           </PreviewButton>
           <button

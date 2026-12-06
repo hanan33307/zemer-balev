@@ -76,13 +76,35 @@ var FONT = "font-family:'Segoe UI',Arial,sans-serif;";
 
 var CYAN = '#22d3ee';
 
+/** עיצוב המייל כפי שנשלח מהאתר; מה שחסר או לא תקין מוחלף בברירת המחדל. */
+function mailStyle(raw) {
+  var r = raw && typeof raw === 'object' ? raw : {};
+  function text(key, fallback) {
+    return typeof r[key] === 'string' ? r[key].slice(0, 200) : fallback;
+  }
+  function color(key, fallback) {
+    return /^#[0-9a-fA-F]{6}$/.test(String(r[key] || '')) ? r[key] : fallback;
+  }
+  return {
+    tagline: text('tagline', 'שאמונה פוגשת מוזיקה'),
+    footer: text('footer', SENDER_NAME),
+    button: text('button', 'לאתר'),
+    rsvpYes: text('rsvpYes', 'בעז"ה אני מתכונן להגיע') || 'בעז"ה אני מתכונן להגיע',
+    rsvpNo: text('rsvpNo', 'לא אוכל להגיע הפעם') || 'לא אוכל להגיע הפעם',
+    unsubscribe: text('unsubscribe', 'לא רוצים לקבל עוד הודעות?'),
+    unsubscribeLink: text('unsubscribeLink', 'להסרה מהרשימה') || 'להסרה מהרשימה',
+    accent: color('accent', CYAN),
+    background: color('background', '#0b1118')
+  };
+}
+
 /** כפתור אישור הגעה: מלא לתשובה החיובית, עם מסגרת לשלילית. */
-function rsvpButton(href, label, filled) {
+function rsvpButton(href, label, filled, accent) {
   var look = filled
-    ? 'background:' + CYAN + ';color:#04222a;'
+    ? 'background:' + accent + ';color:#04222a;'
     : 'background:#121a24;color:#f1f5f9;';
   return '<a href="' + href + '" style="' + FONT + look + 'display:inline-block;border:1px solid ' +
-    CYAN + ';text-decoration:none;font-size:15px;font-weight:800;padding:12px 20px;' +
+    accent + ';text-decoration:none;font-size:15px;font-weight:800;padding:12px 20px;' +
     'border-radius:12px;margin:4px;">' + esc(label) + '</a>';
 }
 
@@ -105,7 +127,9 @@ function safeSite(u) {
  * מייל בסגנון האתר: פנל כהה, קו תכלת זוהר, לוגו ושם בראש, כפתור תכלת בתחתית.
  * siteUrl, buttonLabel ו-buttonPath אופציונליים — בלעדיהם אין לוגו וכפתור.
  */
-function emailHtml(subject, body, siteUrl, buttonLabel, buttonPath, unsubscribeUrl, rsvpUrl) {
+function emailHtml(subject, body, siteUrl, buttonLabel, buttonPath, unsubscribeUrl, rsvpUrl, style) {
+  var st = mailStyle(style);
+  var accent = st.accent;
   var site = safeSite(siteUrl);
   var paragraphs = String(body || '')
     .split(/\n{2,}/)
@@ -118,31 +142,33 @@ function emailHtml(subject, body, siteUrl, buttonLabel, buttonPath, unsubscribeU
   var rsvpLink = safeLink(rsvpUrl, site, '/rsvp');
   var rsvp = rsvpLink
     ? '<div style="' + RTL + 'padding:6px 0 12px;text-align:center;">' +
-      rsvpButton(rsvpLink + '&a=yes', 'בעז"ה אני מתכונן להגיע', true) +
-      rsvpButton(rsvpLink + '&a=no', 'לא אוכל להגיע הפעם', false) +
+      rsvpButton(rsvpLink + '&a=yes', st.rsvpYes, true, accent) +
+      rsvpButton(rsvpLink + '&a=no', st.rsvpNo, false, accent) +
       '</div>'
     : '';
   var unsubLink = safeLink(unsubscribeUrl, site, '/unsubscribe');
   var unsub = unsubLink
     ? '<div style="' + RTL + FONT + 'padding-top:6px;font-size:11px;color:#64748b;">' +
-      'לא רוצים לקבל עוד הודעות? <a href="' + unsubLink +
-      '" style="color:' + CYAN + ';">להסרה מהרשימה</a></div>'
+      esc(st.unsubscribe) + ' <a href="' + unsubLink +
+      '" style="color:' + accent + ';">' + esc(st.unsubscribeLink) + '</a></div>'
     : '';
   var button = site && buttonLabel
     ? '<div style="' + RTL + 'padding:6px 0 4px;"><a href="' + site + (buttonPath || '') +
-      '" style="' + FONT + 'display:inline-block;background:' + CYAN +
+      '" style="' + FONT + 'display:inline-block;background:' + accent +
       ';color:#04222a;text-decoration:none;font-size:15px;font-weight:800;' +
       'padding:12px 26px;border-radius:12px;">' + esc(buttonLabel) + '</a></div>'
     : '';
   return '' +
-    '<div style="' + RTL + FONT + 'background:#0b1118;padding:24px 10px;">' +
+    '<div style="' + RTL + FONT + 'background:' + st.background + ';padding:24px 10px;">' +
       '<div style="' + RTL + 'max-width:560px;margin:0 auto;background:#121a24;' +
         'border:1px solid #1f3a44;border-radius:18px;overflow:hidden;">' +
         '<div style="' + RTL + 'background:#0f1822;padding:22px 24px 18px;' +
-          'border-bottom:2px solid ' + CYAN + ';text-align:center;">' +
+          'border-bottom:2px solid ' + accent + ';text-align:center;">' +
           logo +
-          '<div style="' + FONT + 'font-size:12px;letter-spacing:3px;color:' + CYAN +
-            ';padding-top:8px;text-align:center;">שאמונה פוגשת מוזיקה</div>' +
+          (st.tagline
+            ? '<div style="' + FONT + 'font-size:12px;letter-spacing:3px;color:' + accent +
+              ';padding-top:8px;text-align:center;">' + esc(st.tagline) + '</div>'
+            : '') +
         '</div>' +
         '<div style="' + RTL + FONT + 'padding:26px 24px 10px;">' +
           '<div style="' + RTL + FONT + 'font-size:22px;font-weight:800;color:#f1f5f9;' +
@@ -154,7 +180,7 @@ function emailHtml(subject, body, siteUrl, buttonLabel, buttonPath, unsubscribeU
           button +
         '</div>' +
         '<div style="' + RTL + FONT + 'padding:16px 24px 20px;font-size:11px;color:#64748b;">' +
-          esc(SENDER_NAME) + unsub + '</div>' +
+          esc(st.footer) + unsub + '</div>' +
       '</div>' +
     '</div>';
 }
@@ -255,7 +281,7 @@ function doPost(e) {
         sendOne(
           String(items[i].email).trim(),
           subject,
-          emailHtml(subject, text, body.siteUrl, 'לאתר', '/', items[i].unsubscribeUrl, items[i].rsvpUrl)
+          emailHtml(subject, text, body.siteUrl, mailStyle(body.style).button, '/', items[i].unsubscribeUrl, items[i].rsvpUrl, body.style)
         );
         sent.push(String(items[i].email));
       } catch (err) {
@@ -274,7 +300,7 @@ function doPost(e) {
   }
 
   try {
-    sendBulk(recipients, subject, emailHtml(subject, text, body.siteUrl, 'לאתר', '/'));
+    sendBulk(recipients, subject, emailHtml(subject, text, body.siteUrl, mailStyle(body.style).button, '/', '', '', body.style));
     return jsonOutput({ ok: true, sent: recipients.length });
   } catch (err) {
     Logger.log('שגיאת שליחה: ' + err);

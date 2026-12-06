@@ -1,4 +1,4 @@
-import { changedTexts, DEFAULT_DESIGN, designSchema, parseDesign } from "@/lib/design";
+import { changedTexts, DEFAULT_DESIGN, designSchema, emailStyle, parseDesign } from "@/lib/design";
 import type { Design } from "@/lib/design";
 import { createServerFn } from "@tanstack/react-start";
 import { deleteCookie, getCookie, getRequestHeader, setCookie } from "@tanstack/react-start/server";
@@ -281,7 +281,7 @@ export const saveAboutLibrary = createServerFn({ method: "POST" })
 const DESIGN_KEY = "design";
 
 // Texts, logo, buttons and order as saved from the admin area, over the original ones.
-export const loadDesign = createServerFn({ method: "GET" }).handler(async (): Promise<Design> => {
+async function readDesign(): Promise<Design> {
   try {
     const { appDb } = await import("@/lib/db.server");
     const { data, error } = await appDb()
@@ -293,7 +293,11 @@ export const loadDesign = createServerFn({ method: "GET" }).handler(async (): Pr
   } catch {
     return DEFAULT_DESIGN;
   }
-});
+}
+
+export const loadDesign = createServerFn({ method: "GET" }).handler((): Promise<Design> =>
+  readDesign(),
+);
 
 export const saveDesign = createServerFn({ method: "POST" })
   .validator(designSchema)
@@ -1045,7 +1049,14 @@ export const sendUpdateEmail = createServerFn({ method: "POST" })
       if (items.length === 0) {
         return sendFailure("אין למי לשלוח: כולם כבר קיבלו את ההודעה, או שלא נבחרו נרשמים.");
       }
-      const result = await sendIndividualEmails(items, data.subject, data.body, origin);
+      const design = await readDesign();
+      const result = await sendIndividualEmails(
+        items,
+        data.subject,
+        data.body,
+        origin,
+        emailStyle(design.texts),
+      );
       const sentIds: Array<string> = [];
       for (const email of result.sent) {
         const id = idByEmail.get(email);

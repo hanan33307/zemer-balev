@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { sameString } from "@/lib/admin.server";
+import type { EmailStyle } from "@/lib/design";
 
 const relayResponseSchema = z.object({ ok: z.boolean() });
 const quotaResponseSchema = z.object({
@@ -93,7 +94,7 @@ export async function rsvpSignatureIsValid(
   return expected !== null && sameString(expected, signature);
 }
 
-type RelayPayload = Readonly<Record<string, string | ReadonlyArray<RelayItem>>>;
+type RelayPayload = Readonly<Record<string, string | ReadonlyArray<RelayItem> | EmailStyle>>;
 
 // Posts to the relay and parses the answer with the given schema; null when anything goes wrong.
 async function postToRelay<T>(payload: RelayPayload, schema: z.ZodType<T>): Promise<T | null> {
@@ -140,12 +141,13 @@ export async function sendIndividualEmails(
   subject: string,
   body: string,
   siteUrl: string,
+  style: EmailStyle,
 ): Promise<IndividualResult> {
   if (relayConfig() === null) {
     return { ok: false, sent: [], remaining: null, error: NOT_CONFIGURED };
   }
   const answer = await postToRelay(
-    { mode: "individual", items, subject, body, siteUrl },
+    { mode: "individual", items, subject, body, siteUrl, style },
     individualResponseSchema,
   );
   if (answer === null) {

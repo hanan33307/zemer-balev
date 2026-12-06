@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { ReactElement } from "react";
 
 import { About } from "@/components/site/about";
+import { useDesign } from "@/components/site/design-context";
 import { Faq } from "@/components/site/faq";
 import { Hero } from "@/components/site/hero";
 import { Band } from "@/components/site/stage-decor";
@@ -11,6 +12,7 @@ import { Videos } from "@/components/site/videos";
 import type { AboutContent } from "@/lib/about";
 import { TESTIMONIALS, VIDEOS } from "@/lib/content";
 import type { TestimonialRow, VideoRow } from "@/lib/db.server";
+import { emailStyle } from "@/lib/design";
 import { emailPreviewHtml } from "@/lib/email-preview";
 import { fromRow } from "@/lib/events";
 import type { EventRowLike } from "@/lib/events";
@@ -118,6 +120,7 @@ export function EmailPreview({
   body: string;
   withRsvp: boolean;
 }): ReactElement {
+  const design = useDesign();
   const [height, setHeight] = useState(600);
   const shownSubject = subject.trim() === "" ? "(עוד אין נושא)" : subject;
   const html = emailPreviewHtml(
@@ -125,13 +128,14 @@ export function EmailPreview({
     body.trim() === "" ? "(עוד אין תוכן להודעה)" : body,
     SITE.url,
     withRsvp,
+    emailStyle(design.texts),
   );
   return (
     <div className="mx-auto max-w-2xl p-4">
       <dl className="rounded-2xl bg-card p-4 text-sm">
         <div className="flex gap-2">
           <dt className="text-muted-foreground">מאת:</dt>
-          <dd className="font-semibold">{SITE.name}</dd>
+          <dd className="font-semibold">{design.texts["brand.name"]}</dd>
         </div>
         <div className="mt-1 flex gap-2">
           <dt className="text-muted-foreground">נושא:</dt>

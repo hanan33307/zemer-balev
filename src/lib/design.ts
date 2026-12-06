@@ -103,6 +103,20 @@ export const TEXT_DEFAULTS = {
   "unsubscribe.done": "הוסרתם מרשימת העדכונים ולא תקבלו מאיתנו עוד הודעות על אירועים חדשים.",
   "page.back": "חזרה לאתר",
 
+  "seo.title": `${SITE.name} — ${SITE.tagline}`,
+  "seo.description":
+    "בואו לשיר איתנו! ערבים של שירה, ניגונים ושמחה, שבהם אמונה פוגשת מוזיקה. כל התאריכים והעדכונים כאן.",
+
+  "email.tagline": "שאמונה פוגשת מוזיקה",
+  "email.footer": SITE.name,
+  "email.button": "לאתר",
+  "email.rsvpYes": 'בעז"ה אני מתכונן להגיע',
+  "email.rsvpNo": "לא אוכל להגיע הפעם",
+  "email.unsubscribe": "לא רוצים לקבל עוד הודעות?",
+  "email.unsubscribeLink": "להסרה מהרשימה",
+  "email.accent": "#22d3ee",
+  "email.background": "#0b1118",
+
   "privacy.title": "מדיניות פרטיות",
   "privacy.intro": "כאן מוסבר איזה מידע נאסף באתר של {שם} ומה נעשה בו.",
   "privacy.title1": "איזה מידע נאסף",
@@ -169,7 +183,7 @@ export interface TextField {
   key: TextKey;
   label: string;
   // "optional": may be emptied, and then it is not shown. "lines": one item per line.
-  kind?: "optional" | "lines" | "long";
+  kind?: "optional" | "lines" | "long" | "color";
 }
 
 export const TEXT_GROUPS: Array<{ title: string; fields: Array<TextField> }> = [
@@ -286,6 +300,27 @@ export const TEXT_GROUPS: Array<{ title: string; fields: Array<TextField> }> = [
     ],
   },
   {
+    title: "שם הלשונית בדפדפן והתיאור בגוגל",
+    fields: [
+      { key: "seo.title", label: "שם הלשונית בדפדפן (וכותרת בגוגל)" },
+      { key: "seo.description", label: "התיאור שמופיע בגוגל ובשיתוף הקישור", kind: "long" },
+    ],
+  },
+  {
+    title: "עיצוב המייל שנשלח לנרשמים",
+    fields: [
+      { key: "email.tagline", label: "השורה מתחת ללוגו", kind: "optional" },
+      { key: "email.accent", label: "צבע ההדגשה (קו, כפתורים)", kind: "color" },
+      { key: "email.background", label: "צבע הרקע", kind: "color" },
+      { key: "email.button", label: "כפתור המעבר לאתר", kind: "optional" },
+      { key: "email.rsvpYes", label: "כפתור אישור הגעה: מגיע" },
+      { key: "email.rsvpNo", label: "כפתור אישור הגעה: לא מגיע" },
+      { key: "email.footer", label: "שורת החתימה בתחתית", kind: "optional" },
+      { key: "email.unsubscribe", label: "המשפט לפני קישור ההסרה" },
+      { key: "email.unsubscribeLink", label: "קישור ההסרה" },
+    ],
+  },
+  {
     title: "תחתית האתר",
     fields: [
       { key: "footer.copyright", label: "שורת הזכויות (אחרי © והשנה)" },
@@ -345,6 +380,33 @@ export const TEXT_GROUPS: Array<{ title: string; fields: Array<TextField> }> = [
     ],
   },
 ];
+
+export interface EmailStyle {
+  tagline: string;
+  footer: string;
+  button: string;
+  rsvpYes: string;
+  rsvpNo: string;
+  unsubscribe: string;
+  unsubscribeLink: string;
+  accent: string;
+  background: string;
+}
+
+// What the update emails look like, taken from the design texts.
+export function emailStyle(texts: Texts): EmailStyle {
+  return {
+    tagline: texts["email.tagline"],
+    footer: texts["email.footer"],
+    button: texts["email.button"],
+    rsvpYes: texts["email.rsvpYes"],
+    rsvpNo: texts["email.rsvpNo"],
+    unsubscribe: texts["email.unsubscribe"],
+    unsubscribeLink: texts["email.unsubscribeLink"],
+    accent: texts["email.accent"],
+    background: texts["email.background"],
+  };
+}
 
 export type SectionId =
   | "next"
@@ -479,7 +541,12 @@ function resolveTexts(stored: Readonly<Record<string, string>>): Texts {
   const texts: Texts = { ...TEXT_DEFAULTS };
   for (const field of FIELDS) {
     const value = stored[field.key];
-    if (value !== undefined && (value.trim().length > 0 || field.kind === "optional")) {
+    const goodColor = field.kind !== "color" || /^#[0-9a-fA-F]{6}$/u.test(value?.trim() ?? "");
+    if (
+      value !== undefined &&
+      goodColor &&
+      (value.trim().length > 0 || field.kind === "optional")
+    ) {
       texts[field.key] = value.trim();
     }
   }
