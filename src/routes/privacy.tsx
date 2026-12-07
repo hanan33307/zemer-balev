@@ -8,7 +8,16 @@ import { SITE } from "@/lib/site";
 
 export const Route = createFileRoute("/privacy")({
   staticData: { sitemap: true },
-  head: () => ({ meta: [{ title: `מדיניות פרטיות · ${SITE.name}` }] }),
+  head: () => ({
+    meta: [
+      { title: `מדיניות פרטיות · ${SITE.name}` },
+      { name: "description", content: `מדיניות הפרטיות ושמירת המידע באתר ${SITE.name}.` },
+      { property: "og:title", content: `מדיניות פרטיות · ${SITE.name}` },
+      { property: "og:description", content: `מדיניות הפרטיות ושמירת המידע באתר ${SITE.name}.` },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: PrivacyPolicy,
 });
 

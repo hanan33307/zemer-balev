@@ -60,7 +60,15 @@ import { SITE } from "@/lib/site";
 export const Route = createFileRoute("/admin")({
   staticData: { sitemap: false },
   head: () => ({
-    meta: [{ title: `ניהול · ${SITE.name}` }, { name: "robots", content: "noindex" }],
+    meta: [
+      { title: `ניהול · ${SITE.name}` },
+      { name: "description", content: `ניהול התוכן והאירועים באתר ${SITE.name}.` },
+      { property: "og:title", content: `ניהול · ${SITE.name}` },
+      { property: "og:description", content: `ניהול התוכן והאירועים באתר ${SITE.name}.` },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+      { name: "robots", content: "noindex" },
+    ],
   }),
   component: AdminPage,
 });

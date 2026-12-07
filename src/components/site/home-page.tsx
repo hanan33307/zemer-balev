@@ -52,8 +52,13 @@ export function HomePage({ data }: { data: PublicData }): ReactElement {
   const parts: Record<SectionId, ReactElement | null> = {
     next:
       next === undefined ? (
-        <section id="top" className="console stage py-20 text-center text-hero-foreground">
-          <h1 className="font-display text-4xl font-extrabold">{design.texts["brand.name"]}</h1>
+        <section
+          id="top"
+          className="console stage px-4 py-12 sm:py-20 text-center text-hero-foreground"
+        >
+          <h1 className="font-display text-3xl font-extrabold sm:text-4xl">
+            {design.texts["brand.name"]}
+          </h1>
           <p className="neon-text mt-3 font-display text-xl font-semibold">
             {design.texts["brand.tagline"]}
           </p>
@@ -86,7 +91,7 @@ export function HomePage({ data }: { data: PublicData }): ReactElement {
     requests: <SongRequest />,
     contact: <Contact />,
     subscribe: (
-      <Band className={afterContact ? "pb-14 sm:pb-20" : "py-14 sm:py-20"}>
+      <Band className={afterContact ? "pb-10 sm:pb-20" : "py-10 sm:py-20"}>
         <Subscribe />
       </Band>
     ),

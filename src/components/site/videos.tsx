@@ -4,13 +4,14 @@ import type { ReactElement } from "react";
 
 import { useTexts } from "@/components/site/design-context";
 import { Reveal, SectionHead } from "@/components/site/stage-decor";
+import { Button } from "@/components/ui/button";
 import { youtubeEmbedUrl, youtubeThumbUrl, youtubeWatchUrl } from "@/lib/content";
 import type { VideoClip } from "@/lib/content";
 
-const SLIDE_WIDTH = "w-[calc(50%-0.5rem)]";
+const SLIDE_WIDTH = "w-[84%] sm:w-[calc(50%-0.5rem)]";
 // On wide screens a short is exactly as tall as a landscape slide: its width is (9/16)² of theirs.
 // On smaller screens that would be too narrow to watch, so there it stays larger.
-const SHORT_WIDTH = "w-[min(17rem,64%)] lg:w-[calc((50%-0.5rem-2px)*0.3164+2px)]";
+const SHORT_WIDTH = "w-[min(17rem,72%)] lg:w-[calc((50%-0.5rem-2px)*0.3164+2px)]";
 const AUTO_ADVANCE_MS = 5000;
 
 function Slide({
@@ -49,11 +50,12 @@ function Slide({
           />
         </div>
       ) : (
-        <button
+        <Button
           type="button"
           onClick={onPick}
           aria-label={`נגן את ${clip.title}`}
-          className={`group relative block w-full overflow-hidden bg-ink ${frame}`}
+          variant="ghost"
+          className={`group relative block h-auto rounded-none p-0 w-full overflow-hidden bg-ink [&_svg]:size-9 ${frame}`}
         >
           <img
             src={youtubeThumbUrl(clip.youtubeId)}
@@ -73,7 +75,7 @@ function Slide({
           <span className="mono-nums absolute top-2 right-2 rounded-md bg-ink/70 px-1.5 py-0.5 text-[10px] text-neon">
             {String(index + 1).padStart(2, "0")}
           </span>
-        </button>
+        </Button>
       )}
       <p className="truncate px-3 py-2.5 text-sm font-medium">{clip.title}</p>
     </div>
@@ -285,41 +287,45 @@ export function Videos({
           </div>
 
           {extended.length > 1 && (
-            <>
-              <button
+            <div className="mt-3 flex justify-center gap-4 sm:contents">
+              <Button
                 type="button"
                 onClick={() => {
                   step(-1);
                 }}
                 aria-label="הסרטון הקודם"
-                className="neon-glow absolute top-[calc(50%-0.75rem)] left-1 z-10 flex size-10 items-center justify-center rounded-full bg-neon text-ink transition-transform hover:scale-110 sm:left-3"
+                variant="ghost"
+                size="icon"
+                className="neon-glow z-10 flex size-11 sm:absolute sm:top-[calc(50%-0.75rem)] items-center justify-center rounded-full bg-neon text-ink transition-transform hover:scale-110 sm:left-3"
               >
                 <ChevronLeft className="size-5" />
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
                 onClick={() => {
                   step(1);
                 }}
                 aria-label="הסרטון הבא"
-                className="neon-glow absolute top-[calc(50%-0.75rem)] right-1 z-10 flex size-10 items-center justify-center rounded-full bg-neon text-ink transition-transform hover:scale-110 sm:right-3"
+                variant="ghost"
+                size="icon"
+                className="neon-glow z-10 flex size-11 sm:absolute sm:top-[calc(50%-0.75rem)] items-center justify-center rounded-full bg-neon text-ink transition-transform hover:scale-110 sm:right-3"
               >
                 <ChevronRight className="size-5" />
-              </button>
-            </>
+              </Button>
+            </div>
           )}
         </div>
       </Reveal>
 
       <Reveal delay={140}>
-        <div className="mt-4 flex items-center justify-between gap-3">
-          <p className="min-w-0 truncate text-lg font-bold">{active.title}</p>
+        <div className="mt-4 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-3">
+          <p className="min-w-0 text-base font-bold sm:text-lg">{active.title}</p>
           <a
             href={youtubeWatchUrl(active.youtubeId)}
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`צפייה ב-${active.title} ביוטיוב`}
-            className="inline-flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-primary"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-primary"
           >
             <ExternalLink className="size-4" />
             {t["videos.youtube"]}

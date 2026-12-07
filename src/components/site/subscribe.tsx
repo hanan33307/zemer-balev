@@ -3,6 +3,7 @@ import { CircleCheck } from "lucide-react";
 import { useState } from "react";
 import type { ReactElement, SyntheticEvent } from "react";
 
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { subscribeToUpdates } from "@/lib/api";
@@ -37,10 +38,10 @@ export function Subscribe(): ReactElement {
   return (
     <section
       id="subscribe"
-      className="signal-ring scroll-mt-24 rounded-[2rem] border border-neon/25 bg-card p-6 sm:p-10"
+      className="signal-ring scroll-mt-24 rounded-[2rem] border border-neon/25 bg-card p-4 sm:p-10"
     >
       <div className="mx-auto max-w-2xl text-center">
-        <h2 className="font-display text-3xl font-extrabold tracking-tight">
+        <h2 className="font-display text-2xl font-extrabold tracking-normal sm:text-3xl">
           {t["subscribe.title"]}
         </h2>
         {t["subscribe.subtitle"] !== "" && (
@@ -50,7 +51,7 @@ export function Subscribe(): ReactElement {
 
       {done ? (
         <p className="mt-8 flex items-center justify-center gap-2 text-lg font-medium text-primary">
-          <CircleCheck className="size-5" />
+          <CircleCheck className="size-5 shrink-0" />
           {t["subscribe.done"]}
         </p>
       ) : (
@@ -58,9 +59,9 @@ export function Subscribe(): ReactElement {
           onSubmit={(e) => {
             void onSubmit(e);
           }}
-          className="mx-auto mt-7 grid max-w-2xl gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+          className="mx-auto mt-7 grid max-w-2xl gap-4 sm:grid-cols-2 sm:items-end lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
         >
-          <div className="grid gap-2 text-right">
+          <div className="grid min-w-0 gap-2 text-right">
             <Label htmlFor="s-name">{t["subscribe.name"]}</Label>
             <Input
               id="s-name"
@@ -73,7 +74,7 @@ export function Subscribe(): ReactElement {
               className="h-12 rounded-xl bg-background"
             />
           </div>
-          <div className="grid gap-2 text-right">
+          <div className="grid min-w-0 gap-2 text-right">
             <Label htmlFor="s-email">{t["subscribe.email"]}</Label>
             <Input
               id="s-email"
@@ -88,13 +89,13 @@ export function Subscribe(): ReactElement {
               className="h-12 rounded-xl bg-background text-right"
             />
           </div>
-          <button
+          <Button
             type="submit"
             disabled={sending}
-            className="neon-glow inline-flex h-12 items-center justify-center rounded-xl bg-primary px-6 font-semibold text-primary-foreground transition-transform hover:scale-[1.03] disabled:opacity-60"
+            className="neon-glow inline-flex min-h-12 w-full whitespace-normal py-2 sm:col-span-2 lg:col-span-1 lg:w-auto items-center justify-center rounded-xl bg-primary px-6 font-semibold text-primary-foreground transition-transform hover:scale-[1.03] disabled:opacity-60"
           >
             {sending ? "שולח…" : t["subscribe.send"]}
-          </button>
+          </Button>
         </form>
       )}
 

@@ -5,6 +5,7 @@ import type { ReactElement, SyntheticEvent } from "react";
 import { useTexts } from "@/components/site/design-context";
 import { followPointer } from "@/components/site/effects";
 import { Reveal, SectionHead } from "@/components/site/stage-decor";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -58,16 +59,17 @@ function SubmitForm(): ReactElement {
   if (!open) {
     return (
       <div className="mt-8 text-center">
-        <button
+        <Button
           type="button"
           onClick={() => {
             setOpen(true);
           }}
-          className="inline-flex h-12 items-center gap-2 rounded-full border border-border px-7 font-semibold transition-all hover:border-neon/60 hover:text-primary"
+          variant="outline"
+          className="inline-flex min-h-12 w-full sm:w-auto whitespace-normal py-2 items-center gap-2 rounded-full border border-border px-7 font-semibold transition-all hover:border-neon/60 hover:text-primary"
         >
           <Quote className="size-4" />
           {t["praise.open"]}
-        </button>
+        </Button>
       </div>
     );
   }
@@ -77,7 +79,7 @@ function SubmitForm(): ReactElement {
       onSubmit={(e) => {
         void onSubmit(e);
       }}
-      className="mx-auto mt-8 grid max-w-2xl gap-4 rounded-3xl border border-neon/25 bg-card p-6 sm:p-8"
+      className="mx-auto mt-8 grid max-w-2xl gap-4 rounded-3xl border border-neon/25 bg-card p-4 sm:p-8"
     >
       <p className="font-display text-xl font-bold">{t["praise.formTitle"]}</p>
 
@@ -130,24 +132,25 @@ function SubmitForm(): ReactElement {
         <p className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</p>
       )}
 
-      <div className="flex flex-wrap gap-2">
-        <button
+      <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
+        <Button
           type="submit"
           disabled={sending}
-          className="neon-glow inline-flex h-12 items-center gap-2 rounded-xl bg-primary px-6 font-semibold text-primary-foreground disabled:opacity-60"
+          className="neon-glow inline-flex min-h-12 whitespace-normal py-2 items-center gap-2 rounded-xl bg-primary px-6 font-semibold text-primary-foreground disabled:opacity-60"
         >
           <Send className="size-4" />
           {sending ? "שולח…" : t["praise.send"]}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           onClick={() => {
             setOpen(false);
           }}
-          className="h-12 rounded-xl border border-border px-5 font-medium"
+          variant="outline"
+          className="min-h-12 whitespace-normal rounded-xl border border-border px-5 font-medium"
         >
           {t["praise.cancel"]}
-        </button>
+        </Button>
       </div>
 
       {t["praise.footnote"] !== "" && (
@@ -165,12 +168,12 @@ export function Testimonials({ items }: { items: Array<Testimonial> }): ReactEle
         <SectionHead index={t["praise.label"]} title={t["praise.title"]} />
       </Reveal>
 
-      <div className="mt-8 grid gap-4 sm:grid-cols-3">
+      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((item, i) => (
           <Reveal key={item.id} delay={i * 160} className="h-full">
             <figure
               onPointerMove={followPointer}
-              className="spotlight group relative flex h-full flex-col overflow-hidden rounded-3xl border border-border bg-card p-6 transition-all duration-300 hover:-translate-y-1.5 hover:border-neon/50"
+              className="spotlight group relative flex h-full flex-col overflow-hidden rounded-3xl border border-border bg-card p-5 sm:p-6 transition-all duration-300 hover:-translate-y-1.5 hover:border-neon/50"
             >
               <span
                 aria-hidden="true"

@@ -18,6 +18,11 @@ export const Route = createFileRoute("/unsubscribe")({
   head: () => ({
     meta: [
       { title: `הסרה מרשימת העדכונים · ${SITE.name}` },
+      { name: "description", content: `הסרה מרשימת העדכונים של ${SITE.name}.` },
+      { property: "og:title", content: `הסרה מרשימת העדכונים · ${SITE.name}` },
+      { property: "og:description", content: `הסרה מרשימת העדכונים של ${SITE.name}.` },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
     ],
   }),

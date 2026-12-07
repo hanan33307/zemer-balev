@@ -7,7 +7,22 @@ import { SITE } from "@/lib/site";
 
 export const Route = createFileRoute("/accessibility")({
   staticData: { sitemap: true },
-  head: () => ({ meta: [{ title: `הצהרת נגישות · ${SITE.name}` }] }),
+  head: () => ({
+    meta: [
+      { title: `הצהרת נגישות · ${SITE.name}` },
+      {
+        name: "description",
+        content: `הצהרת הנגישות ודרכי פנייה בנושאי נגישות באתר ${SITE.name}.`,
+      },
+      { property: "og:title", content: `הצהרת נגישות · ${SITE.name}` },
+      {
+        property: "og:description",
+        content: `הצהרת הנגישות ודרכי פנייה בנושאי נגישות באתר ${SITE.name}.`,
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: AccessibilityStatement,
 });
 

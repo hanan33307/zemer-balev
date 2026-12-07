@@ -33,16 +33,16 @@ export function Hero({ event }: { event: ShowEvent }): ReactElement {
       <ScanSweep />
       {design.show.heroNotes && <FloatingNotes />}
 
-      <Container className="relative z-10 pt-12 pb-28 sm:pt-20 sm:pb-32">
+      <Container className="relative z-10 pt-7 pb-24 sm:pt-20 sm:pb-32">
         <div className="animate-rise-in">
           {t["hero.badge"] !== "" && (
-            <p className="mono-nums inline-flex items-center gap-2 rounded-full border border-neon/30 bg-neon/10 px-3.5 py-1.5 text-[11px] tracking-[0.2em] text-neon">
-              <span className="animate-glow-pulse size-1.5 rounded-full bg-neon" />
+            <p className="mono-nums inline-flex items-center gap-2 rounded-full border border-neon/30 bg-neon/10 px-3.5 py-1.5 text-[11px] tracking-normal sm:tracking-[0.2em] text-neon">
+              <span className="animate-glow-pulse size-1.5 shrink-0 rounded-full bg-neon" />
               {t["hero.badge"]}
             </p>
           )}
 
-          <h1 className="text-balance mt-5 font-display text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-6xl">
+          <h1 className="text-balance mt-4 font-display text-3xl font-extrabold leading-tight tracking-normal sm:mt-5 sm:text-6xl">
             {t["brand.name"].split(" ").map((word, i) => (
               <span key={`${String(i)}-${word}`}>
                 {i > 0 && " "}
@@ -52,24 +52,24 @@ export function Hero({ event }: { event: ShowEvent }): ReactElement {
               </span>
             ))}
           </h1>
-          <p className="neon-text mt-3 font-display text-xl font-semibold sm:text-2xl">
+          <p className="neon-text mt-2 font-display text-lg font-semibold sm:mt-3 sm:text-2xl">
             {t["brand.tagline"]}
           </p>
 
-          <WaveLine className="mt-6 h-8 max-w-sm opacity-70" />
+          <WaveLine className="mt-4 h-6 sm:mt-6 sm:h-8 max-w-sm opacity-70" />
         </div>
 
         <div
-          className="signal-ring animate-rise-in glass-dark mt-10 rounded-3xl p-5 sm:p-7"
+          className="signal-ring animate-rise-in glass-dark mt-6 rounded-3xl p-4 sm:mt-10 sm:p-7"
           style={{ animationDelay: "0.1s" }}
         >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="font-display text-base font-semibold text-neon sm:text-xl">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 sm:flex sm:items-center sm:justify-between sm:gap-3">
+            <p className="min-w-0 font-display text-sm font-semibold text-neon sm:text-xl">
               {event.kicker.length > 0 ? event.kicker : t["hero.fallbackKicker"]}
             </p>
             {t["hero.onAir"] !== "" && (
-              <span className="mono-nums flex items-center gap-1.5 text-[11px] text-hero-foreground/50">
-                <span className="animate-glow-pulse size-1.5 rounded-full bg-neon" />
+              <span className="mono-nums flex shrink-0 items-center gap-1.5 text-[11px] text-hero-foreground/50">
+                <span className="animate-glow-pulse size-1.5 shrink-0 rounded-full bg-neon" />
                 {t["hero.onAir"]}
               </span>
             )}
@@ -90,7 +90,7 @@ export function Hero({ event }: { event: ShowEvent }): ReactElement {
               {event.lineup.map((name) => (
                 <span
                   key={name}
-                  className="rounded-full border border-neon/30 px-3 py-1 text-sm text-hero-foreground/85"
+                  className="max-w-full rounded-full border border-neon/30 px-3 py-1 text-sm text-hero-foreground/85"
                 >
                   {name}
                 </span>
@@ -98,7 +98,7 @@ export function Hero({ event }: { event: ShowEvent }): ReactElement {
             </div>
           )}
 
-          <div className="mt-6 grid gap-3.5 border-t border-hero-foreground/10 pt-6 text-base sm:text-lg">
+          <div className="mt-4 grid gap-3 border-t border-hero-foreground/10 pt-4 sm:mt-6 sm:gap-3.5 sm:pt-6 text-base sm:text-lg">
             <Detail icon={<CalendarDays className="size-5" />}>{formatDay(event)}</Detail>
             <Detail icon={<Clock className="size-5" />}>{timeText(event)}</Detail>
             {venueText(event).length > 0 && (
@@ -111,7 +111,7 @@ export function Hero({ event }: { event: ShowEvent }): ReactElement {
             )}
           </div>
 
-          <div className="mt-7 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <div className="mt-5 flex min-w-0 flex-col gap-5 sm:mt-7 sm:gap-6 lg:flex-row lg:items-end lg:justify-between">
             {design.show.countdown ? <Countdown target={eventDate(event)} /> : <span />}
             <EventActions event={event} size="large" />
           </div>
@@ -123,7 +123,9 @@ export function Hero({ event }: { event: ShowEvent }): ReactElement {
           )}
         </div>
 
-        <p className="mt-8 max-w-xl leading-relaxed text-hero-foreground/65">{t["hero.blurb"]}</p>
+        <p className="mt-5 max-w-xl sm:mt-8 leading-relaxed text-hero-foreground/65">
+          {t["hero.blurb"]}
+        </p>
       </Container>
 
       <EqualizerBars className="absolute inset-x-0 bottom-0 h-24" />

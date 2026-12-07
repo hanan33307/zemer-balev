@@ -4,6 +4,7 @@ import type { ReactElement, SyntheticEvent } from "react";
 
 import { useTexts } from "@/components/site/design-context";
 import { Container } from "@/components/site/stage-decor";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -39,7 +40,7 @@ export function Contact(): ReactElement {
   }
 
   return (
-    <section id="contact" className="scroll-mt-24 py-14 sm:py-20">
+    <section id="contact" className="scroll-mt-24 py-10 sm:py-20">
       <Container className="max-w-2xl">
         <div className="text-center">
           {t["contact.label"] !== "" && (
@@ -48,7 +49,7 @@ export function Contact(): ReactElement {
               <span className="section-number">{t["contact.label"]}</span>
             </p>
           )}
-          <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
+          <h2 className="mt-2 font-display text-2xl font-extrabold tracking-normal sm:text-4xl">
             {t["contact.title"]}
           </h2>
           {t["contact.subtitle"] !== "" && (
@@ -57,7 +58,7 @@ export function Contact(): ReactElement {
         </div>
 
         {done ? (
-          <div className="mt-8 rounded-3xl border border-neon/40 bg-card p-8 text-center">
+          <div className="mt-8 rounded-3xl border border-neon/40 bg-card p-5 sm:p-8 text-center">
             <CircleCheck className="mx-auto size-10 text-neon" />
             <p className="mt-3 text-xl font-bold">{t["contact.doneTitle"]}</p>
             {t["contact.doneText"] !== "" && (
@@ -140,14 +141,14 @@ export function Contact(): ReactElement {
               </p>
             )}
 
-            <button
+            <Button
               type="submit"
               disabled={sending}
-              className="neon-glow inline-flex h-13 w-full items-center justify-center gap-2 rounded-xl bg-primary px-7 text-lg font-bold text-primary-foreground transition-transform hover:scale-[1.02] disabled:opacity-60"
+              className="neon-glow inline-flex min-h-13 w-full whitespace-normal py-3 items-center justify-center gap-2 rounded-xl bg-primary px-7 text-lg font-bold text-primary-foreground transition-transform hover:scale-[1.02] disabled:opacity-60"
             >
               <Send className="size-5" />
               {sending ? "שולח…" : t["contact.send"]}
-            </button>
+            </Button>
           </form>
         )}
       </Container>

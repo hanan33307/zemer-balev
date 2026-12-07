@@ -5,6 +5,7 @@ import type { ReactElement } from "react";
 import { BrandMark } from "@/components/site/brand";
 import { useDesign } from "@/components/site/design-context";
 import { ThemeToggle } from "@/components/site/theme-toggle";
+import { Button } from "@/components/ui/button";
 import { visibleLinks } from "@/lib/design";
 
 export function SiteHeader(): ReactElement {
@@ -38,14 +39,14 @@ export function SiteHeader(): ReactElement {
           : "border-b border-transparent"
       }`}
     >
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4">
-        <a href="#top" className="group flex items-center gap-2.5">
-          <BrandMark className="h-12 transition-transform duration-300 group-hover:scale-105" />
-          <span className="flex flex-col leading-tight">
-            <span className="font-display text-base font-extrabold tracking-tight sm:text-lg">
+      <div className="mx-auto grid min-h-16 max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 sm:flex sm:justify-between sm:gap-3 sm:px-4">
+        <a href="#top" className="group flex min-w-0 items-center gap-2 sm:gap-2.5">
+          <BrandMark className="h-10 shrink-0 transition-transform duration-300 group-hover:scale-105 sm:h-12" />
+          <span className="flex min-w-0 flex-col leading-tight">
+            <span className="font-display text-sm font-extrabold tracking-normal sm:text-lg">
               {t["brand.shortName"]}
             </span>
-            <span className="mono-nums max-w-[46vw] truncate text-[10px] tracking-wider text-muted-foreground sm:max-w-none">
+            <span className="mono-nums text-[10px] leading-relaxed tracking-normal text-muted-foreground">
               {t["brand.tagline"]}
             </span>
           </span>
@@ -63,7 +64,7 @@ export function SiteHeader(): ReactElement {
           ))}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
           {design.show.themeToggle && <ThemeToggle />}
           {button !== undefined && (
             <a
@@ -74,22 +75,24 @@ export function SiteHeader(): ReactElement {
               {button.label}
             </a>
           )}
-          <button
+          <Button
             type="button"
             aria-label={menuOpen ? "סגירת התפריט" : "פתיחת התפריט"}
             aria-expanded={menuOpen}
             onClick={() => {
               setMenuOpen((open) => !open);
             }}
+            variant="ghost"
+            size="icon"
             className="inline-flex size-11 items-center justify-center rounded-full border border-border bg-card/60 lg:hidden"
           >
             {menuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
-          </button>
+          </Button>
         </div>
       </div>
 
       {menuOpen && (
-        <nav className="border-t border-neon/20 bg-background px-4 pb-4 lg:hidden">
+        <nav className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-neon/20 bg-background px-4 pb-4 lg:hidden">
           <ul className="mx-auto grid max-w-6xl">
             {menu.map((link) => (
               <li key={link.id}>
@@ -98,7 +101,7 @@ export function SiteHeader(): ReactElement {
                   onClick={() => {
                     setMenuOpen(false);
                   }}
-                  className="flex h-12 items-center border-b border-border/60 text-base font-medium"
+                  className="flex min-h-12 items-center py-2 border-b border-border/60 text-base font-medium"
                 >
                   {link.label}
                 </a>

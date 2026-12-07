@@ -71,3 +71,4 @@ them unused.
 
 - Sitemap: src/routes/sitemap[.]xml.ts builds static URLs from each route's required staticData.sitemap (src/lib/sitemap.ts) — why: new pages must make an explicit indexing decision.
 - The root head carries the Google Search Console verification meta tag — why: removing it unverifies the site.
+- Public mobile layouts use shrinkable grid tracks and text containers; countdown cells share four equal tracks, while video navigation sits below the player on narrow screens — why: fixed widgets must not clip text or cover playback at phone widths.

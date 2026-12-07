@@ -12,9 +12,9 @@ function EventRow({ event }: { event: ShowEvent }): ReactElement {
   return (
     <li
       onPointerMove={followPointer}
-      className="spotlight group relative overflow-hidden rounded-3xl border border-border bg-card p-5 transition-all duration-300 hover:-translate-y-1 hover:border-neon/60 sm:p-6"
+      className="spotlight group relative overflow-hidden rounded-3xl border border-border bg-card p-4 transition-all duration-300 hover:-translate-y-1 hover:border-neon/60 sm:p-6"
     >
-      <div className="grid gap-5 sm:grid-cols-[auto_1fr_auto] sm:items-center">
+      <div className="grid gap-4 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center">
         <div className="flex size-16 shrink-0 flex-col items-center justify-center rounded-2xl border border-neon/25 bg-ink">
           <span dir="ltr" className="mono-nums text-lg font-semibold text-neon">
             {formatShortDate(event)}
@@ -29,14 +29,14 @@ function EventRow({ event }: { event: ShowEvent }): ReactElement {
           <h3 className="mt-0.5 font-display text-xl font-bold">{event.title}</h3>
           <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
             {event.venue.length > 0 && (
-              <span className="inline-flex items-center gap-1.5">
-                <MapPin className="size-4" />
+              <span className="inline-flex min-w-0 items-start gap-1.5">
+                <MapPin className="mt-0.5 size-4 shrink-0" />
                 {[event.venue, event.city].filter((p) => p.length > 0).join(", ")}
               </span>
             )}
             {event.price.length > 0 && (
-              <span className="inline-flex items-center gap-1.5">
-                <Ticket className="size-4" />
+              <span className="inline-flex min-w-0 items-start gap-1.5">
+                <Ticket className="mt-0.5 size-4 shrink-0" />
                 {event.price}
               </span>
             )}

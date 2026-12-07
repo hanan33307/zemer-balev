@@ -22,7 +22,7 @@ function partsUntil(target: Date, now: Date): Parts {
 
 function Cell({ value, label }: { value: number; label: string }): ReactElement {
   return (
-    <div className="relative flex min-w-[4.25rem] flex-col items-center overflow-hidden rounded-xl border border-neon/25 bg-ink/60 px-3 py-2.5 sm:min-w-20 sm:px-4">
+    <div className="relative flex min-w-0 flex-col items-center overflow-hidden rounded-xl border border-neon/25 bg-ink/60 px-1 py-2.5 sm:min-w-20 sm:px-4">
       <span
         aria-hidden="true"
         className="absolute inset-x-0 top-0 h-px"
@@ -69,11 +69,11 @@ export function Countdown({ target }: { target: Date }): ReactElement | null {
   }
 
   return (
-    <div>
+    <div className="min-w-0 w-full sm:w-auto">
       <p className="mono-nums text-[11px] tracking-[0.18em] text-hero-foreground/45">
         {t["countdown.title"]}
       </p>
-      <div className="mt-2 flex gap-2 sm:gap-2.5" dir="rtl">
+      <div className="mt-2 grid grid-cols-4 gap-1.5 sm:flex sm:gap-2.5" dir="rtl">
         <Cell value={parts.days} label={t["countdown.days"]} />
         <Cell value={parts.hours} label={t["countdown.hours"]} />
         <Cell value={parts.minutes} label={t["countdown.minutes"]} />

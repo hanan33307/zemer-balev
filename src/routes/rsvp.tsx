@@ -20,7 +20,15 @@ export const Route = createFileRoute("/rsvp")({
   staticData: { sitemap: false },
   validateSearch: searchSchema,
   head: () => ({
-    meta: [{ title: `אישור הגעה · ${SITE.name}` }, { name: "robots", content: "noindex" }],
+    meta: [
+      { title: `אישור הגעה · ${SITE.name}` },
+      { name: "description", content: `מענה להזמנה לאירוע של ${SITE.name}.` },
+      { property: "og:title", content: `אישור הגעה · ${SITE.name}` },
+      { property: "og:description", content: `מענה להזמנה לאירוע של ${SITE.name}.` },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+      { name: "robots", content: "noindex" },
+    ],
   }),
   component: RsvpPage,
 });

@@ -2,6 +2,7 @@ import { Moon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { ReactElement } from "react";
 
+import { Button } from "@/components/ui/button";
 import { applyTheme, readTheme } from "@/lib/theme";
 import type { Theme } from "@/lib/theme";
 
@@ -22,14 +23,16 @@ export function ThemeToggle(): ReactElement {
   const label = isDark ? "מעבר למצב בהיר" : "מעבר למצב כהה";
 
   return (
-    <button
+    <Button
       type="button"
+      variant="ghost"
+      size="icon"
       onClick={toggle}
       aria-label={label}
       title={label}
-      className="inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-neon/60 hover:text-primary"
+      className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-neon/60 hover:text-primary"
     >
       {isDark ? <Sun className="size-4.5" /> : <Moon className="size-4.5" />}
-    </button>
+    </Button>
   );
 }

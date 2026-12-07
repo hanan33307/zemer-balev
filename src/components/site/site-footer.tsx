@@ -21,11 +21,11 @@ export function SiteFooter(): ReactElement {
       <GridBackdrop />
 
       <Container className="relative z-10">
-        {design.show.footerBadge && <BrandBadge className="mx-auto w-56 sm:w-64" />}
+        {design.show.footerBadge && <BrandBadge className="mx-auto w-48 max-w-full sm:w-64" />}
 
         <WaveRule className="mx-auto mt-6 max-w-[14rem]" />
 
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+        <div className="mx-auto mt-6 grid max-w-sm grid-cols-1 gap-3 sm:max-w-none sm:flex sm:flex-wrap sm:items-center sm:justify-center">
           {visibleLinks(design, design.footer).map((link, index) => {
             const Icon = linkIcon(link.target);
             const outside = link.target.startsWith("http");
@@ -37,8 +37,8 @@ export function SiteFooter(): ReactElement {
                 rel={outside ? "noopener noreferrer" : undefined}
                 className={
                   index === 0
-                    ? "neon-glow inline-flex h-11 items-center gap-2 rounded-xl bg-neon px-5 font-semibold text-ink transition-transform hover:scale-[1.04]"
-                    : "inline-flex h-11 items-center gap-2 rounded-xl border border-hero-foreground/20 px-5 font-medium transition-colors hover:border-neon/60 hover:text-neon"
+                    ? "neon-glow inline-flex min-h-11 items-center justify-center py-2 text-center gap-2 rounded-xl bg-neon px-5 font-semibold text-ink transition-transform hover:scale-[1.04]"
+                    : "inline-flex min-h-11 items-center justify-center py-2 text-center gap-2 rounded-xl border border-hero-foreground/20 px-5 font-medium transition-colors hover:border-neon/60 hover:text-neon"
                 }
               >
                 <Icon className="size-4" />
@@ -53,13 +53,13 @@ export function SiteFooter(): ReactElement {
         </p>
         <a
           href="/accessibility"
-          className="mt-3 inline-block text-sm text-hero-foreground underline"
+          className="mt-3 inline-flex min-h-11 items-center text-sm text-hero-foreground underline"
         >
           {t["footer.accessibility"]}
         </a>
         <a
           href="/privacy"
-          className="mr-4 mt-3 inline-block text-sm text-hero-foreground underline"
+          className="mr-4 mt-3 inline-flex min-h-11 items-center text-sm text-hero-foreground underline"
         >
           {t["footer.privacy"]}
         </a>

@@ -3,6 +3,7 @@ import { Copy, Download, Image as ImageIcon, Link, Share2, X } from "lucide-reac
 import { useEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
 
+import { Button } from "@/components/ui/button";
 import type { ShowEvent } from "@/lib/events";
 import type { Design } from "@/lib/design";
 import { drawEventImage, shareText } from "@/lib/share-image";
@@ -10,7 +11,7 @@ import { SITE } from "@/lib/site";
 
 const FILE_NAME = "event.png";
 const ACTION =
-  "inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-border px-4 text-sm font-semibold transition-colors hover:border-neon/60 hover:text-primary disabled:opacity-50";
+  "inline-flex min-h-12 min-w-0 whitespace-normal py-2 items-center justify-center gap-2 rounded-xl border border-border px-4 text-sm font-semibold transition-colors hover:border-neon/60 hover:text-primary disabled:opacity-50";
 
 function ShareDialog({ event, onClose }: { event: ShowEvent; onClose: () => void }): ReactElement {
   const design: Design = useDesign();
@@ -84,20 +85,22 @@ function ShareDialog({ event, onClose }: { event: ShowEvent; onClose: () => void
       ref={dialog}
       onClose={onClose}
       aria-label={t["share.title"]}
-      className="dark m-auto max-h-[92vh] w-[min(30rem,94vw)] overflow-y-auto rounded-3xl border border-neon/30 bg-card p-5 text-foreground backdrop:bg-black/70"
+      className="dark m-auto max-h-[92vh] w-[min(30rem,94vw)] overflow-y-auto rounded-3xl border border-neon/30 bg-card p-4 sm:p-5 text-foreground backdrop:bg-ink/70"
     >
-      <div className="flex items-center justify-between">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
         <h2 className="font-display text-xl font-bold">{t["share.title"]}</h2>
-        <button
+        <Button
           type="button"
           aria-label="סגירה"
           onClick={() => {
             dialog.current?.close();
           }}
-          className="inline-flex size-10 items-center justify-center rounded-full border border-border"
+          variant="ghost"
+          size="icon"
+          className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border"
         >
           <X className="size-5" />
-        </button>
+        </Button>
       </div>
 
       {image === null ? (
@@ -106,34 +109,35 @@ function ShareDialog({ event, onClose }: { event: ShowEvent; onClose: () => void
         <img
           src={image.url}
           alt={`הזמנה: ${event.title}`}
-          className="mx-auto mt-4 max-h-[45vh] w-auto rounded-2xl"
+          className="mx-auto mt-4 max-h-[45vh] max-w-full w-auto rounded-2xl"
         />
       )}
 
-      <div className="mt-4 grid grid-cols-2 gap-2">
-        <button
+      <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <Button
           type="button"
           disabled={image === null}
           onClick={() => {
             void copyImage(true);
           }}
-          className="col-span-2 inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-primary px-4 font-semibold text-primary-foreground disabled:opacity-50"
+          className="sm:col-span-2 inline-flex min-h-12 min-w-0 whitespace-normal py-2 items-center justify-center gap-2 rounded-xl bg-primary px-4 font-semibold text-primary-foreground disabled:opacity-50"
         >
           <Link className="size-5" />
           העתקת תמונה עם קישור לאתר
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           disabled={image === null}
           onClick={() => {
             void copyImage(false);
           }}
+          variant="outline"
           className={ACTION}
         >
           <ImageIcon className="size-4" />
           העתקת תמונה
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           onClick={() => {
             copyPlain(
@@ -142,26 +146,30 @@ function ShareDialog({ event, onClose }: { event: ShowEvent; onClose: () => void
               "ההעתקה נחסמה. אפשר לסמן את הטקסט ולהעתיק ידנית.",
             );
           }}
+          variant="outline"
           className={ACTION}
         >
           <Copy className="size-4" />
           העתקת טקסט
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           onClick={() => {
             copyPlain(SITE.url, "הקישור הועתק.", `ההעתקה נחסמה. הקישור: ${SITE.url}`);
           }}
-          className={`col-span-2 ${ACTION}`}
+          variant="outline"
+          className={`sm:col-span-2 ${ACTION}`}
         >
           <Link className="size-4" />
           העתקת קישור
-        </button>
+        </Button>
         {blocked && image !== null && (
-          <a href={image.url} download={FILE_NAME} className={`col-span-2 ${ACTION}`}>
-            <Download className="size-4" />
-            הורדת התמונה
-          </a>
+          <Button asChild variant="outline" className={`sm:col-span-2 ${ACTION}`}>
+            <a href={image.url} download={FILE_NAME}>
+              <Download className="size-4" />
+              הורדת התמונה
+            </a>
+          </Button>
         )}
       </div>
 
@@ -189,16 +197,17 @@ export function ShareEvent({
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button
+      <Button
         type="button"
         onClick={() => {
           setOpen(true);
         }}
+        variant="ghost"
         className={className}
       >
         <Share2 className="size-5" />
         {t["event.share"]}
-      </button>
+      </Button>
       {open && (
         <ShareDialog
           event={event}

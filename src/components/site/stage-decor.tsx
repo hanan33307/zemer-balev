@@ -39,7 +39,9 @@ export function Container({
   children: ReactNode;
   className?: string;
 }): ReactElement {
-  return <div className={`mx-auto w-full max-w-7xl px-4 sm:px-6 ${className}`}>{children}</div>;
+  return (
+    <div className={`mx-auto min-w-0 w-full max-w-7xl px-4 sm:px-6 ${className}`}>{children}</div>
+  );
 }
 
 export type BandTone = "plain" | "soft" | "stage";
@@ -55,7 +57,7 @@ const BAND_TONES: Record<BandTone, string> = {
 export function Band({
   children,
   tone = "plain",
-  className = "py-14 sm:py-20",
+  className = "py-10 sm:py-20",
 }: {
   children: ReactNode;
   tone?: BandTone;
@@ -178,7 +180,7 @@ export function SectionHead({
           <span className="section-number">{index}</span>
         </p>
       )}
-      <h2 className="mt-2 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
+      <h2 className="mt-2 font-display text-2xl font-extrabold tracking-normal sm:text-4xl">
         {title}
       </h2>
       {subtitle.length > 0 && <p className="mt-2 text-muted-foreground">{subtitle}</p>}
