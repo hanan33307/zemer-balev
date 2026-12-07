@@ -8,6 +8,14 @@ import type { AboutContent } from "@/lib/about";
 import { aboutLibrarySchema, activeContent, libraryFor, singleVersion } from "@/lib/about-versions";
 import type { AboutLibrary } from "@/lib/about-versions";
 import { DEFAULT_FAQ, faqSchema, shownQuestions } from "@/lib/faq";
+import {
+  GALLERY_KEY,
+  gallerySchema,
+  parseGallery,
+  PHOTO_PREFIX,
+  photoUploadSchema,
+} from "@/lib/gallery";
+import type { Photo } from "@/lib/gallery";
 import type { FaqItem } from "@/lib/faq";
 import type {
   EventRow,
@@ -46,6 +54,7 @@ export interface PublicData {
   videos: Array<VideoRow>;
   shorts: Array<string>;
   testimonials: Array<TestimonialRow>;
+  photos: Array<Photo>;
   ready: boolean;
 }
 
@@ -62,6 +71,7 @@ export interface AdminData {
   shorts: Array<string>;
   subscribers: Array<SubscriberRow>;
   testimonials: Array<TestimonialRow>;
+  photos: Array<Photo>;
   error: string;
 }
 
@@ -396,31 +406,109 @@ export const setVideoShort = createServerFn({ method: "POST" })
     }
   });
 
+async function readGallery(): Promise<Array<Photo>> {
+  try {
+    const { appDb } = await import("@/lib/db.server");
+    const { data, error } = await appDb()
+      .from("site_settings")
+      .select("value")
+      .eq("key", GALLERY_KEY)
+      .maybeSingle();
+    return error === null && data !== null ? parseGallery(data.value) : [];
+  } catch {
+    return [];
+  }
+}
+
+// Keeps a new picture, then puts it first in the gallery.
+export const uploadPhoto = createServerFn({ method: "POST" })
+  .validator(photoUploadSchema)
+  .handler(async ({ data }): Promise<ActionResult> => {
+    if (!(await authorized())) {
+      return { ok: false, error: DENIED };
+    }
+    const { appDb } = await import("@/lib/db.server");
+    try {
+      const stored = await appDb()
+        .from("site_settings")
+        .upsert({ key: `${PHOTO_PREFIX}${data.id}`, value: data.picture });
+      if (stored.error !== null) {
+        return { ok: false, error: failureText(stored.error.message) };
+      }
+      const photos = await readGallery();
+      const next = [{ id: data.id, caption: data.caption, hidden: false }, ...photos];
+      const listed = await appDb()
+        .from("site_settings")
+        .upsert({ key: GALLERY_KEY, value: JSON.stringify({ photos: next.slice(0, 300) }) });
+      if (listed.error !== null) {
+        return { ok: false, error: failureText(listed.error.message) };
+      }
+      return { ok: true, error: "" };
+    } catch {
+      return { ok: false, error: NOT_READY };
+    }
+  });
+
+// Saves the order, captions and what is shown; pictures taken off the list are deleted.
+export const saveGallery = createServerFn({ method: "POST" })
+  .validator(gallerySchema)
+  .handler(async ({ data }): Promise<ActionResult> => {
+    if (!(await authorized())) {
+      return { ok: false, error: DENIED };
+    }
+    const { appDb } = await import("@/lib/db.server");
+    try {
+      const before = await readGallery();
+      const { error } = await appDb()
+        .from("site_settings")
+        .upsert({ key: GALLERY_KEY, value: JSON.stringify(data) });
+      if (error !== null) {
+        return { ok: false, error: failureText(error.message) };
+      }
+      const kept = new Set(data.photos.map((photo) => photo.id));
+      const removed = before.filter((photo) => !kept.has(photo.id));
+      if (removed.length > 0) {
+        await appDb()
+          .from("site_settings")
+          .delete()
+          .in(
+            "key",
+            removed.map((photo) => `${PHOTO_PREFIX}${photo.id}`),
+          );
+      }
+      return { ok: true, error: "" };
+    } catch {
+      return { ok: false, error: NOT_READY };
+    }
+  });
+
 export const loadPublicData = createServerFn({ method: "GET" }).handler(
   async (): Promise<PublicData> => {
     const { appDb } = await import("@/lib/db.server");
     try {
       const db = appDb();
-      const [about, faq, shorts, eventsResult, videosResult, praiseResult] = await Promise.all([
-        readAbout(),
-        readFaq(),
-        readShorts(),
-        db
-          .from("site_events")
-          .select("*")
-          .eq("published", true)
-          .order("starts", { ascending: true }),
-        db
-          .from("site_videos")
-          .select("*")
-          .eq("published", true)
-          .order("sort_order", { ascending: true }),
-        db
-          .from("site_testimonials")
-          .select("*")
-          .eq("approved", true)
-          .order("created_at", { ascending: false }),
-      ]);
+      const [about, faq, shorts, photos, eventsResult, videosResult, praiseResult] =
+        await Promise.all([
+          readAbout(),
+          readFaq(),
+          readShorts(),
+          readGallery(),
+          db
+            .from("site_events")
+            .select("*")
+            .eq("published", true)
+            .order("starts", { ascending: true }),
+          db
+            .from("site_videos")
+            .select("*")
+            .eq("published", true)
+            .order("sort_order", { ascending: true }),
+          db
+            .from("site_testimonials")
+            .select("*")
+            .eq("approved", true)
+            .order("created_at", { ascending: false }),
+        ]);
       if (eventsResult.error !== null || videosResult.error !== null) {
         return {
           about: DEFAULT_ABOUT,
@@ -429,6 +517,7 @@ export const loadPublicData = createServerFn({ method: "GET" }).handler(
           videos: [],
           shorts: [],
           testimonials: [],
+          photos: [],
           ready: false,
         };
       }
@@ -439,6 +528,7 @@ export const loadPublicData = createServerFn({ method: "GET" }).handler(
         videos: videosResult.data,
         shorts,
         testimonials: praiseResult.error === null ? praiseResult.data : [],
+        photos: photos.filter((photo) => !photo.hidden),
         ready: true,
       };
     } catch {
@@ -449,6 +539,7 @@ export const loadPublicData = createServerFn({ method: "GET" }).handler(
         videos: [],
         shorts: [],
         testimonials: [],
+        photos: [],
         ready: false,
       };
     }
@@ -725,6 +816,7 @@ export const loadAdminData = createServerFn({ method: "GET" }).handler(
       shorts: [],
       subscribers: [],
       testimonials: [],
+      photos: [],
       error: "",
     };
     if (!(await authorized())) {
@@ -757,6 +849,7 @@ export const loadAdminData = createServerFn({ method: "GET" }).handler(
         shorts: await readShorts(),
         subscribers: subscribers.error === null ? subscribers.data : [],
         testimonials: praise.error === null ? praise.data : [],
+        photos: await readGallery(),
         error: "",
       };
     } catch {

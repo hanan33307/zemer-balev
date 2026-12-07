@@ -9,8 +9,8 @@ export const TEXT_DEFAULTS = {
   "brand.shortName": SITE.shortName,
   "brand.tagline": SITE.tagline,
 
-  "hero.badge": "LIVE MUSIC",
-  "hero.onAir": "ON AIR",
+  "hero.badge": "מוזיקה חיה",
+  "hero.onAir": "בקרוב",
   "hero.fallbackKicker": "האירוע הקרוב",
   "hero.blurb": SITE.blurb,
   "hero.empty": "התאריכים הבאים בדרך. השאירו פרטים ונעדכן אתכם ראשונים.",
@@ -19,40 +19,50 @@ export const TEXT_DEFAULTS = {
   "event.map": "הצגה במפה",
   "event.remind": "תזכורת",
   "event.share": "שיתוף האירוע",
-  "countdown.title": "T–MINUS",
+  "countdown.title": "ספירה לאחור",
   "countdown.days": "ימים",
   "countdown.hours": "שעות",
   "countdown.minutes": "דקות",
   "countdown.seconds": "שניות",
   "countdown.now": "האירוע מתקיים עכשיו — מוזמנים להצטרף!",
 
-  "events.label": "SCHEDULE",
+  "events.label": "לוח אירועים",
   "events.title": "האירועים הבאים",
   "events.subtitle": "כל הערבים הקרובים — שמרו את התאריך",
 
-  "about.label": "ABOUT",
+  "about.label": "אודות",
 
-  "videos.label": "ARCHIVE",
+  "videos.label": "תיעודים",
   "videos.title": "תיעודים מאירועים שלנו",
   "videos.subtitle": "גוללים הצידה בין הסרטונים",
   "videos.youtube": "ביוטיוב",
 
-  "praise.label": "FEEDBACK",
+  "gallery.label": "תמונות",
+  "gallery.title": "תמונות מהאירועים",
+  "gallery.subtitle": "רגעים מהערבים שהיו. לחצו על תמונה כדי להגדיל אותה.",
+  "gallery.more": "לעוד תמונות",
+
+  "past.label": "ארכיון",
+  "past.title": "אירועים שהיו",
+  "past.subtitle": "ערבים שכבר עשינו יחד",
+  "past.more": "להצגת כל האירועים שהיו",
+
+  "praise.label": "פירגונים",
   "praise.title": "פירגונים",
   "praise.open": "רוצים לפרגן לנו?",
-  "praise.formTitle": "שלחו המלצה",
+  "praise.formTitle": "שלחו פירגון",
   "praise.name": "השם שלכם",
   "praise.role": "תיאור קצר",
   "praise.rolePlaceholder": "למשל: אבי החתן",
-  "praise.quote": "ההמלצה",
+  "praise.quote": "הפירגון",
   "praise.quotePlaceholder": "ספרו איך היה…",
   "praise.send": "שליחה",
   "praise.cancel": "ביטול",
-  "praise.footnote": "ההמלצה תפורסם באתר רק אחרי שנעבור עליה.",
+  "praise.footnote": "הפירגון יפורסם באתר רק אחרי שנעבור עליו.",
   "praise.thanksTitle": "תודה רבה!",
-  "praise.thanksText": "ההמלצה התקבלה ותופיע באתר אחרי שנעבור עליה.",
+  "praise.thanksText": "הפירגון התקבל ויופיע באתר אחרי שנעבור עליו.",
 
-  "requests.label": "REQUESTS",
+  "requests.label": "בקשות",
   "requests.title": "איזה ניגון אתם רוצים לשמוע?",
   "requests.subtitle": "כתבו שם של שיר או ניגון, ונשתדל לנגן אותו בערב הקרוב.",
   "requests.songPlaceholder": "שם השיר או הניגון",
@@ -62,7 +72,7 @@ export const TEXT_DEFAULTS = {
   "requests.again": "לבקש עוד שיר",
   "requests.popular": "ניגון שמחה\nכי הנה כחומר\nממקומך\nניגון דביקות\nאנא בכח",
 
-  "contact.label": "CONTACT",
+  "contact.label": "צור קשר",
   "contact.title": "רוצים לדבר איתנו?",
   "contact.subtitle": "השאירו פרטים ונשתדל לחזור אליכם בהקדם.",
   "contact.name": "שם",
@@ -82,7 +92,7 @@ export const TEXT_DEFAULTS = {
   "subscribe.done": "תודה! נרשמתם לעדכונים.",
   "subscribe.footnote": "הכתובת נשמרת רק לעדכונים על אירועים, ואפשר לבקש להסיר בכל עת.",
 
-  "faq.label": "FAQ",
+  "faq.label": "שאלות",
   "faq.title": "שאלות נפוצות",
 
   "footer.copyright": "{שם} · כל הזכויות שמורות",
@@ -234,6 +244,14 @@ export const TEXT_GROUPS: Array<{ title: string; fields: Array<TextField> }> = [
       { key: "videos.title", label: "סרטונים: כותרת" },
       { key: "videos.subtitle", label: "סרטונים: שורת הסבר", kind: "optional" },
       { key: "videos.youtube", label: "סרטונים: הקישור ליוטיוב" },
+      { key: "gallery.label", label: "תמונות: תווית קטנה", kind: "optional" },
+      { key: "gallery.title", label: "תמונות: כותרת" },
+      { key: "gallery.subtitle", label: "תמונות: שורת הסבר", kind: "optional" },
+      { key: "gallery.more", label: "תמונות: כפתור עוד תמונות" },
+      { key: "past.label", label: "אירועים שהיו: תווית קטנה", kind: "optional" },
+      { key: "past.title", label: "אירועים שהיו: כותרת" },
+      { key: "past.subtitle", label: "אירועים שהיו: שורת הסבר", kind: "optional" },
+      { key: "past.more", label: "אירועים שהיו: כפתור הצגת הכול" },
       { key: "faq.label", label: "שאלות נפוצות: תווית קטנה", kind: "optional" },
       { key: "faq.title", label: "שאלות נפוצות: כותרת" },
     ],
@@ -413,22 +431,27 @@ export type SectionId =
   | "events"
   | "about"
   | "videos"
+  | "gallery"
+  | "past"
   | "testimonials"
   | "requests"
   | "contact"
   | "subscribe"
   | "faq";
 
-// In the order the home page had before it could be changed.
+// The order of the home page until another one is saved in the admin area.
+// Signing up for updates comes right after the event: it is what matters most.
 export const SECTIONS: Array<{ id: SectionId; label: string; anchor: string }> = [
   { id: "next", label: "ראש הדף והאירוע הקרוב", anchor: "#top" },
+  { id: "subscribe", label: "הרשמה לעדכונים", anchor: "#subscribe" },
   { id: "events", label: "האירועים הבאים", anchor: "#events" },
   { id: "about", label: "אודות", anchor: "#about" },
   { id: "videos", label: "סרטונים", anchor: "#videos" },
+  { id: "gallery", label: "תמונות מאירועים", anchor: "#gallery" },
+  { id: "past", label: "אירועים שהיו", anchor: "#past" },
   { id: "testimonials", label: "פירגונים", anchor: "#testimonials" },
   { id: "requests", label: "בקשות שירים", anchor: "#requests" },
   { id: "contact", label: "יצירת קשר", anchor: "#contact" },
-  { id: "subscribe", label: "הרשמה לעדכונים", anchor: "#subscribe" },
   { id: "faq", label: "שאלות נפוצות", anchor: "#faq" },
 ];
 
@@ -561,11 +584,21 @@ function resolveSections(stored: StoredDesign["sections"]): Design["sections"] {
       result.push({ id: known.id, hidden: item.hidden });
     }
   }
-  for (const section of SECTIONS) {
-    if (!result.some((other) => other.id === section.id)) {
-      result.push({ id: section.id, hidden: false });
+  // A section added to the site later goes in its usual place, after the one before it.
+  SECTIONS.forEach((section, index) => {
+    if (result.some((other) => other.id === section.id)) {
+      return;
     }
-  }
+    // Where the nearest section that usually comes before it now stands.
+    const before = SECTIONS.slice(0, index).flatMap((other) => {
+      const at = result.findIndex((item) => item.id === other.id);
+      return at >= 0 ? [at] : [];
+    });
+    result.splice((before.at(-1) ?? -1) + 1, 0, {
+      id: section.id,
+      hidden: false,
+    });
+  });
   return result;
 }
 
@@ -624,11 +657,27 @@ export function lines(text: string): Array<string> {
 }
 
 // A link inside the page that points at a section which is switched off is left out.
-export function visibleLinks(design: Design, links: Array<SiteLink>): Array<SiteLink> {
+// "absent" names sections that are on but have nothing to show right now (say, no
+// further events): a link to the event list then goes to the event at the top instead.
+export function visibleLinks(
+  design: Design,
+  links: Array<SiteLink>,
+  absent: ReadonlyArray<SectionId> = [],
+): Array<SiteLink> {
+  const anchorOf = (id: SectionId): string | undefined =>
+    SECTIONS.find((section) => section.id === id)?.anchor;
   const off = new Set(
-    design.sections
-      .filter((item) => item.hidden)
-      .map((item) => SECTIONS.find((section) => section.id === item.id)?.anchor),
+    design.sections.filter((item) => item.hidden).map((item) => anchorOf(item.id)),
   );
-  return links.filter((link) => !link.hidden && !off.has(link.target));
+  const empty = new Set(absent.map((id) => anchorOf(id)));
+  return links.flatMap((link) => {
+    if (link.hidden || off.has(link.target)) {
+      return [];
+    }
+    if (!empty.has(link.target)) {
+      return [link];
+    }
+    const topShown = !empty.has("#top") && !off.has("#top");
+    return link.target === "#events" && topShown ? [{ ...link, target: "#top" }] : [];
+  });
 }

@@ -5,6 +5,7 @@ import { BrandBadge } from "@/components/site/brand";
 import { useDesign } from "@/components/site/design-context";
 import { Container, EqualizerBars, GridBackdrop, WaveRule } from "@/components/site/stage-decor";
 import { visibleLinks, withName } from "@/lib/design";
+import type { SectionId } from "@/lib/design";
 
 function linkIcon(target: string): typeof Mail {
   if (target.includes("youtube.com") || target.includes("youtu.be")) {
@@ -13,7 +14,7 @@ function linkIcon(target: string): typeof Mail {
   return target.startsWith("http") ? ExternalLink : Mail;
 }
 
-export function SiteFooter(): ReactElement {
+export function SiteFooter({ absent = [] }: { absent?: ReadonlyArray<SectionId> }): ReactElement {
   const design = useDesign();
   const t = design.texts;
   return (
@@ -26,7 +27,7 @@ export function SiteFooter(): ReactElement {
         <WaveRule className="mx-auto mt-6 max-w-[14rem]" />
 
         <div className="mx-auto mt-6 grid max-w-sm grid-cols-1 gap-3 sm:max-w-none sm:flex sm:flex-wrap sm:items-center sm:justify-center">
-          {visibleLinks(design, design.footer).map((link, index) => {
+          {visibleLinks(design, design.footer, absent).map((link, index) => {
             const Icon = linkIcon(link.target);
             const outside = link.target.startsWith("http");
             return (

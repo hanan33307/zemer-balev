@@ -5,7 +5,9 @@ import { About } from "@/components/site/about";
 import { Contact } from "@/components/site/contact";
 import { useDesign } from "@/components/site/design-context";
 import { Faq } from "@/components/site/faq";
+import { Gallery } from "@/components/site/gallery";
 import { Hero } from "@/components/site/hero";
+import { PastEvents } from "@/components/site/past-events";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
 import { SongRequest } from "@/components/site/song-request";
@@ -18,7 +20,7 @@ import type { PublicData } from "@/lib/api";
 import { TESTIMONIALS, VIDEOS } from "@/lib/content";
 import type { Testimonial, VideoClip } from "@/lib/content";
 import type { SectionId } from "@/lib/design";
-import { EVENTS, fromRow, upcoming } from "@/lib/events";
+import { EVENTS, fromRow, pastEvents, upcoming } from "@/lib/events";
 import type { ShowEvent } from "@/lib/events";
 
 // The whole public page, with its parts in the order chosen in the admin area.
@@ -41,7 +43,10 @@ export function HomePage({ data }: { data: PublicData }): ReactElement {
         }))
       : TESTIMONIALS;
 
-  const list = upcoming(events, new Date());
+  const now = new Date();
+  const list = upcoming(events, now);
+  // Only real events from the database go in the archive, never the built-in examples.
+  const past = data.ready && data.events.length > 0 ? pastEvents(events, now) : [];
   const [next, ...rest] = list;
   const shown = design.sections.filter((item) => !item.hidden).map((item) => item.id);
   // With the opening card switched off, the nearest event belongs in the list.
@@ -95,6 +100,18 @@ export function HomePage({ data }: { data: PublicData }): ReactElement {
         <Subscribe />
       </Band>
     ),
+    gallery:
+      data.photos.length === 0 ? null : (
+        <Band tone="soft">
+          <Gallery photos={data.photos} />
+        </Band>
+      ),
+    past:
+      past.length === 0 ? null : (
+        <Band>
+          <PastEvents events={past} />
+        </Band>
+      ),
     faq:
       data.faq.length === 0 ? null : (
         <Band tone="soft">
@@ -103,9 +120,12 @@ export function HomePage({ data }: { data: PublicData }): ReactElement {
       ),
   };
 
+  // Sections that are switched on but have nothing to show; menu links skip them.
+  const absent = shown.filter((id) => parts[id] === null);
+
   return (
     <div>
-      <SiteHeader />
+      <SiteHeader absent={absent} />
       <main
         id="main-content"
         tabIndex={-1}
@@ -114,7 +134,7 @@ export function HomePage({ data }: { data: PublicData }): ReactElement {
         {shown.map((id) => (
           <Fragment key={id}>{parts[id]}</Fragment>
         ))}
-        <SiteFooter />
+        <SiteFooter absent={absent} />
       </main>
     </div>
   );

@@ -382,6 +382,7 @@ function publicData(data: AdminData): PublicData {
     videos: data.videos.filter((row) => row.published),
     shorts: data.shorts,
     testimonials: data.testimonials.filter((row) => row.approved),
+    photos: data.photos.filter((photo) => !photo.hidden),
     ready: data.ready,
   };
 }

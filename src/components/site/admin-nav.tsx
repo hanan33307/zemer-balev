@@ -5,6 +5,7 @@ export type AdminTab =
   | "home"
   | "events"
   | "videos"
+  | "gallery"
   | "about"
   | "faq"
   | "messages"
@@ -20,6 +21,7 @@ export const SITE_TABS: ReadonlyArray<AdminTab> = [
   "about",
   "faq",
   "videos",
+  "gallery",
   "testimonials",
   "design",
 ];

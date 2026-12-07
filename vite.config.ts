@@ -9,10 +9,26 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
+import { legacyCssPlugin } from "./src/build/legacy-css";
+
 export default defineConfig({
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
+  },
+  vite: {
+    // A second stylesheet for older phones and browsers; see src/build/legacy-css.ts.
+    plugins: [legacyCssPlugin()],
+    environments: {
+      client: {
+        build: {
+          // Write the page scripts so 2020-era phone browsers (Chrome 83) can read them too.
+          // The main stylesheet keeps the usual modern target.
+          target: ["chrome83", "edge83", "firefox78", "safari14"],
+          cssTarget: ["chrome111", "edge111", "firefox114", "safari16.4", "ios16.4"],
+        },
+      },
+    },
   },
 });

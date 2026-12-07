@@ -20,6 +20,7 @@ import type { ReactElement, SyntheticEvent } from "react";
 import { AdminDashboard } from "@/components/site/admin-dashboard";
 import { AboutPanel } from "@/components/site/about-panel";
 import { DesignPanel } from "@/components/site/design-panel";
+import { GalleryPanel } from "@/components/site/gallery-panel";
 import { AdminNav, SITE_TABS } from "@/components/site/admin-nav";
 import { PraisePanel } from "@/components/site/praise-panel";
 import { SiteTabs } from "@/components/site/site-tabs";
@@ -86,6 +87,7 @@ const EMPTY: AdminData = {
   shorts: [],
   subscribers: [],
   testimonials: [],
+  photos: [],
   error: "",
 };
 
@@ -1592,6 +1594,7 @@ function AdminPage(): ReactElement {
           {tab === "videos" && (
             <VideosPanel videos={data.videos} shorts={data.shorts} onChanged={refresh} />
           )}
+          {tab === "gallery" && <GalleryPanel photos={data.photos} onChanged={refresh} />}
           {tab === "subscribers" && (
             <SubscribersPanel rows={data.subscribers} onChanged={refresh} />
           )}

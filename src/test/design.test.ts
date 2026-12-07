@@ -32,22 +32,48 @@ describe("editable design", () => {
     expect(design.texts["contact.send"]).toBe(TEXT_DEFAULTS["contact.send"]);
   });
 
-  it("keeps the chosen order and still lists parts that were not saved", () => {
-    const design = parseDesign(
-      JSON.stringify({
-        sections: [
-          { id: "faq", hidden: false },
-          { id: "gone", hidden: true },
-        ],
-      }),
-    );
-    expect(design.sections[0]?.id).toBe("faq");
-    expect(design.sections).toHaveLength(SECTIONS.length);
+  it("keeps the chosen order and puts parts that were not saved in their usual place", () => {
+    // An order saved before the photos and the archive existed.
+    const saved = [
+      "faq",
+      "next",
+      "events",
+      "about",
+      "videos",
+      "testimonials",
+      "requests",
+      "contact",
+      "subscribe",
+      "gone",
+    ].map((id) => ({ id, hidden: false }));
+    const ids = parseDesign(JSON.stringify({ sections: saved })).sections.map((item) => item.id);
+    expect(ids[0]).toBe("faq");
+    expect(ids).toHaveLength(SECTIONS.length);
+    expect(ids.indexOf("gallery")).toBe(ids.indexOf("videos") + 1);
+    expect(ids.indexOf("past")).toBe(ids.indexOf("gallery") + 1);
+    expect(ids.at(-1)).toBe("subscribe");
+  });
+
+  it("puts signing up right after the event when no order was saved", () => {
+    expect(DEFAULT_DESIGN.sections.slice(0, 2).map((item) => item.id)).toStrictEqual([
+      "next",
+      "subscribe",
+    ]);
   });
 
   it("drops links to a part that is switched off", () => {
     const design = parseDesign(JSON.stringify({ sections: [{ id: "videos", hidden: true }] }));
     expect(visibleLinks(design, design.nav).map((link) => link.target)).not.toContain("#videos");
+  });
+
+  it("sends the events link to the event at the top when no further events are listed", () => {
+    const targets = visibleLinks(DEFAULT_DESIGN, DEFAULT_DESIGN.nav, ["events"]).map(
+      (link) => link.target,
+    );
+    expect(targets).toContain("#top");
+    expect(targets).not.toContain("#events");
+    const gallery = { id: "g", label: "תמונות", target: "#gallery", hidden: false };
+    expect(visibleLinks(DEFAULT_DESIGN, [gallery], ["gallery"])).toStrictEqual([]);
   });
 
   it("refuses addresses that could run code", () => {

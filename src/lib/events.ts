@@ -130,7 +130,27 @@ export function upcoming(events: Array<ShowEvent>, now: Date): Array<ShowEvent> 
   const future = events.filter((e) => eventDate(e).getTime() >= now.getTime());
   const ordered: Array<ShowEvent> = [];
   for (const event of future) {
-    const at = ordered.findIndex((other) => eventDate(other).getTime() > eventDate(event).getTime());
+    const at = ordered.findIndex(
+      (other) => eventDate(other).getTime() > eventDate(event).getTime(),
+    );
+    if (at === -1) {
+      ordered.push(event);
+    } else {
+      ordered.splice(at, 0, event);
+    }
+  }
+  return ordered;
+}
+
+// Events that already took place, newest first, so the site never looks empty between events.
+export function pastEvents(events: Array<ShowEvent>, now: Date): Array<ShowEvent> {
+  const ordered: Array<ShowEvent> = [];
+  for (const event of events) {
+    const time = eventDate(event).getTime();
+    if (time >= now.getTime()) {
+      continue;
+    }
+    const at = ordered.findIndex((other) => eventDate(other).getTime() < time);
     if (at === -1) {
       ordered.push(event);
     } else {

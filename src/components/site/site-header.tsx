@@ -7,12 +7,14 @@ import { useDesign } from "@/components/site/design-context";
 import { ThemeToggle } from "@/components/site/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { visibleLinks } from "@/lib/design";
+import type { SectionId } from "@/lib/design";
 
-export function SiteHeader(): ReactElement {
+// "absent": sections of the home page with nothing to show now (see visibleLinks).
+export function SiteHeader({ absent = [] }: { absent?: ReadonlyArray<SectionId> }): ReactElement {
   const design = useDesign();
   const t = design.texts;
-  const links = visibleLinks(design, design.nav);
-  const [button] = visibleLinks(design, [design.headerButton]);
+  const links = visibleLinks(design, design.nav, absent);
+  const [button] = visibleLinks(design, [design.headerButton], absent);
   const menu = button === undefined ? links : [...links, button];
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
