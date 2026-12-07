@@ -143,7 +143,7 @@ export function SongRequest(): ReactElement {
                 setDone(false);
               }}
               variant="ghost"
-              className="min-h-11 h-auto max-w-full whitespace-normal rounded-full border border-hero-foreground/15 px-3.5 py-1.5 text-sm text-hero-foreground/70 transition-all hover:border-neon/70 hover:text-neon"
+              className="min-h-11 h-auto max-w-full whitespace-normal rounded-full border border-hero-foreground/15 px-3.5 py-1.5 text-sm text-hero-foreground/70 transition-all hover:border-neon/70 hover:bg-neon/10 hover:text-neon"
             >
               {item}
             </Button>

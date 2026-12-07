@@ -11,7 +11,7 @@ import { eventLink } from "@/lib/event-page";
 
 const FILE_NAME = "event.png";
 const ACTION =
-  "inline-flex min-h-12 min-w-0 whitespace-normal py-2 items-center justify-center gap-2 rounded-xl border border-border px-4 text-sm font-semibold transition-colors hover:border-neon/60 hover:text-primary disabled:opacity-50";
+  "inline-flex min-h-12 min-w-0 whitespace-normal py-2 items-center justify-center gap-2 rounded-xl border border-border px-4 text-sm font-semibold transition-colors hover:border-neon/60 hover:bg-primary/10 hover:text-primary disabled:opacity-50";
 
 function ShareDialog({ event, onClose }: { event: ShowEvent; onClose: () => void }): ReactElement {
   const design: Design = useDesign();

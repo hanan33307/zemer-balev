@@ -30,7 +30,7 @@ export function ThemeToggle(): ReactElement {
       onClick={toggle}
       aria-label={label}
       title={label}
-      className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-neon/60 hover:text-primary"
+      className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-neon/60 hover:bg-primary/10 hover:text-primary"
     >
       {isDark ? <Sun className="size-4.5" /> : <Moon className="size-4.5" />}
     </Button>

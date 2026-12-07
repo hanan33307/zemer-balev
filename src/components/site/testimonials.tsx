@@ -65,7 +65,7 @@ function SubmitForm(): ReactElement {
             setOpen(true);
           }}
           variant="outline"
-          className="inline-flex min-h-12 w-full sm:w-auto whitespace-normal py-2 items-center gap-2 rounded-full border border-border px-7 font-semibold transition-all hover:border-neon/60 hover:text-primary"
+          className="inline-flex min-h-12 w-full sm:w-auto whitespace-normal py-2 items-center gap-2 rounded-full border border-border px-7 font-semibold transition-all hover:border-neon/60 hover:bg-primary/10 hover:text-primary"
         >
           <Quote className="size-4" />
           {t["praise.open"]}
