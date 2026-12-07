@@ -4,11 +4,14 @@ import type { ReactElement } from "react";
 import { useTexts } from "@/components/site/design-context";
 import { followPointer } from "@/components/site/effects";
 import { EventActions } from "@/components/site/event-actions";
+import { EventNotice } from "@/components/site/event-notice";
+import { eventPath, isEventId } from "@/lib/event-page";
 import { Reveal, SectionHead } from "@/components/site/stage-decor";
 import { formatShortDate, formatTime } from "@/lib/events";
 import type { ShowEvent } from "@/lib/events";
 
 function EventRow({ event }: { event: ShowEvent }): ReactElement {
+  const t = useTexts();
   return (
     <li
       onPointerMove={followPointer}
@@ -27,6 +30,15 @@ function EventRow({ event }: { event: ShowEvent }): ReactElement {
             <p className="mono-nums text-[11px] tracking-wider text-primary">{event.kicker}</p>
           )}
           <h3 className="mt-0.5 font-display text-xl font-bold">{event.title}</h3>
+          <EventNotice text={event.notice} />
+          {isEventId(event.id) && (
+            <a
+              href={eventPath(event.id)}
+              className="mt-1 inline-block text-sm text-primary underline"
+            >
+              {t["event.page"]}
+            </a>
+          )}
           <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
             {event.venue.length > 0 && (
               <span className="inline-flex min-w-0 items-start gap-1.5">

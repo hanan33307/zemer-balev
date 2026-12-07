@@ -7,6 +7,7 @@ import { aboutSchema, DEFAULT_ABOUT } from "@/lib/about";
 import type { AboutContent } from "@/lib/about";
 import { aboutLibrarySchema, activeContent, libraryFor, singleVersion } from "@/lib/about-versions";
 import type { AboutLibrary } from "@/lib/about-versions";
+import { EVENT_IMAGE_PREFIX, eventPictureSchema, NOTICE_PREFIX } from "@/lib/event-page";
 import { DEFAULT_FAQ, faqSchema, shownQuestions } from "@/lib/faq";
 import {
   GALLERY_KEY,
@@ -47,10 +48,13 @@ import { allowAttempt, LIMITS } from "@/lib/rate-limit";
 import { SITE } from "@/lib/site";
 import { subscribeSchema } from "@/lib/subscribe";
 
+// An event row together with its "important update" notice, when one is switched on.
+export type PublicEvent = EventRow & { notice?: string };
+
 export interface PublicData {
   about: AboutContent;
   faq: Array<FaqItem>;
-  events: Array<EventRow>;
+  events: Array<PublicEvent>;
   videos: Array<VideoRow>;
   shorts: Array<string>;
   testimonials: Array<TestimonialRow>;
@@ -66,7 +70,7 @@ export interface AdminData {
   authorized: boolean;
   ready: boolean;
   messages: Array<MessageRow>;
-  events: Array<EventRow>;
+  events: Array<PublicEvent>;
   videos: Array<VideoRow>;
   shorts: Array<string>;
   subscribers: Array<SubscriberRow>;
@@ -482,6 +486,45 @@ export const saveGallery = createServerFn({ method: "POST" })
     }
   });
 
+async function withNotices(rows: Array<EventRow>): Promise<Array<PublicEvent>> {
+  try {
+    const { appDb } = await import("@/lib/db.server");
+    const { data, error } = await appDb()
+      .from("site_settings")
+      .select("key,value")
+      .like("key", `${NOTICE_PREFIX}%`);
+    if (error !== null) {
+      return rows;
+    }
+    const notices = new Map(data.map((row) => [row.key.slice(NOTICE_PREFIX.length), row.value]));
+    return rows.map((row) => ({ ...row, notice: notices.get(row.id) ?? "" }));
+  } catch {
+    return rows;
+  }
+}
+
+// One published event, for its own page.
+export const loadPublicEvent = createServerFn({ method: "GET" })
+  .validator(idSchema)
+  .handler(async ({ data }): Promise<PublicEvent | null> => {
+    try {
+      const { appDb } = await import("@/lib/db.server");
+      const result = await appDb()
+        .from("site_events")
+        .select("*")
+        .eq("id", data.id)
+        .eq("published", true)
+        .maybeSingle();
+      if (result.error !== null || result.data === null) {
+        return null;
+      }
+      const [event] = await withNotices([result.data]);
+      return event ?? null;
+    } catch {
+      return null;
+    }
+  });
+
 export const loadPublicData = createServerFn({ method: "GET" }).handler(
   async (): Promise<PublicData> => {
     const { appDb } = await import("@/lib/db.server");
@@ -524,7 +567,7 @@ export const loadPublicData = createServerFn({ method: "GET" }).handler(
       return {
         about,
         faq: shownQuestions(faq),
-        events: eventsResult.data,
+        events: await withNotices(eventsResult.data),
         videos: videosResult.data,
         shorts,
         testimonials: praiseResult.error === null ? praiseResult.data : [],
@@ -844,7 +887,7 @@ export const loadAdminData = createServerFn({ method: "GET" }).handler(
         authorized: true,
         ready: true,
         messages: messages.data,
-        events: events.data,
+        events: await withNotices(events.data),
         videos: videos.data,
         shorts: await readShorts(),
         subscribers: subscribers.error === null ? subscribers.data : [],
@@ -860,7 +903,7 @@ export const loadAdminData = createServerFn({ method: "GET" }).handler(
 
 export const saveEvent = createServerFn({ method: "POST" })
   .validator(eventSchema)
-  .handler(async ({ data }): Promise<ActionResult> => {
+  .handler(async ({ data }): Promise<ActionResult & { id?: string }> => {
     if (!(await authorized())) {
       return { ok: false, error: DENIED };
     }
@@ -883,14 +926,43 @@ export const saveEvent = createServerFn({ method: "POST" })
     };
     try {
       const db = appDb();
+      const id = data.id ?? crypto.randomUUID();
       const { error } =
         data.id === null
-          ? await db.from("site_events").insert(row)
+          ? await db.from("site_events").insert({ id, ...row })
           : await db.from("site_events").update(row).eq("id", data.id);
       if (error !== null) {
         return { ok: false, error: failureText(error.message) };
       }
-      return { ok: true, error: "" };
+      const key = `${NOTICE_PREFIX}${id}`;
+      const noted =
+        data.notice.length > 0
+          ? await db.from("site_settings").upsert({ key, value: data.notice })
+          : await db.from("site_settings").delete().eq("key", key);
+      if (noted.error !== null) {
+        return { ok: false, error: failureText(noted.error.message) };
+      }
+      return { ok: true, error: "", id };
+    } catch {
+      return { ok: false, error: NOT_READY };
+    }
+  });
+
+// The invitation picture is drawn in the admin's browser and kept for the event's link.
+export const saveEventPicture = createServerFn({ method: "POST" })
+  .validator(eventPictureSchema)
+  .handler(async ({ data }): Promise<ActionResult> => {
+    if (!(await authorized())) {
+      return { ok: false, error: DENIED };
+    }
+    const { appDb } = await import("@/lib/db.server");
+    try {
+      const { error } = await appDb()
+        .from("site_settings")
+        .upsert({ key: `${EVENT_IMAGE_PREFIX}${data.id}`, value: data.picture });
+      return error === null
+        ? { ok: true, error: "" }
+        : { ok: false, error: failureText(error.message) };
     } catch {
       return { ok: false, error: NOT_READY };
     }
@@ -908,6 +980,10 @@ export const deleteEvent = createServerFn({ method: "POST" })
       if (error !== null) {
         return { ok: false, error: failureText(error.message) };
       }
+      await appDb()
+        .from("site_settings")
+        .delete()
+        .in("key", [`${EVENT_IMAGE_PREFIX}${data.id}`, `${NOTICE_PREFIX}${data.id}`]);
       return { ok: true, error: "" };
     } catch {
       return { ok: false, error: NOT_READY };

@@ -4,6 +4,8 @@ import {
   CircleCheck,
   ChevronDown,
   ChevronUp,
+  Copy,
+  ExternalLink,
   LogOut,
   Mail,
   Pencil,
@@ -19,6 +21,7 @@ import type { ReactElement, SyntheticEvent } from "react";
 
 import { AdminDashboard } from "@/components/site/admin-dashboard";
 import { AboutPanel } from "@/components/site/about-panel";
+import { useDesign } from "@/components/site/design-context";
 import { DesignPanel } from "@/components/site/design-panel";
 import { GalleryPanel } from "@/components/site/gallery-panel";
 import { AdminNav, SITE_TABS } from "@/components/site/admin-nav";
@@ -45,16 +48,21 @@ import {
   loadMailStatus,
   markMessage,
   saveEvent,
+  saveEventPicture,
   saveVideo,
   setVideoShort,
   sendUpdateEmail,
 } from "@/lib/api";
-import type { AdminData, MailStatus } from "@/lib/api";
+import type { AdminData, MailStatus, PublicEvent } from "@/lib/api";
 import { DEFAULT_ABOUT } from "@/lib/about";
 import { singleVersion } from "@/lib/about-versions";
 import { youtubeIdFromUrl, youtubeWatchUrl } from "@/lib/content";
 import { DEFAULT_FAQ } from "@/lib/faq";
-import type { EventRow, MessageRow, SubscriberRow, VideoRow } from "@/lib/db.server";
+import type { MessageRow, SubscriberRow, VideoRow } from "@/lib/db.server";
+import { DEFAULT_NOTICE, eventPath } from "@/lib/event-page";
+import { fromRow } from "@/lib/events";
+import { photoToDataUrl } from "@/lib/image-file";
+import { drawEventImage } from "@/lib/share-image";
 import { bulkEmailSchema, eventSchema, videoSchema } from "@/lib/schemas";
 import { SITE } from "@/lib/site";
 
@@ -108,6 +116,7 @@ interface EventForm {
   lineup: string;
   note: string;
   published: boolean;
+  notice: string;
 }
 
 const BLANK_EVENT: EventForm = {
@@ -127,6 +136,7 @@ const BLANK_EVENT: EventForm = {
   lineup: "",
   note: "",
   published: true,
+  notice: "",
 };
 
 function runThen(work: Promise<unknown>, after: () => void): void {
@@ -142,7 +152,7 @@ function toLocalInput(iso: string): string {
   return `${String(d.getFullYear())}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-function eventToForm(row: EventRow): EventForm {
+function eventToForm(row: PublicEvent): EventForm {
   return {
     id: row.id,
     labelTouched: true,
@@ -160,7 +170,13 @@ function eventToForm(row: EventRow): EventForm {
     lineup: row.lineup ?? "",
     note: row.note ?? "",
     published: row.published,
+    notice: row.notice ?? "",
   };
+}
+
+// A copy to start from: not saved yet, not shown, and the date line follows the new date.
+function copyOf(row: PublicEvent): EventForm {
+  return { ...eventToForm(row), id: null, labelTouched: false, published: false, notice: "" };
 }
 
 function Field({
@@ -360,9 +376,10 @@ function EventsPanel({
   events,
   onChanged,
 }: {
-  events: Array<EventRow>;
+  events: Array<PublicEvent>;
   onChanged: () => void;
 }): ReactElement {
+  const design = useDesign();
   const [form, setForm] = useState<EventForm>(BLANK_EVENT);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -409,7 +426,21 @@ function EventsPanel({
     price: form.price,
     lineup: form.lineup,
     note: form.note,
+    notice: form.notice,
   };
+
+  // The picture shown when the event's link is sent. The event is already saved, so a
+  // failure here only means the link shows the logo.
+  async function keepPicture(id: string): Promise<void> {
+    try {
+      const blob = await drawEventImage(fromRow({ ...preview, id }), design);
+      if (blob !== null) {
+        await saveEventPicture({ data: { id, picture: await photoToDataUrl(blob) } });
+      }
+    } catch {
+      // Nothing to do; saving the event again draws it again.
+    }
+  }
 
   async function submit(ev: SyntheticEvent<HTMLFormElement>): Promise<void> {
     ev.preventDefault();
@@ -423,11 +454,15 @@ function EventsPanel({
     }
     setBusy(true);
     const result = await saveEvent({ data: parsed.data });
-    setBusy(false);
     if (!result.ok) {
+      setBusy(false);
       setError(result.error);
       return;
     }
+    if (result.id !== undefined) {
+      await keepPicture(result.id);
+    }
+    setBusy(false);
     close();
     onChanged();
   }
@@ -607,6 +642,31 @@ function EventsPanel({
               />
             </div>
           </fieldset>
+          <div className="mt-4 grid gap-2">
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={form.notice.length > 0}
+                onChange={(e) => {
+                  setForm({ ...form, notice: e.target.checked ? DEFAULT_NOTICE : "" });
+                }}
+                className="size-4"
+              />
+              הצגת הודעת "עדכון חשוב" בולטת (למשל כשהשתנו השעה או המקום)
+            </label>
+            {form.notice.length > 0 && (
+              <Textarea
+                value={form.notice}
+                maxLength={200}
+                rows={2}
+                aria-label="נוסח הודעת העדכון"
+                onChange={(e) => {
+                  setForm({ ...form, notice: e.target.value });
+                }}
+                className="bg-background"
+              />
+            )}
+          </div>
           <label className="mt-4 flex items-center gap-2 text-sm">
             <input
               type="checkbox"
@@ -679,7 +739,28 @@ function EventsPanel({
                 {`${new Date(row.starts).toLocaleString("he-IL")} · ${row.venue ?? ""}`}
               </p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
+              {row.published && (
+                <a
+                  href={eventPath(row.id)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-secondary px-4 text-sm"
+                >
+                  <ExternalLink className="size-4" />
+                  עמוד האירוע
+                </a>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  show(copyOf(row));
+                }}
+                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-secondary px-4 text-sm"
+              >
+                <Copy className="size-4" />
+                שכפול
+              </button>
               <button
                 type="button"
                 onClick={() => {

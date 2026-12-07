@@ -27,6 +27,8 @@ export function shareText(
   const t = design.texts;
   const venue = venueText(event);
   const lines = [
+    (event.notice ?? "").length > 0 ? `⚠️ *${event.notice ?? ""}*` : "",
+    "",
     event.kicker.length > 0 ? `🎶 ${event.kicker}` : "",
     event.kicker.length > 0 ? `*${event.title}*` : `🎶 *${event.title}*`,
     event.description,

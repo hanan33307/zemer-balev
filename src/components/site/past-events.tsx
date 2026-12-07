@@ -4,6 +4,7 @@ import type { ReactElement } from "react";
 
 import { useTexts } from "@/components/site/design-context";
 import { Reveal, SectionHead } from "@/components/site/stage-decor";
+import { eventPath, isEventId } from "@/lib/event-page";
 import { formatDay } from "@/lib/events";
 import type { ShowEvent } from "@/lib/events";
 
@@ -38,7 +39,15 @@ export function PastEvents({ events }: { events: Array<ShowEvent> }): ReactEleme
               {event.kicker.length > 0 && (
                 <p className="mt-2 text-xs text-muted-foreground">{event.kicker}</p>
               )}
-              <h3 className="mt-0.5 font-display text-lg font-bold">{event.title}</h3>
+              <h3 className="mt-0.5 font-display text-lg font-bold">
+                {isEventId(event.id) ? (
+                  <a href={eventPath(event.id)} className="hover:text-primary hover:underline">
+                    {event.title}
+                  </a>
+                ) : (
+                  event.title
+                )}
+              </h3>
               {place.length > 0 && (
                 <p className="mt-1.5 inline-flex items-start gap-1.5 text-sm text-muted-foreground">
                   <MapPin className="mt-0.5 size-4 shrink-0" />

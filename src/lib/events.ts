@@ -14,6 +14,7 @@ export interface ShowEvent {
   lineup: Array<string>;
   note: string;
   soldOut: boolean;
+  notice?: string;
 }
 
 export const EVENTS: Array<ShowEvent> = [
@@ -51,6 +52,7 @@ export interface EventRowLike {
   price: string | null;
   lineup: string | null;
   note: string | null;
+  notice?: string | null;
 }
 
 export function fromRow(row: EventRowLike): ShowEvent {
@@ -74,6 +76,7 @@ export function fromRow(row: EventRowLike): ShowEvent {
     lineup,
     note: row.note ?? "",
     soldOut: false,
+    notice: row.notice ?? "",
   };
 }
 

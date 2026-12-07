@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import type { ShowEvent } from "@/lib/events";
 import type { Design } from "@/lib/design";
 import { drawEventImage, shareText } from "@/lib/share-image";
-import { SITE } from "@/lib/site";
+import { eventLink } from "@/lib/event-page";
 
 const FILE_NAME = "event.png";
 const ACTION =
@@ -24,7 +24,7 @@ function ShareDialog({ event, onClose }: { event: ShowEvent; onClose: () => void
 
   useEffect(() => {
     dialog.current?.showModal();
-    setText(shareText(event, SITE.url, design));
+    setText(shareText(event, eventLink(event.id), design));
     let url = "";
     let closed = false;
     void drawEventImage(event, design).then(
@@ -52,7 +52,7 @@ function ShareDialog({ event, onClose }: { event: ShowEvent; onClose: () => void
     }
     const picture = { "image/png": image.blob };
     const parts = withLink
-      ? { ...picture, "text/plain": new Blob([SITE.url], { type: "text/plain" }) }
+      ? { ...picture, "text/plain": new Blob([eventLink(event.id)], { type: "text/plain" }) }
       : picture;
     try {
       await globalThis.navigator.clipboard.write([new ClipboardItem(parts)]);
@@ -123,7 +123,7 @@ function ShareDialog({ event, onClose }: { event: ShowEvent; onClose: () => void
           className="sm:col-span-2 inline-flex min-h-12 min-w-0 whitespace-normal py-2 items-center justify-center gap-2 rounded-xl bg-primary px-4 font-semibold text-primary-foreground disabled:opacity-50"
         >
           <Link className="size-5" />
-          העתקת תמונה עם קישור לאתר
+          העתקת תמונה עם קישור לאירוע
         </Button>
         <Button
           type="button"
@@ -155,7 +155,8 @@ function ShareDialog({ event, onClose }: { event: ShowEvent; onClose: () => void
         <Button
           type="button"
           onClick={() => {
-            copyPlain(SITE.url, "הקישור הועתק.", `ההעתקה נחסמה. הקישור: ${SITE.url}`);
+            const link = eventLink(event.id);
+            copyPlain(link, "הקישור הועתק.", `ההעתקה נחסמה. הקישור: ${link}`);
           }}
           variant="outline"
           className={`sm:col-span-2 ${ACTION}`}

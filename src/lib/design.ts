@@ -19,6 +19,9 @@ export const TEXT_DEFAULTS = {
   "event.map": "הצגה במפה",
   "event.remind": "תזכורת",
   "event.share": "שיתוף האירוע",
+  "event.page": "לעמוד האירוע",
+  "event.allEvents": "לכל האירועים",
+  "event.ended": "האירוע הזה כבר התקיים.",
   "countdown.title": "ספירה לאחור",
   "countdown.days": "ימים",
   "countdown.hours": "שעות",
@@ -223,6 +226,9 @@ export const TEXT_GROUPS: Array<{ title: string; fields: Array<TextField> }> = [
       { key: "event.map", label: "כפתור המפה" },
       { key: "event.remind", label: "כפתור התזכורת" },
       { key: "event.share", label: "כפתור השיתוף" },
+      { key: "event.page", label: "הקישור לעמוד האירוע" },
+      { key: "event.allEvents", label: "עמוד האירוע: כפתור לכל האירועים" },
+      { key: "event.ended", label: "עמוד האירוע: אחרי שהתקיים" },
       { key: "share.title", label: "כותרת חלון השיתוף" },
       { key: "share.invite", label: "השורה שלפני כתובת האתר בשיתוף" },
       { key: "countdown.title", label: "כותרת הספירה לאחור", kind: "optional" },
@@ -654,6 +660,17 @@ export function lines(text: string): Array<string> {
   return [...new Set(text.split("\n").map((line) => line.trim()))].filter(
     (line) => line.length > 0,
   );
+}
+
+// The same menu on a page other than the home page: links to its sections lead back there.
+// Signing up stays, because that box is on the event page too.
+export function fromOtherPage(links: Array<SiteLink>): Array<SiteLink> {
+  return links.map((link) => {
+    if (!link.target.startsWith("#") || link.target === "#subscribe") {
+      return link;
+    }
+    return { ...link, target: link.target === "#top" ? "/" : `/${link.target}` };
+  });
 }
 
 // A link inside the page that points at a section which is switched off is left out.

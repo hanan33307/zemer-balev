@@ -40,6 +40,7 @@ export const eventSchema = z.object({
   lineup: z.string().trim().max(300),
   note: z.string().trim().max(300),
   published: z.boolean(),
+  notice: z.string().trim().max(200, { message: "הודעת העדכון ארוכה מדי" }).default(""),
 });
 
 export type EventInput = z.infer<typeof eventSchema>;

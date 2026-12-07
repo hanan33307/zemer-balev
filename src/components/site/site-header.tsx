@@ -6,15 +6,22 @@ import { BrandMark } from "@/components/site/brand";
 import { useDesign } from "@/components/site/design-context";
 import { ThemeToggle } from "@/components/site/theme-toggle";
 import { Button } from "@/components/ui/button";
-import { visibleLinks } from "@/lib/design";
+import { fromOtherPage, visibleLinks } from "@/lib/design";
 import type { SectionId } from "@/lib/design";
 
 // "absent": sections of the home page with nothing to show now (see visibleLinks).
-export function SiteHeader({ absent = [] }: { absent?: ReadonlyArray<SectionId> }): ReactElement {
+export function SiteHeader({
+  absent = [],
+  elsewhere = false,
+}: {
+  absent?: ReadonlyArray<SectionId>;
+  elsewhere?: boolean;
+}): ReactElement {
   const design = useDesign();
   const t = design.texts;
-  const links = visibleLinks(design, design.nav, absent);
-  const [button] = visibleLinks(design, [design.headerButton], absent);
+  const placed = elsewhere ? fromOtherPage : (list: typeof design.nav) => list;
+  const links = placed(visibleLinks(design, design.nav, absent));
+  const [button] = placed(visibleLinks(design, [design.headerButton], absent));
   const menu = button === undefined ? links : [...links, button];
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -42,7 +49,10 @@ export function SiteHeader({ absent = [] }: { absent?: ReadonlyArray<SectionId> 
       }`}
     >
       <div className="mx-auto grid min-h-16 max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 sm:flex sm:justify-between sm:gap-3 sm:px-4">
-        <a href="#top" className="group flex min-w-0 items-center gap-2 sm:gap-2.5">
+        <a
+          href={elsewhere ? "/" : "#top"}
+          className="group flex min-w-0 items-center gap-2 sm:gap-2.5"
+        >
           <BrandMark className="h-10 shrink-0 transition-transform duration-300 group-hover:scale-105 sm:h-12" />
           <span className="flex min-w-0 flex-col leading-tight">
             <span className="font-display text-sm font-extrabold tracking-normal sm:text-lg">

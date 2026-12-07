@@ -5,6 +5,7 @@ import { Countdown } from "@/components/site/countdown";
 import { useDesign } from "@/components/site/design-context";
 import { FloatingNotes } from "@/components/site/effects";
 import { EventActions } from "@/components/site/event-actions";
+import { EventNotice } from "@/components/site/event-notice";
 import {
   Container,
   EqualizerBars,
@@ -24,7 +25,13 @@ function Detail({ icon, children }: { icon: ReactNode; children: string }): Reac
   );
 }
 
-export function Hero({ event }: { event: ShowEvent }): ReactElement {
+export function Hero({
+  event,
+  ended = false,
+}: {
+  event: ShowEvent;
+  ended?: boolean;
+}): ReactElement {
   const design = useDesign();
   const t = design.texts;
   return (
@@ -75,6 +82,8 @@ export function Hero({ event }: { event: ShowEvent }): ReactElement {
             )}
           </div>
 
+          {!ended && <EventNotice text={event.notice} />}
+
           <h2 className="text-balance mt-3 font-display text-2xl font-bold leading-tight sm:text-4xl">
             {event.title}
           </h2>
@@ -111,10 +120,14 @@ export function Hero({ event }: { event: ShowEvent }): ReactElement {
             )}
           </div>
 
-          <div className="mt-5 flex min-w-0 flex-col gap-5 sm:mt-7 sm:gap-6 lg:flex-row lg:items-end lg:justify-between">
-            {design.show.countdown ? <Countdown target={eventDate(event)} /> : <span />}
-            <EventActions event={event} size="large" />
-          </div>
+          {ended ? (
+            <p className="mt-5 font-display text-lg font-semibold text-neon">{t["event.ended"]}</p>
+          ) : (
+            <div className="mt-5 flex min-w-0 flex-col gap-5 sm:mt-7 sm:gap-6 lg:flex-row lg:items-end lg:justify-between">
+              {design.show.countdown ? <Countdown target={eventDate(event)} /> : <span />}
+              <EventActions event={event} size="large" />
+            </div>
+          )}
 
           {event.note.length > 0 && (
             <p className="mt-5 rounded-xl border border-neon/20 bg-neon/5 px-4 py-3 text-base text-hero-foreground/85">

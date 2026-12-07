@@ -16,6 +16,8 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RsvpRouteImport } from './routes/rsvp'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as UnsubscribeRouteImport } from './routes/unsubscribe'
+import { Route as EventImageIdRouteImport } from './routes/event-image.$id'
+import { Route as EventIdRouteImport } from './routes/event.$id'
 import { Route as PhotoIdRouteImport } from './routes/photo.$id'
 
 const IndexRoute = IndexRouteImport.update({
@@ -53,6 +55,16 @@ const UnsubscribeRoute = UnsubscribeRouteImport.update({
   path: '/unsubscribe',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EventImageIdRoute = EventImageIdRouteImport.update({
+  id: '/event-image/$id',
+  path: '/event-image/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EventIdRoute = EventIdRouteImport.update({
+  id: '/event/$id',
+  path: '/event/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PhotoIdRoute = PhotoIdRouteImport.update({
   id: '/photo/$id',
   path: '/photo/$id',
@@ -67,6 +79,8 @@ export interface FileRoutesByFullPath {
   '/rsvp': typeof RsvpRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/unsubscribe': typeof UnsubscribeRoute
+  '/event-image/$id': typeof EventImageIdRoute
+  '/event/$id': typeof EventIdRoute
   '/photo/$id': typeof PhotoIdRoute
 }
 export interface FileRoutesByTo {
@@ -77,6 +91,8 @@ export interface FileRoutesByTo {
   '/rsvp': typeof RsvpRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/unsubscribe': typeof UnsubscribeRoute
+  '/event-image/$id': typeof EventImageIdRoute
+  '/event/$id': typeof EventIdRoute
   '/photo/$id': typeof PhotoIdRoute
 }
 export interface FileRoutesById {
@@ -88,6 +104,8 @@ export interface FileRoutesById {
   '/rsvp': typeof RsvpRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/unsubscribe': typeof UnsubscribeRoute
+  '/event-image/$id': typeof EventImageIdRoute
+  '/event/$id': typeof EventIdRoute
   '/photo/$id': typeof PhotoIdRoute
 }
 export interface FileRouteTypes {
@@ -100,6 +118,8 @@ export interface FileRouteTypes {
     | '/rsvp'
     | '/sitemap.xml'
     | '/unsubscribe'
+    | '/event-image/$id'
+    | '/event/$id'
     | '/photo/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -110,6 +130,8 @@ export interface FileRouteTypes {
     | '/rsvp'
     | '/sitemap.xml'
     | '/unsubscribe'
+    | '/event-image/$id'
+    | '/event/$id'
     | '/photo/$id'
   id:
     | '__root__'
@@ -120,6 +142,8 @@ export interface FileRouteTypes {
     | '/rsvp'
     | '/sitemap.xml'
     | '/unsubscribe'
+    | '/event-image/$id'
+    | '/event/$id'
     | '/photo/$id'
   fileRoutesById: FileRoutesById
 }
@@ -131,6 +155,8 @@ export interface RootRouteChildren {
   RsvpRoute: typeof RsvpRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   UnsubscribeRoute: typeof UnsubscribeRoute
+  EventImageIdRoute: typeof EventImageIdRoute
+  EventIdRoute: typeof EventIdRoute
   PhotoIdRoute: typeof PhotoIdRoute
 }
 
@@ -185,6 +211,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UnsubscribeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/event-image/$id': {
+      id: '/event-image/$id'
+      path: '/event-image/$id'
+      fullPath: '/event-image/$id'
+      preLoaderRoute: typeof EventImageIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/event/$id': {
+      id: '/event/$id'
+      path: '/event/$id'
+      fullPath: '/event/$id'
+      preLoaderRoute: typeof EventIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/photo/$id': {
       id: '/photo/$id'
       path: '/photo/$id'
@@ -203,6 +243,8 @@ const rootRouteChildren: RootRouteChildren = {
   RsvpRoute: RsvpRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   UnsubscribeRoute: UnsubscribeRoute,
+  EventImageIdRoute: EventImageIdRoute,
+  EventIdRoute: EventIdRoute,
   PhotoIdRoute: PhotoIdRoute,
 }
 export const routeTree = rootRouteImport

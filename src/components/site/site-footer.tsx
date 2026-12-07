@@ -4,7 +4,7 @@ import type { ReactElement } from "react";
 import { BrandBadge } from "@/components/site/brand";
 import { useDesign } from "@/components/site/design-context";
 import { Container, EqualizerBars, GridBackdrop, WaveRule } from "@/components/site/stage-decor";
-import { visibleLinks, withName } from "@/lib/design";
+import { fromOtherPage, visibleLinks, withName } from "@/lib/design";
 import type { SectionId } from "@/lib/design";
 
 function linkIcon(target: string): typeof Mail {
@@ -14,9 +14,16 @@ function linkIcon(target: string): typeof Mail {
   return target.startsWith("http") ? ExternalLink : Mail;
 }
 
-export function SiteFooter({ absent = [] }: { absent?: ReadonlyArray<SectionId> }): ReactElement {
+export function SiteFooter({
+  absent = [],
+  elsewhere = false,
+}: {
+  absent?: ReadonlyArray<SectionId>;
+  elsewhere?: boolean;
+}): ReactElement {
   const design = useDesign();
   const t = design.texts;
+  const links = visibleLinks(design, design.footer, absent);
   return (
     <footer className="console relative overflow-hidden pt-12 pb-24 text-center text-hero-foreground">
       <GridBackdrop />
@@ -27,7 +34,7 @@ export function SiteFooter({ absent = [] }: { absent?: ReadonlyArray<SectionId> 
         <WaveRule className="mx-auto mt-6 max-w-[14rem]" />
 
         <div className="mx-auto mt-6 grid max-w-sm grid-cols-1 gap-3 sm:max-w-none sm:flex sm:flex-wrap sm:items-center sm:justify-center">
-          {visibleLinks(design, design.footer, absent).map((link, index) => {
+          {(elsewhere ? fromOtherPage(links) : links).map((link, index) => {
             const Icon = linkIcon(link.target);
             const outside = link.target.startsWith("http");
             return (
