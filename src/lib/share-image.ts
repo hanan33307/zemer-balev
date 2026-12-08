@@ -181,6 +181,28 @@ function paint(context: CanvasRenderingContext2D, items: Array<Laid>, top: numbe
   return y;
 }
 
+// The whole description, in the largest letters that let it all fit in the room that is
+// left. Only a text too long even for small letters is cut short.
+const DESCRIPTION_SIZES = [34, 31, 28, 25, 22];
+
+function layOutDescription(
+  context: CanvasRenderingContext2D,
+  text: string,
+  room: number,
+  width: number,
+): Array<Laid> {
+  let laid: Array<Laid> = [];
+  for (const size of DESCRIPTION_SIZES) {
+    const fits = Math.max(0, Math.floor((room - 16) / (size * 1.3)));
+    const whole = layOut(context, [block(text, size, 400, SOFT, 99, 16)], width);
+    if ((whole[0]?.lines.length ?? 0) <= fits) {
+      return whole;
+    }
+    laid = layOut(context, [block(text, size, 400, SOFT, fits, 16)], width);
+  }
+  return laid;
+}
+
 // A short opening, the main title, the description, and the when and where inside a frame.
 function drawEvent(
   context: CanvasRenderingContext2D,
@@ -209,13 +231,12 @@ function drawEvent(
     ],
     WIDTH - 280,
   );
-  const note = layOut(context, [block(event.note, 28, 400, "#94a3b8", 2, 0)], wide);
+  const note = layOut(context, [block(event.note, 28, 400, "#94a3b8", 3, 0)], wide);
   const box = heightOf(facts) + BOX_PAD * 2 - 6;
-  // The description gets whatever room is left; the text message has all of it anyway.
+  // The description gets whatever room is left.
   const room =
     BOTTOM - top - 12 - heightOf(head) - heightOf(title) - box - BOX_GAP - heightOf(note);
-  const fits = Math.max(0, Math.min(4, Math.floor((room - 16) / (34 * 1.3))));
-  const description = layOut(context, [block(event.description, 34, 400, SOFT, fits, 16)], wide);
+  const description = layOutDescription(context, event.description, room, wide);
 
   let y = paint(context, head, top);
   y = paint(context, title, head.length > 0 ? y + 12 : y);
