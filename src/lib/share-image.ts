@@ -203,6 +203,65 @@ function layOutDescription(
   return laid;
 }
 
+// Letters grow by the largest of these that still lets everything fit, so a short
+// invitation fills the picture just like a long one.
+const SCALES = [1.6, 1.5, 1.4, 1.3, 1.2, 1.1, 1];
+
+interface Parts {
+  head: Array<Laid>;
+  title: Array<Laid>;
+  facts: Array<Laid>;
+  note: Array<Laid>;
+  box: number;
+}
+
+function compose(
+  context: CanvasRenderingContext2D,
+  event: ShowEvent,
+  entry: string,
+  scale: number,
+): Parts {
+  const wide = WIDTH - 180;
+  const sized = (
+    text: string,
+    size: number,
+    weight: number,
+    color: string,
+    maxLines: number,
+    gap: number,
+  ): Block => block(text, Math.round(size * scale), weight, color, maxLines, gap);
+  const price = event.price.length > 0 ? `${entry} ${event.price}` : "";
+  const facts = layOut(
+    context,
+    [
+      sized(formatDay(event), 40, 700, LIGHT, 2, 2),
+      sized(timeText(event), 33, 500, SOFT, 2, 2),
+      sized(venueText(event), 33, 500, SOFT, 2, 2),
+      sized(price, 33, 500, SOFT, 2, 2),
+    ],
+    WIDTH - 280,
+  );
+  return {
+    head: layOut(
+      context,
+      [
+        sized(event.kicker, 40, 700, CYAN, 2, 4),
+        sized(event.lineup.join(" · "), 30, 500, SOFT, 2, 4),
+      ],
+      wide,
+    ),
+    title: layOut(context, [sized(event.title, 66, 800, LIGHT, 3, 10)], wide),
+    facts,
+    note: layOut(context, [sized(event.note, 28, 400, "#94a3b8", 3, 0)], wide),
+    box: heightOf(facts) + BOX_PAD * 2 - 6,
+  };
+}
+
+// How many lines the headings and the when-and-where take.
+function lineCount({ head, title, facts }: Parts): number {
+  return [...head, ...title, ...facts].reduce((sum, item) => sum + item.lines.length, 0);
+}
+
 // A short opening, the main title, the description, and the when and where inside a frame.
 function drawEvent(
   context: CanvasRenderingContext2D,
@@ -211,43 +270,41 @@ function drawEvent(
   top: number,
 ): void {
   const wide = WIDTH - 180;
-  const head = layOut(
-    context,
-    [
-      block(event.kicker, 40, 700, CYAN, 2, 4),
-      block(event.lineup.join(" · "), 30, 500, SOFT, 2, 4),
-    ],
-    wide,
-  );
-  const title = layOut(context, [block(event.title, 66, 800, LIGHT, 3, 10)], wide);
-  const price = event.price.length > 0 ? `${entry} ${event.price}` : "";
-  const facts = layOut(
-    context,
-    [
-      block(formatDay(event), 40, 700, LIGHT, 2, 2),
-      block(timeText(event), 33, 500, SOFT, 2, 2),
-      block(venueText(event), 33, 500, SOFT, 2, 2),
-      block(price, 33, 500, SOFT, 1, 2),
-    ],
-    WIDTH - 280,
-  );
-  const note = layOut(context, [block(event.note, 28, 400, "#94a3b8", 3, 0)], wide);
-  const box = heightOf(facts) + BOX_PAD * 2 - 6;
-  // The description gets whatever room is left.
-  const room =
-    BOTTOM - top - 12 - heightOf(head) - heightOf(title) - box - BOX_GAP - heightOf(note);
-  const description = layOutDescription(context, event.description, room, wide);
+  const space = BOTTOM - top;
+  const fixed = (parts: Parts): number =>
+    12 + heightOf(parts.head) + heightOf(parts.title) + parts.box + BOX_GAP + heightOf(parts.note);
 
-  let y = paint(context, head, top);
+  let parts = compose(context, event, entry, 1);
+  // Growing must not push a heading or the date onto an extra line.
+  const normalLines = lineCount(parts);
+  let description: Array<Laid> | null = null;
+  for (const scale of SCALES) {
+    const tried = compose(context, event, entry, scale);
+    const size = Math.round(34 * scale);
+    const whole = layOut(context, [block(event.description, size, 400, SOFT, 99, 16)], wide);
+    if (lineCount(tried) <= normalLines && fixed(tried) + heightOf(whole) <= space) {
+      parts = tried;
+      description = whole;
+      break;
+    }
+  }
+  // Too much text even at the normal size: only then do the description's letters shrink.
+  description ??= layOutDescription(context, event.description, space - fixed(parts), wide);
+
+  const { head, title, facts, note, box } = parts;
+  // Whatever room is still free is shared out between the parts.
+  const air = Math.max(0, space - fixed(parts) - heightOf(description)) / 5;
+
+  let y = paint(context, head, top + air);
   y = paint(context, title, head.length > 0 ? y + 12 : y);
-  y = paint(context, description, y);
+  y = paint(context, description, y + air) + air;
   context.fillStyle = "rgba(34, 211, 238, 0.09)";
   context.fillRect(110, y, WIDTH - 220, box);
   context.strokeStyle = "rgba(34, 211, 238, 0.6)";
   context.lineWidth = 3;
   context.strokeRect(110, y, WIDTH - 220, box);
   paint(context, facts, y + BOX_PAD);
-  paint(context, note, y + box + BOX_GAP);
+  paint(context, note, y + box + BOX_GAP + air);
 }
 
 export async function drawEventImage(
