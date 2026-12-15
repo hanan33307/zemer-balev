@@ -24,6 +24,7 @@ import { AboutPanel } from "@/components/site/about-panel";
 import { useDesign } from "@/components/site/design-context";
 import { DesignPanel } from "@/components/site/design-panel";
 import { GalleryPanel } from "@/components/site/gallery-panel";
+import { PinnedPanel } from "@/components/site/pinned-panel";
 import { AdminNav, SITE_TABS } from "@/components/site/admin-nav";
 import { PraisePanel } from "@/components/site/praise-panel";
 import { SiteTabs } from "@/components/site/site-tabs";
@@ -58,6 +59,7 @@ import { DEFAULT_ABOUT } from "@/lib/about";
 import { singleVersion } from "@/lib/about-versions";
 import { youtubeIdFromUrl, youtubeWatchUrl } from "@/lib/content";
 import { DEFAULT_FAQ } from "@/lib/faq";
+import { DEFAULT_PINNED } from "@/lib/pinned";
 import type { MessageRow, SubscriberRow, VideoRow } from "@/lib/db.server";
 import { DEFAULT_NOTICE, eventPath } from "@/lib/event-page";
 import { fromRow } from "@/lib/events";
@@ -96,6 +98,7 @@ const EMPTY: AdminData = {
   subscribers: [],
   testimonials: [],
   photos: [],
+  pinned: DEFAULT_PINNED,
   error: "",
 };
 
@@ -1527,8 +1530,11 @@ function AdminPage(): ReactElement {
   const content = useRef<HTMLDivElement>(null);
   const [cookieBlocked, setCookieBlocked] = useState(false);
 
-  function load(afterLogin: boolean): void {
-    setLoading(true);
+  // quiet: fetch again without replacing the screen, so a message like "saved" stays visible.
+  function load(afterLogin: boolean, quiet = false): void {
+    if (!quiet) {
+      setLoading(true);
+    }
     void loadAdminData()
       .then((next) => {
         setData(next);
@@ -1544,6 +1550,10 @@ function AdminPage(): ReactElement {
 
   function refresh(): void {
     load(false);
+  }
+
+  function refreshQuietly(): void {
+    load(false, true);
   }
 
   useEffect(() => {
@@ -1675,7 +1685,8 @@ function AdminPage(): ReactElement {
           {tab === "videos" && (
             <VideosPanel videos={data.videos} shorts={data.shorts} onChanged={refresh} />
           )}
-          {tab === "gallery" && <GalleryPanel photos={data.photos} onChanged={refresh} />}
+          {tab === "gallery" && <GalleryPanel photos={data.photos} onChanged={refreshQuietly} />}
+          {tab === "pinned" && <PinnedPanel saved={data.pinned} onSaved={refreshQuietly} />}
           {tab === "subscribers" && (
             <SubscribersPanel rows={data.subscribers} onChanged={refresh} />
           )}

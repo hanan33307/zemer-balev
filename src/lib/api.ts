@@ -12,11 +12,20 @@ import { DEFAULT_FAQ, faqSchema, shownQuestions } from "@/lib/faq";
 import {
   GALLERY_KEY,
   gallerySchema,
+  newPhotoId,
   parseGallery,
   PHOTO_PREFIX,
   photoUploadSchema,
 } from "@/lib/gallery";
 import type { Photo } from "@/lib/gallery";
+import {
+  DEFAULT_PINNED,
+  parsePinned,
+  PINNED_KEY,
+  pinnedInputSchema,
+  shownPinned,
+} from "@/lib/pinned";
+import type { Pinned } from "@/lib/pinned";
 import type { FaqItem } from "@/lib/faq";
 import type {
   EventRow,
@@ -59,6 +68,7 @@ export interface PublicData {
   shorts: Array<string>;
   testimonials: Array<TestimonialRow>;
   photos: Array<Photo>;
+  pinned: Pinned | null;
   ready: boolean;
 }
 
@@ -76,6 +86,7 @@ export interface AdminData {
   subscribers: Array<SubscriberRow>;
   testimonials: Array<TestimonialRow>;
   photos: Array<Photo>;
+  pinned: Pinned;
   error: string;
 }
 
@@ -424,6 +435,57 @@ async function readGallery(): Promise<Array<Photo>> {
   }
 }
 
+async function readPinned(): Promise<Pinned> {
+  try {
+    const { appDb } = await import("@/lib/db.server");
+    const { data, error } = await appDb()
+      .from("site_settings")
+      .select("value")
+      .eq("key", PINNED_KEY)
+      .maybeSingle();
+    return error === null && data !== null ? parsePinned(data.value) : DEFAULT_PINNED;
+  } catch {
+    return DEFAULT_PINNED;
+  }
+}
+
+// Saves the pinned post. A new picture is kept as a photo of its own; the old one is deleted.
+export const savePinned = createServerFn({ method: "POST" })
+  .validator(pinnedInputSchema)
+  .handler(async ({ data }): Promise<ActionResult> => {
+    if (!(await authorized())) {
+      return { ok: false, error: DENIED };
+    }
+    const { appDb } = await import("@/lib/db.server");
+    try {
+      const db = appDb();
+      const before = (await readPinned()).image;
+      let image = data.keepImage ? before : "";
+      if (data.picture.length > 0) {
+        image = newPhotoId();
+        const stored = await db
+          .from("site_settings")
+          .upsert({ key: `${PHOTO_PREFIX}${image}`, value: data.picture });
+        if (stored.error !== null) {
+          return { ok: false, error: failureText(stored.error.message) };
+        }
+      }
+      const { keepImage: _keep, picture: _picture, ...fields } = data;
+      const { error } = await db
+        .from("site_settings")
+        .upsert({ key: PINNED_KEY, value: JSON.stringify({ ...fields, image }) });
+      if (error !== null) {
+        return { ok: false, error: failureText(error.message) };
+      }
+      if (before.length > 0 && before !== image) {
+        await db.from("site_settings").delete().eq("key", `${PHOTO_PREFIX}${before}`);
+      }
+      return { ok: true, error: "" };
+    } catch {
+      return { ok: false, error: NOT_READY };
+    }
+  });
+
 // Keeps a new picture, then puts it first in the gallery.
 export const uploadPhoto = createServerFn({ method: "POST" })
   .validator(photoUploadSchema)
@@ -530,12 +592,13 @@ export const loadPublicData = createServerFn({ method: "GET" }).handler(
     const { appDb } = await import("@/lib/db.server");
     try {
       const db = appDb();
-      const [about, faq, shorts, photos, eventsResult, videosResult, praiseResult] =
+      const [about, faq, shorts, photos, pinned, eventsResult, videosResult, praiseResult] =
         await Promise.all([
           readAbout(),
           readFaq(),
           readShorts(),
           readGallery(),
+          readPinned(),
           db
             .from("site_events")
             .select("*")
@@ -561,6 +624,7 @@ export const loadPublicData = createServerFn({ method: "GET" }).handler(
           shorts: [],
           testimonials: [],
           photos: [],
+          pinned: null,
           ready: false,
         };
       }
@@ -572,6 +636,7 @@ export const loadPublicData = createServerFn({ method: "GET" }).handler(
         shorts,
         testimonials: praiseResult.error === null ? praiseResult.data : [],
         photos: photos.filter((photo) => !photo.hidden),
+        pinned: shownPinned(pinned, new Date()),
         ready: true,
       };
     } catch {
@@ -583,6 +648,7 @@ export const loadPublicData = createServerFn({ method: "GET" }).handler(
         shorts: [],
         testimonials: [],
         photos: [],
+        pinned: null,
         ready: false,
       };
     }
@@ -860,6 +926,7 @@ export const loadAdminData = createServerFn({ method: "GET" }).handler(
       subscribers: [],
       testimonials: [],
       photos: [],
+      pinned: DEFAULT_PINNED,
       error: "",
     };
     if (!(await authorized())) {
@@ -893,6 +960,7 @@ export const loadAdminData = createServerFn({ method: "GET" }).handler(
         subscribers: subscribers.error === null ? subscribers.data : [],
         testimonials: praise.error === null ? praise.data : [],
         photos: await readGallery(),
+        pinned: await readPinned(),
         error: "",
       };
     } catch {

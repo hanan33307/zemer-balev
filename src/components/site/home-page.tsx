@@ -7,6 +7,7 @@ import { useDesign } from "@/components/site/design-context";
 import { Faq } from "@/components/site/faq";
 import { Gallery } from "@/components/site/gallery";
 import { Hero } from "@/components/site/hero";
+import { PinnedPost } from "@/components/site/pinned-post";
 import { PastEvents } from "@/components/site/past-events";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
@@ -131,6 +132,7 @@ export function HomePage({ data }: { data: PublicData }): ReactElement {
         tabIndex={-1}
         className="numbered-sections grid grid-cols-[minmax(0,1fr)]"
       >
+        {data.pinned !== null && <PinnedPost post={data.pinned} />}
         {shown.map((id) => (
           <Fragment key={id}>{parts[id]}</Fragment>
         ))}
