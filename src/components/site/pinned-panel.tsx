@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { savePinned } from "@/lib/api";
+import { SECTIONS } from "@/lib/design";
 import { photoUrl } from "@/lib/gallery";
 import { photoToDataUrl } from "@/lib/image-file";
 import { pinnedInputSchema } from "@/lib/pinned";
@@ -194,6 +195,27 @@ export function PinnedPanel({
             className="h-11 bg-background"
           />
         </div>
+      </div>
+
+      <div className="grid gap-1.5 sm:max-w-md">
+        <Label htmlFor="pin-place">איפה להציג את ההודעה</Label>
+        <select
+          id="pin-place"
+          value={draft.place}
+          onChange={(event) => {
+            change({ place: event.target.value });
+          }}
+          className="h-11 rounded-md border border-input bg-background px-3 text-sm"
+        >
+          <option value="top">בראש הדף, מעל הכול</option>
+          <option value="afterNext">מיד אחרי האירוע הקרוב</option>
+          {SECTIONS.filter((section) => section.id !== "next").map((section) => (
+            <option key={section.id} value={section.id}>
+              {`לפני: ${section.label}`}
+            </option>
+          ))}
+          <option value="end">בסוף הדף, מעל התחתית</option>
+        </select>
       </div>
 
       <div className="grid gap-1.5 sm:max-w-xs">

@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { SECTIONS } from "@/lib/design";
 import { photoUploadSchema } from "@/lib/gallery";
 
 // One post pinned above everything on the home page. It is a single settings row; its picture
@@ -23,6 +24,18 @@ export const pinnedSchema = z.object({
   // The last day it is shown, as YYYY-MM-DD in Israel; empty means no end date.
   until: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/u, { message: "תאריך לא תקין" }),
   important: z.boolean(),
+  // Where it sits on the home page: the very top, right after the next event, just before one
+  // of the sections (named by its id), or at the end.
+  place: z
+    .string()
+    .refine(
+      (value) =>
+        value === "top" ||
+        value === "afterNext" ||
+        value === "end" ||
+        SECTIONS.some((section) => section.id === value),
+    )
+    .default("top"),
   image: z.string().regex(/^[a-z0-9]{0,40}$/u),
 });
 
@@ -36,6 +49,7 @@ export const DEFAULT_PINNED: Pinned = {
   buttonUrl: "",
   until: "",
   important: false,
+  place: "top",
   image: "",
 };
 
@@ -63,6 +77,18 @@ export function parsePinned(value: string | null): Pinned {
   } catch {
     return DEFAULT_PINNED;
   }
+}
+
+// The spot among the shown sections where the post goes: the number of sections before it.
+export function pinnedIndex(place: string, shown: ReadonlyArray<string>): number {
+  if (place === "end") {
+    return shown.length;
+  }
+  if (place === "afterNext") {
+    return shown.includes("next") ? shown.indexOf("next") + 1 : 0;
+  }
+  // A section that is switched off leaves the post at the top rather than lost.
+  return Math.max(0, shown.indexOf(place));
 }
 
 // Today's date in Israel, so a post ends at the end of the day the owner chose.

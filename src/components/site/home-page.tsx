@@ -21,6 +21,7 @@ import type { PublicData } from "@/lib/api";
 import { TESTIMONIALS, VIDEOS } from "@/lib/content";
 import type { Testimonial, VideoClip } from "@/lib/content";
 import type { SectionId } from "@/lib/design";
+import { pinnedIndex } from "@/lib/pinned";
 import { EVENTS, fromRow, pastEvents, upcoming } from "@/lib/events";
 import type { ShowEvent } from "@/lib/events";
 
@@ -121,6 +122,9 @@ export function HomePage({ data }: { data: PublicData }): ReactElement {
       ),
   };
 
+  const pinned = data.pinned === null ? null : <PinnedPost post={data.pinned} />;
+  const pinnedAt = pinnedIndex(data.pinned?.place ?? "top", shown);
+
   // Sections that are switched on but have nothing to show; menu links skip them.
   const absent = shown.filter((id) => parts[id] === null);
 
@@ -132,10 +136,13 @@ export function HomePage({ data }: { data: PublicData }): ReactElement {
         tabIndex={-1}
         className="numbered-sections grid grid-cols-[minmax(0,1fr)]"
       >
-        {data.pinned !== null && <PinnedPost post={data.pinned} />}
-        {shown.map((id) => (
-          <Fragment key={id}>{parts[id]}</Fragment>
+        {shown.map((id, index) => (
+          <Fragment key={id}>
+            {pinned !== null && index === pinnedAt && pinned}
+            {parts[id]}
+          </Fragment>
         ))}
+        {pinned !== null && pinnedAt >= shown.length && pinned}
         <SiteFooter absent={absent} />
       </main>
     </div>

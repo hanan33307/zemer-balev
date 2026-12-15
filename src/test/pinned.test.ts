@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_PINNED, parsePinned, pinnedInputSchema, shownPinned } from "@/lib/pinned";
+import {
+  DEFAULT_PINNED,
+  parsePinned,
+  pinnedIndex,
+  pinnedInputSchema,
+  shownPinned,
+} from "@/lib/pinned";
 
 const POST = { ...DEFAULT_PINNED, on: true, title: "הרשמה נפתחה" };
 
@@ -34,5 +40,23 @@ describe("pinned post", () => {
   it("falls back to nothing when what was saved is broken", () => {
     expect(parsePinned("{oops")).toStrictEqual(DEFAULT_PINNED);
     expect(parsePinned(null)).toStrictEqual(DEFAULT_PINNED);
+  });
+
+  it("finds its place among the sections that are shown", () => {
+    const shown = ["next", "subscribe", "events", "faq"];
+    expect(pinnedIndex("top", shown)).toBe(0);
+    expect(pinnedIndex("afterNext", shown)).toBe(1);
+    expect(pinnedIndex("events", shown)).toBe(2);
+    expect(pinnedIndex("end", shown)).toBe(4);
+    // A part that is switched off, or no longer exists, leaves it at the top.
+    expect(pinnedIndex("about", shown)).toBe(0);
+    expect(pinnedIndex("afterNext", ["events"])).toBe(0);
+  });
+
+  it("refuses a place that does not exist", () => {
+    const { image: _image, ...rest } = POST;
+    const fields = { ...rest, keepImage: false, picture: "" };
+    expect(pinnedInputSchema.safeParse({ ...fields, place: "faq" }).success).toBe(true);
+    expect(pinnedInputSchema.safeParse({ ...fields, place: "nowhere" }).success).toBe(false);
   });
 });
