@@ -632,7 +632,7 @@ export function DesignPanel({ data }: { data: AdminData }): ReactElement {
           <PreviewButton title="תצוגה מקדימה של דף הבית">
             <DesignContext value={draft}>
               <div inert>
-                <HomePage data={publicData(data)} />
+                <HomePage data={publicData(data)} preview />
               </div>
             </DesignContext>
           </PreviewButton>

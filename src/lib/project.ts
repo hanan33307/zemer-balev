@@ -27,6 +27,11 @@ export const projectSchema = z.object({
       message: "כתובת הכפתור צריכה להתחיל ב-https:// או # או / או tel: או mailto:",
     }),
   image: z.string().regex(/^[a-z0-9]{0,40}$/u),
+  // Also shown as a window that opens by itself a few seconds after the visitor arrives.
+  popup: z.boolean().default(false),
+  popupDelay: z.number().int().min(0).max(120).default(5),
+  // How often one visitor sees it: once ever, once per visit to the site, or on every entry.
+  popupRepeat: z.enum(["once", "visit", "always"]).default("once"),
 });
 
 export type Project = z.infer<typeof projectSchema>;
@@ -39,6 +44,9 @@ export const DEFAULT_PROJECT: Project = {
   buttonLabel: "",
   buttonUrl: "",
   image: "",
+  popup: false,
+  popupDelay: 5,
+  popupRepeat: "once",
 };
 
 // What the admin sends: the picture travels with the save, and the stored one can be kept.
@@ -54,6 +62,17 @@ export const projectInputSchema = projectSchema
   .refine((value) => value.buttonLabel.length === 0 || value.buttonUrl.length > 0, {
     message: "לכפתור צריך גם כתובת",
   });
+
+// A short fingerprint of what the explanation says, so a visitor who saw an older text sees the
+// changed one again.
+export function popupVersion(project: Project): string {
+  const text = [project.title, project.text, ...project.steps, project.buttonLabel].join("\n");
+  let hash = 5381;
+  for (let index = 0; index < text.length; index += 1) {
+    hash = (hash * 33 + (text.codePointAt(index) ?? 0)) % 2_147_483_647;
+  }
+  return String(hash);
+}
 
 export function parseProject(value: string | null): Project {
   if (value === null) {

@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_PROJECT, parseProject, projectInputSchema, shownProject } from "@/lib/project";
+import {
+  DEFAULT_PROJECT,
+  parseProject,
+  popupVersion,
+  projectInputSchema,
+  shownProject,
+} from "@/lib/project";
 
 const INPUT = { ...DEFAULT_PROJECT, keepImage: false, picture: "" };
 
@@ -30,5 +36,29 @@ describe("project explanation", () => {
   it("falls back to the empty one when the stored value is broken", () => {
     expect(parseProject("{")).toStrictEqual(DEFAULT_PROJECT);
     expect(parseProject(null)).toStrictEqual(DEFAULT_PROJECT);
+  });
+});
+
+describe("project window", () => {
+  it("is off by default, and old saved values still read with its defaults", () => {
+    expect(DEFAULT_PROJECT.popup).toBe(false);
+    const old = parseProject(
+      JSON.stringify({ ...DEFAULT_PROJECT, on: true, title: "א", popup: undefined }),
+    );
+    expect(old.popup).toBe(false);
+    expect(old.popupDelay).toBe(5);
+    expect(old.popupRepeat).toBe("once");
+  });
+
+  it("limits the delay and the repeat choice", () => {
+    expect(projectInputSchema.safeParse({ ...INPUT, popupDelay: 121 }).success).toBe(false);
+    expect(projectInputSchema.safeParse({ ...INPUT, popupDelay: 0 }).success).toBe(true);
+    expect(projectInputSchema.safeParse({ ...INPUT, popupRepeat: "daily" }).success).toBe(false);
+  });
+
+  it("gives a new version when the text changes", () => {
+    const base = { ...DEFAULT_PROJECT, title: "כותרת", text: "טקסט" };
+    expect(popupVersion(base)).toBe(popupVersion({ ...base }));
+    expect(popupVersion(base)).not.toBe(popupVersion({ ...base, text: "טקסט אחר" }));
   });
 });

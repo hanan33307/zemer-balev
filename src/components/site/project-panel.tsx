@@ -241,6 +241,63 @@ export function ProjectPanel({
         </div>
       </div>
 
+      <div className="grid gap-3 rounded-2xl border border-border p-3">
+        <label className="flex items-center gap-2 font-semibold">
+          <input
+            type="checkbox"
+            checked={draft.popup}
+            onChange={(event) => {
+              change({ popup: event.target.checked });
+            }}
+            className="size-4"
+          />
+          להציג גם כחלון צף שקופץ לגולשים בכניסה לאתר
+        </label>
+        {draft.popup && (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-1.5">
+              <Label htmlFor="prj-delay">אחרי כמה שניות החלון קופץ</Label>
+              <Input
+                id="prj-delay"
+                type="number"
+                min={0}
+                max={120}
+                value={String(draft.popupDelay)}
+                onChange={(event) => {
+                  change({
+                    popupDelay: Math.max(0, Math.min(120, Math.round(Number(event.target.value)))),
+                  });
+                }}
+                className="h-11 bg-background"
+              />
+              <p className="text-xs text-muted-foreground">0 = מיד עם הכניסה.</p>
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="prj-repeat">כמה פעמים להראות לאותו גולש</Label>
+              <select
+                id="prj-repeat"
+                value={draft.popupRepeat}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  if (value === "once" || value === "visit" || value === "always") {
+                    change({ popupRepeat: value });
+                  }
+                }}
+                className="h-11 rounded-md border border-input bg-background px-3 text-sm"
+              >
+                <option value="once">פעם אחת בלבד (עד שתשנו את הטקסט)</option>
+                <option value="visit">פעם אחת בכל ביקור באתר</option>
+                <option value="always">בכל כניסה לדף הבית</option>
+              </select>
+            </div>
+          </div>
+        )}
+        <p className="text-xs text-muted-foreground">
+          החלון נסגר בלחיצה על X, על "המשך לאתר" או מחוץ לחלון. הבלוק בראש הדף נשאר כמו שהוא. החלון
+          לא קופץ כאן בניהול, רק לגולשים בדף הבית.
+        </p>
+      </div>
+
       {error.length > 0 && (
         <p role="alert" className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
           {error}

@@ -9,6 +9,7 @@ import { Gallery } from "@/components/site/gallery";
 import { Hero } from "@/components/site/hero";
 import { PinnedPost } from "@/components/site/pinned-post";
 import { ProjectBlock } from "@/components/site/project-block";
+import { ProjectPopup } from "@/components/site/project-popup";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
 import { SongRequest } from "@/components/site/song-request";
@@ -26,7 +27,14 @@ import { EVENTS, fromRow, pastEvents, upcoming } from "@/lib/events";
 import type { ShowEvent } from "@/lib/events";
 
 // The whole public page, with its parts in the order chosen in the admin area.
-export function HomePage({ data }: { data: PublicData }): ReactElement {
+// With preview on (inside the admin area) the explanation window does not open by itself.
+export function HomePage({
+  data,
+  preview = false,
+}: {
+  data: PublicData;
+  preview?: boolean;
+}): ReactElement {
   const design = useDesign();
 
   const events: Array<ShowEvent> =
@@ -141,6 +149,9 @@ export function HomePage({ data }: { data: PublicData }): ReactElement {
         {pinned !== null && pinnedAt >= shown.length && pinned}
         <SiteFooter absent={absent} />
       </main>
+      {!preview && data.project !== null && data.project.popup && (
+        <ProjectPopup project={data.project} />
+      )}
     </div>
   );
 }

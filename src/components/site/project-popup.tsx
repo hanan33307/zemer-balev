@@ -1,0 +1,101 @@
+import { X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import type { ReactElement } from "react";
+
+import { ProjectCard } from "@/components/site/project-block";
+import { popupVersion } from "@/lib/project";
+import type { Project } from "@/lib/project";
+
+const KEY = "project-popup-seen";
+
+// Storage can be switched off (private browsing); then the window simply shows every time.
+function seen(project: Project): boolean {
+  try {
+    const store =
+      project.popupRepeat === "visit" ? globalThis.sessionStorage : globalThis.localStorage;
+    return store.getItem(KEY) === popupVersion(project);
+  } catch {
+    return false;
+  }
+}
+
+function remember(project: Project): void {
+  try {
+    const store =
+      project.popupRepeat === "visit" ? globalThis.sessionStorage : globalThis.localStorage;
+    store.setItem(KEY, popupVersion(project));
+  } catch {
+    // Nothing to keep; it will show again next time.
+  }
+}
+
+// The explanation as a window that opens by itself a few seconds after the visitor arrives.
+export function ProjectPopup({ project }: { project: Project }): ReactElement | null {
+  const [open, setOpen] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const wanted = project.popup && (project.popupRepeat === "always" || !seen(project));
+    const timer = wanted
+      ? globalThis.setTimeout(() => {
+          setOpen(true);
+        }, project.popupDelay * 1000)
+      : null;
+    return () => {
+      if (timer !== null) {
+        globalThis.clearTimeout(timer);
+      }
+    };
+  }, [project]);
+
+  useEffect(() => {
+    if (open) {
+      dialog.current?.showModal();
+      remember(project);
+    }
+  }, [open, project]);
+
+  if (!open) {
+    return null;
+  }
+
+  function close(): void {
+    dialog.current?.close();
+  }
+
+  return (
+    <dialog
+      ref={dialog}
+      aria-label={project.title.length > 0 ? project.title : "על הפרויקט"}
+      onClose={() => {
+        setOpen(false);
+      }}
+      onClick={(event) => {
+        // A click on the dark area around the window closes it.
+        if (event.target === dialog.current) {
+          close();
+        }
+      }}
+      className="m-auto max-h-[92vh] w-[94vw] max-w-3xl overflow-y-auto rounded-3xl border-0 bg-transparent p-0 text-foreground backdrop:bg-black/70"
+    >
+      <div className="relative">
+        <button
+          type="button"
+          onClick={close}
+          aria-label="סגירה"
+          className="absolute end-3 top-3 z-10 inline-flex size-11 items-center justify-center rounded-full border border-border bg-background shadow"
+        >
+          <X className="size-5" />
+        </button>
+        <ProjectCard project={project} onButton={close} />
+        <button
+          type="button"
+          onClick={close}
+          className="mx-auto mt-3 flex h-12 items-center rounded-full bg-primary px-8 font-bold text-primary-foreground"
+        >
+          המשך לאתר
+        </button>
+      </div>
+    </dialog>
+  );
+}
