@@ -2,6 +2,7 @@ import { Plus, RotateCcw, Save, Trash2, Upload } from "lucide-react";
 import { useState } from "react";
 import type { ReactElement } from "react";
 
+import { AccentPicker } from "@/components/site/accent-picker";
 import { PreviewButton } from "@/components/site/preview-button";
 import { ProjectBlock } from "@/components/site/project-block";
 import { Input } from "@/components/ui/input";
@@ -12,6 +13,17 @@ import { photoUrl } from "@/lib/gallery";
 import { photoToDataUrl } from "@/lib/image-file";
 import { MAX_STEPS, projectInputSchema } from "@/lib/project";
 import type { Project } from "@/lib/project";
+
+const LOOKS: Array<{ id: Project["look"]; label: string; swatch: string }> = [
+  { id: "plain", label: "רגיל", swatch: "border-neon/60 bg-card" },
+  { id: "dark", label: "כהה", swatch: "border-neon/60 bg-ink" },
+  { id: "bold", label: "בולט", swatch: "border-transparent bg-primary" },
+  {
+    id: "color",
+    label: "צבע משלכם",
+    swatch: "border-transparent bg-gradient-to-br from-amber-400 to-pink-400",
+  },
+];
 
 const SMALL =
   "inline-flex h-10 items-center gap-1.5 rounded-xl border border-border px-3 text-sm disabled:opacity-40";
@@ -239,6 +251,84 @@ export function ProjectPanel({
             className="h-11 bg-background"
           />
         </div>
+      </div>
+
+      <div className="grid gap-3 rounded-2xl border border-border p-3">
+        <p className="font-semibold">עיצוב</p>
+        <div className="flex flex-wrap gap-2">
+          {LOOKS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              aria-pressed={draft.look === item.id}
+              onClick={() => {
+                change({ look: item.id });
+              }}
+              className={`inline-flex h-11 items-center gap-2 rounded-xl border px-4 text-sm ${
+                draft.look === item.id
+                  ? "border-primary bg-primary/10 font-semibold"
+                  : "border-border"
+              }`}
+            >
+              <span aria-hidden="true" className={`size-5 rounded-full border ${item.swatch}`} />
+              {item.label}
+            </button>
+          ))}
+        </div>
+        {draft.look === "color" && (
+          <AccentPicker
+            label="הצבע של ההסבר"
+            value={draft.color}
+            onChange={(color) => {
+              change({ color });
+            }}
+          />
+        )}
+      </div>
+
+      <div className="grid gap-3 rounded-2xl border border-border p-3">
+        <p className="font-semibold">איפה זה מופיע</p>
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={draft.inPage}
+            onChange={(event) => {
+              change({ inPage: event.target.checked });
+            }}
+            className="size-4"
+          />
+          בתוך הדף, בראש האתר
+        </label>
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={draft.floatButton}
+            onChange={(event) => {
+              change({ floatButton: event.target.checked });
+            }}
+            className="size-4"
+          />
+          כפתור צף בפינת המסך, שפותח את ההסבר בחלון
+        </label>
+        {draft.floatButton && (
+          <div className="grid gap-1.5 sm:max-w-xs">
+            <Label htmlFor="prj-float">הכיתוב על הכפתור הצף</Label>
+            <Input
+              id="prj-float"
+              value={draft.floatLabel}
+              maxLength={30}
+              onChange={(event) => {
+                change({ floatLabel: event.target.value });
+              }}
+              className="h-11 bg-background"
+            />
+          </div>
+        )}
+        {!draft.inPage && !draft.floatButton && !draft.popup && (
+          <p className="rounded-xl bg-amber-100 px-3 py-2 text-sm text-amber-950">
+            כרגע ההסבר לא מופיע בשום מקום באתר. סמנו לפחות אחת מהאפשרויות, או את החלון שקופץ למטה.
+          </p>
+        )}
       </div>
 
       <div className="grid gap-3 rounded-2xl border border-border p-3">

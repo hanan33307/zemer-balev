@@ -63,7 +63,10 @@ export function HomePage({
   // The contact section already leaves room above the sign-up box.
   const afterContact = shown[shown.indexOf("subscribe") - 1] === "contact";
   const parts: Record<SectionId, ReactElement | null> = {
-    project: data.project === null ? null : <ProjectBlock project={data.project} />,
+    project:
+      data.project === null || !data.project.inPage ? null : (
+        <ProjectBlock project={data.project} />
+      ),
     next:
       next === undefined ? (
         <section
@@ -149,7 +152,7 @@ export function HomePage({
         {pinned !== null && pinnedAt >= shown.length && pinned}
         <SiteFooter absent={absent} />
       </main>
-      {!preview && data.project !== null && data.project.popup && (
+      {!preview && data.project !== null && (data.project.popup || data.project.floatButton) && (
         <ProjectPopup project={data.project} />
       )}
     </div>

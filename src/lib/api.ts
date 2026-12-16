@@ -1183,7 +1183,7 @@ export const saveEventPicture = createServerFn({ method: "POST" })
 // Saves one project (a new one when it has no id). A new picture is kept as a photo of its own.
 export const saveSeries = createServerFn({ method: "POST" })
   .validator(seriesInputSchema)
-  .handler(async ({ data }): Promise<ActionResult & { id?: string }> => {
+  .handler(async ({ data }): Promise<ActionResult & { id?: string; changed?: number }> => {
     if (!(await authorized())) {
       return { ok: false, error: DENIED };
     }
@@ -1203,7 +1203,7 @@ export const saveSeries = createServerFn({ method: "POST" })
           return { ok: false, error: failureText(stored.error.message) };
         }
       }
-      const { keepEmblem: _keep, picture: _picture, ...fields } = data;
+      const { keepEmblem: _keep, picture: _picture, applyTo, ...fields } = data;
       const one: Series = { ...fields, id, emblem };
       const next = list.some((item) => item.id === id)
         ? list.map((item) => (item.id === id ? one : item))
@@ -1217,7 +1217,42 @@ export const saveSeries = createServerFn({ method: "POST" })
       if (before.length > 0 && before !== emblem) {
         await db.from("site_settings").delete().eq("key", `${PHOTO_PREFIX}${before}`);
       }
-      return { ok: true, error: "", id };
+      let changed = 0;
+      if (applyTo !== "none") {
+        const metas = await db
+          .from("site_settings")
+          .select("key,value")
+          .like("key", `${EVENT_META_PREFIX}%`);
+        const ids = (metas.error === null ? metas.data : [])
+          .filter((row) => parseEventMeta(row.value).project === id)
+          .map((row) => row.key.slice(EVENT_META_PREFIX.length));
+        if (ids.length > 0) {
+          let update = db
+            .from("site_events")
+            .update({
+              kicker: one.kicker,
+              description: one.description,
+              time_label: one.timeLabel,
+              doors: one.doors,
+              venue: one.venue,
+              address: one.address,
+              city: one.city,
+              price: one.price,
+              lineup: one.lineup,
+              note: one.note,
+            })
+            .in("id", ids);
+          if (applyTo === "future") {
+            update = update.gte("starts", new Date().toISOString());
+          }
+          const done = await update.select("id");
+          if (done.error !== null) {
+            return { ok: false, error: failureText(done.error.message) };
+          }
+          changed = done.data.length;
+        }
+      }
+      return { ok: true, error: "", id, changed };
     } catch {
       return { ok: false, error: NOT_READY };
     }

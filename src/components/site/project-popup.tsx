@@ -1,4 +1,4 @@
-import { X } from "lucide-react";
+import { Info, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
 
@@ -32,6 +32,8 @@ function remember(project: Project): void {
 // The explanation as a window that opens by itself a few seconds after the visitor arrives.
 export function ProjectPopup({ project }: { project: Project }): ReactElement | null {
   const [open, setOpen] = useState(false);
+  // Opened with the floating button: the visitor asked for it, so it is not counted as shown.
+  const [asked, setAsked] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -51,12 +53,28 @@ export function ProjectPopup({ project }: { project: Project }): ReactElement | 
   useEffect(() => {
     if (open) {
       dialog.current?.showModal();
-      remember(project);
+      if (!asked) {
+        remember(project);
+      }
     }
-  }, [open, project]);
+  }, [open, asked, project]);
+
+  const launcher = project.floatButton ? (
+    <button
+      type="button"
+      onClick={() => {
+        setAsked(true);
+        setOpen(true);
+      }}
+      className="fixed bottom-4 right-4 z-40 inline-flex min-h-12 max-w-[70vw] items-center gap-2 rounded-full bg-primary px-5 font-bold text-primary-foreground shadow-lg transition-transform hover:scale-105"
+    >
+      <Info className="size-5 shrink-0" />
+      <span className="min-w-0 truncate">{project.floatLabel}</span>
+    </button>
+  ) : null;
 
   if (!open) {
-    return null;
+    return launcher;
   }
 
   function close(): void {
@@ -64,11 +82,14 @@ export function ProjectPopup({ project }: { project: Project }): ReactElement | 
   }
 
   return (
+    <>
+      {launcher}
     <dialog
       ref={dialog}
       aria-label={project.title.length > 0 ? project.title : "על הפרויקט"}
       onClose={() => {
         setOpen(false);
+        setAsked(false);
       }}
       onClick={(event) => {
         // A click on the dark area around the window closes it.
@@ -97,5 +118,6 @@ export function ProjectPopup({ project }: { project: Project }): ReactElement | 
         </button>
       </div>
     </dialog>
+    </>
   );
 }

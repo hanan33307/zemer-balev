@@ -63,6 +63,9 @@ export type Series = z.infer<typeof seriesSchema>;
 export const seriesInputSchema = seriesSchema.omit({ id: true, emblem: true }).extend({
   id: SERIES_ID.nullable(),
   keepEmblem: z.boolean(),
+  // Also copy the general details to the project's existing meetings: none, only those still
+  // ahead, or all of them. The title and the date of a meeting are never touched.
+  applyTo: z.enum(["none", "future", "all"]).default("none"),
   picture: z.union([z.literal(""), photoUploadSchema.shape.picture]),
 });
 

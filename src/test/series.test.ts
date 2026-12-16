@@ -65,3 +65,13 @@ describe("projects (series of meetings)", () => {
     expect(lighter("#000000")).toBe("#595959");
   });
 });
+
+describe("applying a project's details to its meetings", () => {
+  it("defaults to leaving existing meetings alone and accepts only known choices", () => {
+    const parsed = seriesInputSchema.safeParse(INPUT);
+    expect(parsed.success && parsed.data.applyTo).toBe("none");
+    expect(seriesInputSchema.safeParse({ ...INPUT, applyTo: "future" }).success).toBe(true);
+    expect(seriesInputSchema.safeParse({ ...INPUT, applyTo: "all" }).success).toBe(true);
+    expect(seriesInputSchema.safeParse({ ...INPUT, applyTo: "some" }).success).toBe(false);
+  });
+});

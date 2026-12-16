@@ -62,3 +62,25 @@ describe("project window", () => {
     expect(popupVersion(base)).not.toBe(popupVersion({ ...base, text: "טקסט אחר" }));
   });
 });
+
+describe("project look and places", () => {
+  it("defaults to the plain card, in the page, without a floating button", () => {
+    const old = parseProject(
+      JSON.stringify({ ...DEFAULT_PROJECT, on: true, title: "א", look: undefined }),
+    );
+    expect(old.look).toBe("plain");
+    expect(old.inPage).toBe(true);
+    expect(old.floatButton).toBe(false);
+  });
+
+  it("accepts only known looks and valid colours", () => {
+    expect(
+      projectInputSchema.safeParse({ ...INPUT, look: "color", color: "#f5b301" }).success,
+    ).toBe(true);
+    expect(projectInputSchema.safeParse({ ...INPUT, look: "neon" }).success).toBe(false);
+    expect(projectInputSchema.safeParse({ ...INPUT, color: "gold" }).success).toBe(false);
+    expect(projectInputSchema.safeParse({ ...INPUT, floatLabel: "א".repeat(31) }).success).toBe(
+      false,
+    );
+  });
+});

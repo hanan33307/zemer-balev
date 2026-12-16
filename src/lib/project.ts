@@ -32,6 +32,13 @@ export const projectSchema = z.object({
   popupDelay: z.number().int().min(0).max(120).default(5),
   // How often one visitor sees it: once ever, once per visit to the site, or on every entry.
   popupRepeat: z.enum(["once", "visit", "always"]).default("once"),
+  // How the explanation looks: plain card, dark, bold (the site's main colour) or a colour of one's own.
+  look: z.enum(["plain", "dark", "bold", "color"]).default("plain"),
+  color: z.union([z.literal(""), z.string().regex(/^#[0-9a-fA-F]{6}$/u)]).default(""),
+  // Whether it stands in the page itself, and whether a floating button opens it as a window.
+  inPage: z.boolean().default(true),
+  floatButton: z.boolean().default(false),
+  floatLabel: z.string().trim().max(30, { message: "נוסח הכפתור הצף ארוך מדי" }).default("על הפרויקט"),
 });
 
 export type Project = z.infer<typeof projectSchema>;
@@ -47,6 +54,11 @@ export const DEFAULT_PROJECT: Project = {
   popup: false,
   popupDelay: 5,
   popupRepeat: "once",
+  look: "plain",
+  color: "",
+  inPage: true,
+  floatButton: false,
+  floatLabel: "על הפרויקט",
 };
 
 // What the admin sends: the picture travels with the save, and the stored one can be kept.

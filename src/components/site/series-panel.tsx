@@ -78,6 +78,8 @@ export function SeriesPanel({
   const [picture, setPicture] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [applyTo, setApplyTo] = useState<"none" | "future" | "all">("none");
+  const [notice, setNotice] = useState("");
 
   function change(next: Partial<Draft["fields"]>): void {
     setDraft((before) =>
@@ -89,6 +91,8 @@ export function SeriesPanel({
     setDraft(draftOf(next));
     setPicture("");
     setError("");
+    setNotice("");
+    setApplyTo("none");
   }
 
   async function save(): Promise<void> {
@@ -100,6 +104,7 @@ export function SeriesPanel({
       ...draft.fields,
       id: draft.id,
       keepEmblem: draft.emblem.length > 0 && picture.length === 0,
+      applyTo,
       picture,
     });
     if (!parsed.success) {
@@ -114,6 +119,12 @@ export function SeriesPanel({
       return;
     }
     setDraft(null);
+    setNotice(
+      applyTo === "none"
+        ? "הפרויקט נשמר."
+        : `הפרויקט נשמר, והפרטים הכלליים עודכנו ב-${String(result.changed ?? 0)} מפגשים.`,
+    );
+    setApplyTo("none");
     onChanged();
   }
 
@@ -151,6 +162,11 @@ export function SeriesPanel({
         </p>
       </div>
 
+      {notice.length > 0 && draft === null && (
+        <p role="status" className="rounded-xl bg-primary/10 px-4 py-3 text-sm text-primary">
+          {notice}
+        </p>
+      )}
       {error.length > 0 && draft === null && (
         <p role="alert" className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
           {error}
@@ -461,6 +477,34 @@ export function SeriesPanel({
               }}
             />
           </fieldset>
+
+          {draft.id !== null && (
+            <div className="grid gap-1.5 rounded-2xl border border-border p-3">
+              <Label htmlFor="srs-apply">מה לעשות עם המפגשים שכבר קיימים בפרויקט</Label>
+              <select
+                id="srs-apply"
+                value={applyTo}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  if (value === "none" || value === "future" || value === "all") {
+                    setApplyTo(value);
+                  }
+                }}
+                className="h-11 rounded-md border border-input bg-background px-3 text-sm"
+              >
+                <option value="none">
+                  לא לשנות אותם (רק מפגשים חדשים ייווצרו עם הפרטים החדשים)
+                </option>
+                <option value="future">לעדכן גם את המפגשים הקרובים שעוד לא היו</option>
+                <option value="all">לעדכן את כל המפגשים, גם אלה שכבר היו</option>
+              </select>
+              <p className="text-xs text-muted-foreground">
+                מתעדכנים רק הפרטים הכלליים: כותרת משנה, תיאור, נוסח השעה, מקום, עיר, כתובת, מחיר,
+                משתתפים והערה. הכותרת, התאריך והשעה של כל מפגש נשארים. הצבע והסמל של הפרויקט משתנים
+                תמיד בכל המפגשים. פרטים שערכתם ידנית במפגש מסוים יוחלפו.
+              </p>
+            </div>
+          )}
 
           {error.length > 0 && (
             <p
