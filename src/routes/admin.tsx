@@ -25,6 +25,7 @@ import { useDesign } from "@/components/site/design-context";
 import { DesignPanel } from "@/components/site/design-panel";
 import { GalleryPanel } from "@/components/site/gallery-panel";
 import { PinnedPanel } from "@/components/site/pinned-panel";
+import { ProjectPanel } from "@/components/site/project-panel";
 import { AdminNav, SITE_TABS } from "@/components/site/admin-nav";
 import { PraisePanel } from "@/components/site/praise-panel";
 import { SiteTabs } from "@/components/site/site-tabs";
@@ -60,6 +61,7 @@ import { singleVersion } from "@/lib/about-versions";
 import { youtubeIdFromUrl, youtubeWatchUrl } from "@/lib/content";
 import { DEFAULT_FAQ } from "@/lib/faq";
 import { DEFAULT_PINNED } from "@/lib/pinned";
+import { DEFAULT_PROJECT } from "@/lib/project";
 import type { MessageRow, SubscriberRow, VideoRow } from "@/lib/db.server";
 import { DEFAULT_NOTICE, eventPath } from "@/lib/event-page";
 import { fromRow } from "@/lib/events";
@@ -99,6 +101,7 @@ const EMPTY: AdminData = {
   testimonials: [],
   photos: [],
   pinned: DEFAULT_PINNED,
+  project: DEFAULT_PROJECT,
   error: "",
 };
 
@@ -1686,6 +1689,7 @@ function AdminPage(): ReactElement {
             <VideosPanel videos={data.videos} shorts={data.shorts} onChanged={refresh} />
           )}
           {tab === "gallery" && <GalleryPanel photos={data.photos} onChanged={refreshQuietly} />}
+          {tab === "project" && <ProjectPanel saved={data.project} onSaved={refreshQuietly} />}
           {tab === "pinned" && <PinnedPanel saved={data.pinned} onSaved={refreshQuietly} />}
           {tab === "subscribers" && (
             <SubscribersPanel rows={data.subscribers} onChanged={refresh} />

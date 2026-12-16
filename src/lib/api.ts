@@ -26,6 +26,14 @@ import {
   shownPinned,
 } from "@/lib/pinned";
 import type { Pinned } from "@/lib/pinned";
+import {
+  DEFAULT_PROJECT,
+  parseProject,
+  PROJECT_KEY,
+  projectInputSchema,
+  shownProject,
+} from "@/lib/project";
+import type { Project } from "@/lib/project";
 import type { FaqItem } from "@/lib/faq";
 import type {
   EventRow,
@@ -69,6 +77,7 @@ export interface PublicData {
   testimonials: Array<TestimonialRow>;
   photos: Array<Photo>;
   pinned: Pinned | null;
+  project: Project | null;
   ready: boolean;
 }
 
@@ -87,6 +96,7 @@ export interface AdminData {
   testimonials: Array<TestimonialRow>;
   photos: Array<Photo>;
   pinned: Pinned;
+  project: Project;
   error: string;
 }
 
@@ -435,6 +445,57 @@ async function readGallery(): Promise<Array<Photo>> {
   }
 }
 
+async function readProject(): Promise<Project> {
+  try {
+    const { appDb } = await import("@/lib/db.server");
+    const { data, error } = await appDb()
+      .from("site_settings")
+      .select("value")
+      .eq("key", PROJECT_KEY)
+      .maybeSingle();
+    return error === null && data !== null ? parseProject(data.value) : DEFAULT_PROJECT;
+  } catch {
+    return DEFAULT_PROJECT;
+  }
+}
+
+// Saves the project explanation. A new picture is kept as a photo of its own; the old one is deleted.
+export const saveProject = createServerFn({ method: "POST" })
+  .validator(projectInputSchema)
+  .handler(async ({ data }): Promise<ActionResult> => {
+    if (!(await authorized())) {
+      return { ok: false, error: DENIED };
+    }
+    const { appDb } = await import("@/lib/db.server");
+    try {
+      const db = appDb();
+      const before = (await readProject()).image;
+      let image = data.keepImage ? before : "";
+      if (data.picture.length > 0) {
+        image = newPhotoId();
+        const stored = await db
+          .from("site_settings")
+          .upsert({ key: `${PHOTO_PREFIX}${image}`, value: data.picture });
+        if (stored.error !== null) {
+          return { ok: false, error: failureText(stored.error.message) };
+        }
+      }
+      const { keepImage: _keep, picture: _picture, ...fields } = data;
+      const { error } = await db
+        .from("site_settings")
+        .upsert({ key: PROJECT_KEY, value: JSON.stringify({ ...fields, image }) });
+      if (error !== null) {
+        return { ok: false, error: failureText(error.message) };
+      }
+      if (before.length > 0 && before !== image) {
+        await db.from("site_settings").delete().eq("key", `${PHOTO_PREFIX}${before}`);
+      }
+      return { ok: true, error: "" };
+    } catch {
+      return { ok: false, error: NOT_READY };
+    }
+  });
+
 async function readPinned(): Promise<Pinned> {
   try {
     const { appDb } = await import("@/lib/db.server");
@@ -592,29 +653,39 @@ export const loadPublicData = createServerFn({ method: "GET" }).handler(
     const { appDb } = await import("@/lib/db.server");
     try {
       const db = appDb();
-      const [about, faq, shorts, photos, pinned, eventsResult, videosResult, praiseResult] =
-        await Promise.all([
-          readAbout(),
-          readFaq(),
-          readShorts(),
-          readGallery(),
-          readPinned(),
-          db
-            .from("site_events")
-            .select("*")
-            .eq("published", true)
-            .order("starts", { ascending: true }),
-          db
-            .from("site_videos")
-            .select("*")
-            .eq("published", true)
-            .order("sort_order", { ascending: true }),
-          db
-            .from("site_testimonials")
-            .select("*")
-            .eq("approved", true)
-            .order("created_at", { ascending: false }),
-        ]);
+      const [
+        about,
+        faq,
+        shorts,
+        photos,
+        pinned,
+        project,
+        eventsResult,
+        videosResult,
+        praiseResult,
+      ] = await Promise.all([
+        readAbout(),
+        readFaq(),
+        readShorts(),
+        readGallery(),
+        readPinned(),
+        readProject(),
+        db
+          .from("site_events")
+          .select("*")
+          .eq("published", true)
+          .order("starts", { ascending: true }),
+        db
+          .from("site_videos")
+          .select("*")
+          .eq("published", true)
+          .order("sort_order", { ascending: true }),
+        db
+          .from("site_testimonials")
+          .select("*")
+          .eq("approved", true)
+          .order("created_at", { ascending: false }),
+      ]);
       if (eventsResult.error !== null || videosResult.error !== null) {
         return {
           about: DEFAULT_ABOUT,
@@ -625,6 +696,7 @@ export const loadPublicData = createServerFn({ method: "GET" }).handler(
           testimonials: [],
           photos: [],
           pinned: null,
+          project: null,
           ready: false,
         };
       }
@@ -637,6 +709,7 @@ export const loadPublicData = createServerFn({ method: "GET" }).handler(
         testimonials: praiseResult.error === null ? praiseResult.data : [],
         photos: photos.filter((photo) => !photo.hidden),
         pinned: shownPinned(pinned, new Date()),
+        project: shownProject(project),
         ready: true,
       };
     } catch {
@@ -649,6 +722,7 @@ export const loadPublicData = createServerFn({ method: "GET" }).handler(
         testimonials: [],
         photos: [],
         pinned: null,
+        project: null,
         ready: false,
       };
     }
@@ -927,6 +1001,7 @@ export const loadAdminData = createServerFn({ method: "GET" }).handler(
       testimonials: [],
       photos: [],
       pinned: DEFAULT_PINNED,
+      project: DEFAULT_PROJECT,
       error: "",
     };
     if (!(await authorized())) {
@@ -961,6 +1036,7 @@ export const loadAdminData = createServerFn({ method: "GET" }).handler(
         testimonials: praise.error === null ? praise.data : [],
         photos: await readGallery(),
         pinned: await readPinned(),
+        project: await readProject(),
         error: "",
       };
     } catch {

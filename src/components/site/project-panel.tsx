@@ -1,0 +1,286 @@
+import { Plus, RotateCcw, Save, Trash2, Upload } from "lucide-react";
+import { useState } from "react";
+import type { ReactElement } from "react";
+
+import { PreviewButton } from "@/components/site/preview-button";
+import { ProjectBlock } from "@/components/site/project-block";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { saveProject } from "@/lib/api";
+import { photoUrl } from "@/lib/gallery";
+import { photoToDataUrl } from "@/lib/image-file";
+import { MAX_STEPS, projectInputSchema } from "@/lib/project";
+import type { Project } from "@/lib/project";
+
+const SMALL =
+  "inline-flex h-10 items-center gap-1.5 rounded-xl border border-border px-3 text-sm disabled:opacity-40";
+
+// The explanation of the project at the top of the home page: text, steps, picture, button.
+export function ProjectPanel({
+  saved,
+  onSaved,
+}: {
+  saved: Project;
+  onSaved: () => void;
+}): ReactElement {
+  const [draft, setDraft] = useState<Project>(saved);
+  // A picture chosen from the computer, not saved yet.
+  const [picture, setPicture] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+
+  function change(next: Partial<Project>): void {
+    setDraft((before) => ({ ...before, ...next }));
+    setMessage("");
+  }
+
+  function setStep(index: number, value: string): void {
+    change({ steps: draft.steps.map((step, at) => (at === index ? value : step)) });
+  }
+
+  const shownImage =
+    picture.length > 0 ? picture : draft.image.length > 0 ? photoUrl(draft.image) : "";
+
+  async function save(): Promise<void> {
+    setError("");
+    setMessage("");
+    const { image, ...fields } = draft;
+    const parsed = projectInputSchema.safeParse({
+      ...fields,
+      steps: fields.steps.filter((step) => step.trim().length > 0),
+      keepImage: image.length > 0 && picture.length === 0,
+      picture,
+    });
+    if (!parsed.success) {
+      setError(parsed.error.issues[0]?.message ?? "נא לבדוק את הפרטים");
+      return;
+    }
+    setBusy(true);
+    const result = await saveProject({ data: parsed.data });
+    setBusy(false);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    setPicture("");
+    setMessage(draft.on ? "נשמר. ההסבר מוצג בראש האתר." : "נשמר. ההסבר כבוי ולא מוצג באתר.");
+    onSaved();
+  }
+
+  return (
+    <div className="grid gap-4 rounded-3xl border border-border bg-card p-5">
+      <div>
+        <h3 className="font-display text-lg font-bold">הסבר על הפרויקט</h3>
+        <p className="mt-1 text-sm text-muted-foreground">
+          בלוק קבוע בראש דף הבית שמסביר למי שנכנס במה מדובר. אפשר להוסיף כמה שורות קצרות של "איך זה
+          עובד". את המקום שלו בדף אפשר לשנות ב"עיצוב, טקסטים וסדר".
+        </p>
+      </div>
+
+      <label className="flex items-center gap-2 font-semibold">
+        <input
+          type="checkbox"
+          checked={draft.on}
+          onChange={(event) => {
+            change({ on: event.target.checked });
+          }}
+          className="size-4"
+        />
+        מוצג באתר
+      </label>
+
+      <div className="grid gap-1.5">
+        <Label htmlFor="prj-title">כותרת</Label>
+        <Input
+          id="prj-title"
+          value={draft.title}
+          maxLength={100}
+          onChange={(event) => {
+            change({ title: event.target.value });
+          }}
+          className="h-11 bg-background"
+        />
+      </div>
+      <div className="grid gap-1.5">
+        <Label htmlFor="prj-text">טקסט</Label>
+        <Textarea
+          id="prj-text"
+          value={draft.text}
+          maxLength={1200}
+          rows={6}
+          onChange={(event) => {
+            change({ text: event.target.value });
+          }}
+          className="bg-background"
+        />
+      </div>
+
+      <div className="grid gap-2 rounded-2xl border border-border p-3">
+        <p className="font-semibold">איך זה עובד (לא חובה, עד {MAX_STEPS} שורות קצרות)</p>
+        {draft.steps.map((step, index) => (
+          <div key={String(index)} className="flex items-center gap-2">
+            <span className="mono-nums w-6 text-center font-bold">{index + 1}</span>
+            <Input
+              aria-label={`שורה ${String(index + 1)}`}
+              value={step}
+              maxLength={120}
+              onChange={(event) => {
+                setStep(index, event.target.value);
+              }}
+              className="h-11 bg-background"
+            />
+            <button
+              type="button"
+              aria-label={`מחיקת שורה ${String(index + 1)}`}
+              onClick={() => {
+                change({ steps: draft.steps.filter((_, at) => at !== index) });
+              }}
+              className={SMALL}
+            >
+              <Trash2 className="size-4" />
+            </button>
+          </div>
+        ))}
+        {draft.steps.length < MAX_STEPS && (
+          <button
+            type="button"
+            onClick={() => {
+              change({ steps: [...draft.steps, ""] });
+            }}
+            className={`${SMALL} justify-self-start`}
+          >
+            <Plus className="size-4" />
+            הוספת שורה
+          </button>
+        )}
+      </div>
+
+      <div className="grid gap-2 rounded-2xl border border-border p-3">
+        <p className="font-semibold">תמונה (לא חובה)</p>
+        {shownImage.length > 0 && (
+          <img
+            src={shownImage}
+            alt=""
+            className="h-32 w-auto max-w-full justify-self-start rounded-xl bg-secondary object-contain"
+          />
+        )}
+        <div className="flex flex-wrap gap-2">
+          <label className={`${SMALL} cursor-pointer`}>
+            <Upload className="size-4" />
+            בחירת תמונה מהמחשב
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              className="sr-only"
+              onChange={(event) => {
+                const input = event.currentTarget;
+                const file = input.files?.[0];
+                input.value = "";
+                if (file === undefined) {
+                  return;
+                }
+                void photoToDataUrl(file).then(
+                  (url) => {
+                    setPicture(url);
+                    setMessage("");
+                    return null;
+                  },
+                  () => {
+                    setError("לא הצלחנו לקרוא את התמונה. נסו קובץ JPG או PNG אחר.");
+                    return null;
+                  },
+                );
+              }}
+            />
+          </label>
+          {shownImage.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setPicture("");
+                change({ image: "" });
+              }}
+              className={SMALL}
+            >
+              <Trash2 className="size-4" />
+              הסרת התמונה
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-1.5">
+          <Label htmlFor="prj-button">נוסח הכפתור (לא חובה)</Label>
+          <Input
+            id="prj-button"
+            value={draft.buttonLabel}
+            maxLength={40}
+            placeholder="הצטרפו לקבוצה"
+            onChange={(event) => {
+              change({ buttonLabel: event.target.value });
+            }}
+            className="h-11 bg-background"
+          />
+        </div>
+        <div className="grid gap-1.5">
+          <Label htmlFor="prj-url">לאן הכפתור מוביל</Label>
+          <Input
+            id="prj-url"
+            dir="ltr"
+            value={draft.buttonUrl}
+            maxLength={300}
+            placeholder="https://..."
+            onChange={(event) => {
+              change({ buttonUrl: event.target.value });
+            }}
+            className="h-11 bg-background"
+          />
+        </div>
+      </div>
+
+      {error.length > 0 && (
+        <p role="alert" className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
+          {error}
+        </p>
+      )}
+      {message.length > 0 && (
+        <p role="status" className="rounded-xl bg-primary/10 px-4 py-3 text-sm text-primary">
+          {message}
+        </p>
+      )}
+
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            void save();
+          }}
+          className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-6 font-semibold text-primary-foreground disabled:opacity-60"
+        >
+          <Save className="size-4" />
+          {busy ? "שומר…" : "שמירה"}
+        </button>
+        <PreviewButton title="כך ייראה ההסבר בראש האתר" label="תצוגה מקדימה">
+          <ProjectBlock project={draft} imageSrc={shownImage} />
+        </PreviewButton>
+        <button
+          type="button"
+          onClick={() => {
+            setDraft(saved);
+            setPicture("");
+            setError("");
+            setMessage("");
+          }}
+          className="inline-flex h-11 items-center gap-2 rounded-xl border border-border px-5 font-medium"
+        >
+          <RotateCcw className="size-4" />
+          ביטול השינויים
+        </button>
+      </div>
+    </div>
+  );
+}

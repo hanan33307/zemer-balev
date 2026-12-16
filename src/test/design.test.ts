@@ -47,7 +47,8 @@ describe("editable design", () => {
       "gone",
     ].map((id) => ({ id, hidden: false }));
     const ids = parseDesign(JSON.stringify({ sections: saved })).sections.map((item) => item.id);
-    expect(ids[0]).toBe("faq");
+    // The project explanation is new and goes first; the saved order follows it.
+    expect(ids.slice(0, 2)).toStrictEqual(["project", "faq"]);
     expect(ids).toHaveLength(SECTIONS.length);
     expect(ids.indexOf("gallery")).toBe(ids.indexOf("videos") + 1);
     expect(ids.indexOf("past")).toBe(ids.indexOf("gallery") + 1);
@@ -55,7 +56,8 @@ describe("editable design", () => {
   });
 
   it("puts signing up right after the event when no order was saved", () => {
-    expect(DEFAULT_DESIGN.sections.slice(0, 2).map((item) => item.id)).toStrictEqual([
+    expect(DEFAULT_DESIGN.sections.slice(0, 3).map((item) => item.id)).toStrictEqual([
+      "project",
       "next",
       "subscribe",
     ]);

@@ -8,14 +8,14 @@ import { Faq } from "@/components/site/faq";
 import { Gallery } from "@/components/site/gallery";
 import { Hero } from "@/components/site/hero";
 import { PinnedPost } from "@/components/site/pinned-post";
-import { PastEvents } from "@/components/site/past-events";
+import { ProjectBlock } from "@/components/site/project-block";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
 import { SongRequest } from "@/components/site/song-request";
 import { Band } from "@/components/site/stage-decor";
 import { Subscribe } from "@/components/site/subscribe";
 import { Testimonials } from "@/components/site/testimonials";
-import { Upcoming } from "@/components/site/upcoming";
+import { Timeline } from "@/components/site/timeline";
 import { Videos } from "@/components/site/videos";
 import type { PublicData } from "@/lib/api";
 import { TESTIMONIALS, VIDEOS } from "@/lib/content";
@@ -49,14 +49,13 @@ export function HomePage({ data }: { data: PublicData }): ReactElement {
   const list = upcoming(events, now);
   // Only real events from the database go in the archive, never the built-in examples.
   const past = data.ready && data.events.length > 0 ? pastEvents(events, now) : [];
-  const [next, ...rest] = list;
+  const [next] = list;
   const shown = design.sections.filter((item) => !item.hidden).map((item) => item.id);
-  // With the opening card switched off, the nearest event belongs in the list.
-  const listed = shown.includes("next") ? rest : list;
 
   // The contact section already leaves room above the sign-up box.
   const afterContact = shown[shown.indexOf("subscribe") - 1] === "contact";
   const parts: Record<SectionId, ReactElement | null> = {
+    project: data.project === null ? null : <ProjectBlock project={data.project} />,
     next:
       next === undefined ? (
         <section
@@ -74,10 +73,11 @@ export function HomePage({ data }: { data: PublicData }): ReactElement {
       ) : (
         <Hero event={next} />
       ),
+    // One sequence by date: what already took place, the next event, and those after it.
     events:
-      listed.length === 0 ? null : (
+      list.length === 0 && past.length === 0 ? null : (
         <Band>
-          <Upcoming events={listed} />
+          <Timeline past={past} upcoming={list} />
         </Band>
       ),
     about: (
@@ -108,12 +108,8 @@ export function HomePage({ data }: { data: PublicData }): ReactElement {
           <Gallery photos={data.photos} />
         </Band>
       ),
-    past:
-      past.length === 0 ? null : (
-        <Band>
-          <PastEvents events={past} />
-        </Band>
-      ),
+    // The past events are part of the sequence above.
+    past: null,
     faq:
       data.faq.length === 0 ? null : (
         <Band tone="soft">

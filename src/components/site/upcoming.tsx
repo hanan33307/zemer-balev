@@ -10,7 +10,7 @@ import { Reveal, SectionHead } from "@/components/site/stage-decor";
 import { formatShortDate, formatTime } from "@/lib/events";
 import type { ShowEvent } from "@/lib/events";
 
-function EventRow({ event }: { event: ShowEvent }): ReactElement {
+export function EventRow({ event }: { event: ShowEvent }): ReactElement {
   const t = useTexts();
   return (
     <li

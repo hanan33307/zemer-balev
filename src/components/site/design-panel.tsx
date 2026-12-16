@@ -23,6 +23,7 @@ import {
 import type { Design, SiteLink, TextField } from "@/lib/design";
 import { shownQuestions } from "@/lib/faq";
 import { shownPinned } from "@/lib/pinned";
+import { shownProject } from "@/lib/project";
 import { imageToDataUrl } from "@/lib/image-file";
 
 const SMALL =
@@ -385,6 +386,7 @@ function publicData(data: AdminData): PublicData {
     testimonials: data.testimonials.filter((row) => row.approved),
     photos: data.photos.filter((photo) => !photo.hidden),
     pinned: shownPinned(data.pinned, new Date()),
+    project: shownProject(data.project),
     ready: data.ready,
   };
 }

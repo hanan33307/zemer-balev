@@ -29,9 +29,12 @@ export const TEXT_DEFAULTS = {
   "countdown.seconds": "שניות",
   "countdown.now": "האירוע מתקיים עכשיו — מוזמנים להצטרף!",
 
-  "events.label": "לוח אירועים",
-  "events.title": "האירועים הבאים",
-  "events.subtitle": "כל הערבים הקרובים — שמרו את התאריך",
+  "events.label": "הרצף",
+  "events.title": "מה היה ומה יהיה",
+  "events.subtitle": "כל המפגשים לפי הסדר: מה שכבר היה, ומה שבדרך",
+  "events.next": "הקרוב",
+  "events.earlier": "להצגת מפגשים קודמים",
+  "events.soon": "המפגש הבא יפורסם בקרוב",
 
   "about.label": "אודות",
 
@@ -245,6 +248,9 @@ export const TEXT_GROUPS: Array<{ title: string; fields: Array<TextField> }> = [
       { key: "events.label", label: "אירועים: תווית קטנה", kind: "optional" },
       { key: "events.title", label: "אירועים: כותרת" },
       { key: "events.subtitle", label: "אירועים: שורת הסבר", kind: "optional" },
+      { key: "events.next", label: "אירועים: תווית על האירוע הקרוב" },
+      { key: "events.earlier", label: "אירועים: כפתור מפגשים קודמים" },
+      { key: "events.soon", label: "אירועים: כשאין עוד אירוע מתוכנן" },
       { key: "about.label", label: "אודות: תווית קטנה", kind: "optional" },
       { key: "videos.label", label: "סרטונים: תווית קטנה", kind: "optional" },
       { key: "videos.title", label: "סרטונים: כותרת" },
@@ -433,6 +439,7 @@ export function emailStyle(texts: Texts): EmailStyle {
 }
 
 export type SectionId =
+  | "project"
   | "next"
   | "events"
   | "about"
@@ -448,13 +455,14 @@ export type SectionId =
 // The order of the home page until another one is saved in the admin area.
 // Signing up for updates comes right after the event: it is what matters most.
 export const SECTIONS: Array<{ id: SectionId; label: string; anchor: string }> = [
+  { id: "project", label: "הסבר על הפרויקט", anchor: "#project" },
   { id: "next", label: "ראש הדף והאירוע הקרוב", anchor: "#top" },
   { id: "subscribe", label: "הרשמה לעדכונים", anchor: "#subscribe" },
-  { id: "events", label: "האירועים הבאים", anchor: "#events" },
+  { id: "events", label: "האירועים: מה היה ומה יהיה", anchor: "#events" },
   { id: "about", label: "אודות", anchor: "#about" },
   { id: "videos", label: "סרטונים", anchor: "#videos" },
   { id: "gallery", label: "תמונות מאירועים", anchor: "#gallery" },
-  { id: "past", label: "אירועים שהיו", anchor: "#past" },
+  { id: "past", label: "אירועים שהיו (כלולים בתוך 'האירועים')", anchor: "#past" },
   { id: "testimonials", label: "פירגונים", anchor: "#testimonials" },
   { id: "requests", label: "בקשות שירים", anchor: "#requests" },
   { id: "contact", label: "יצירת קשר", anchor: "#contact" },

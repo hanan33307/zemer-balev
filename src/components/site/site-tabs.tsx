@@ -1,4 +1,4 @@
-import { CircleHelp, Heart, Images, Info, Palette, Pin, Video } from "lucide-react";
+import { BookOpen, CircleHelp, Heart, Images, Info, Palette, Pin, Video } from "lucide-react";
 import type { ReactElement } from "react";
 
 import type { AdminTab, Waiting } from "@/components/site/admin-nav";
@@ -8,6 +8,7 @@ const SECTIONS: Array<{ id: AdminTab; label: string; icon: typeof Info }> = [
   { id: "faq", label: "שאלות נפוצות", icon: CircleHelp },
   { id: "videos", label: "סרטונים", icon: Video },
   { id: "gallery", label: "תמונות", icon: Images },
+  { id: "project", label: "הסבר על הפרויקט", icon: BookOpen },
   { id: "pinned", label: "הודעה מוצמדת", icon: Pin },
   { id: "testimonials", label: "פירגונים", icon: Heart },
   { id: "design", label: "עיצוב, טקסטים וסדר", icon: Palette },
