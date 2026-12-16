@@ -106,3 +106,18 @@ describe("editable design", () => {
     expect(shared.indexOf("כותרת ראשית")).toBeLessThan(shared.indexOf("תיאור הערב"));
   });
 });
+
+describe("meetings layout", () => {
+  it("puts the project first, hides concerts-style parts and keeps every section once", async () => {
+    const { forMeetings } = await import("@/lib/design");
+    const design = forMeetings(DEFAULT_DESIGN);
+    const ids = design.sections.map((item) => item.id);
+    expect(ids.slice(0, 4)).toStrictEqual(["project", "next", "events", "subscribe"]);
+    expect(new Set(ids).size).toBe(SECTIONS.length);
+    expect(ids).toHaveLength(SECTIONS.length);
+    expect(design.sections.find((item) => item.id === "requests")?.hidden).toBe(true);
+    expect(design.sections.find((item) => item.id === "about")?.hidden).toBe(false);
+    expect(design.texts["event.share"]).toBe("הביאו חבר");
+    expect(design.nav.map((link) => link.target)).toContain("#project");
+  });
+});

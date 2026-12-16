@@ -548,6 +548,57 @@ export interface Design {
   badge: string;
 }
 
+// The order, menu and wording for a site built around one regular meeting: the explanation first,
+// then the next meeting and the sequence, and nothing about concerts or song requests.
+const MEETINGS_ORDER: Array<SectionId> = [
+  "project",
+  "next",
+  "events",
+  "subscribe",
+  "about",
+  "gallery",
+  "faq",
+  "contact",
+  "videos",
+  "testimonials",
+  "requests",
+  "past",
+];
+const MEETINGS_OFF = new Set<SectionId>(["testimonials", "requests", "past"]);
+
+export function forMeetings(design: Design): Design {
+  const sections = MEETINGS_ORDER.map((id) => ({ id, hidden: MEETINGS_OFF.has(id) }));
+  // A section the site gained later that the list above does not know keeps its place at the end.
+  for (const item of design.sections) {
+    if (!sections.some((other) => other.id === item.id)) {
+      sections.push(item);
+    }
+  }
+  return {
+    ...design,
+    sections,
+    nav: [
+      { id: "nav-project", label: "על הפרויקט", target: "#project", hidden: false },
+      { id: "nav-events", label: "המפגשים", target: "#events", hidden: false },
+      { id: "nav-gallery", label: "תמונות", target: "#gallery", hidden: false },
+      { id: "nav-contact", label: "צור קשר", target: "#contact", hidden: false },
+    ],
+    headerButton: {
+      id: "header-button",
+      label: "עדכנו אותי על המפגש הבא",
+      target: "#subscribe",
+      hidden: false,
+    },
+    texts: {
+      ...design.texts,
+      "hero.badge": "מפגש קבוע",
+      "hero.fallbackKicker": "המפגש הקרוב",
+      "event.share": "הביאו חבר",
+      "event.remind": "עדכנו אותי",
+    },
+  };
+}
+
 const DEFAULT_NAV: Array<SiteLink> = [
   { id: "nav-events", label: "אירועים", target: "#events", hidden: false },
   { id: "nav-videos", label: "תיעודים", target: "#videos", hidden: false },

@@ -15,6 +15,7 @@ import type { AdminData, PublicData } from "@/lib/api";
 import {
   DEFAULT_DESIGN,
   designSchema,
+  forMeetings,
   SECTIONS,
   SHOW_OPTIONS,
   TEXT_DEFAULTS,
@@ -439,6 +440,26 @@ export function DesignPanel({ data }: { data: AdminData }): ReactElement {
       <p className="text-sm text-muted-foreground">
         פותחים נושא, משנים, בודקים בתצוגה מקדימה ולוחצים "שמירה". שום דבר לא משתנה באתר לפני השמירה.
       </p>
+
+      <Block title="התאמה מהירה לפרויקט מפגשים קבועים">
+        <p className="text-sm text-muted-foreground">
+          מסדר את דף הבית סביב המפגש: ההסבר על הפרויקט ראשון, אחריו המפגש הקרוב ורצף המפגשים, ומסתיר
+          בקשות שירים ופירגונים. משנה גם את התפריט ואת נוסח הכפתורים ("הביאו חבר", "עדכנו אותי"). זה
+          רק ממלא את הטופס למטה: אפשר לבדוק בתצוגה מקדימה, לתקן מה שרוצים, ושום דבר לא משתנה באתר
+          לפני "שמירה".
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            setDraft((prev) => forMeetings(prev));
+            setMessage("הוחלה התאמה לפרויקט מפגשים. בדקו למטה ולחצו שמירה.");
+            setError("");
+          }}
+          className="inline-flex h-11 items-center justify-self-start rounded-xl border border-primary px-5 font-semibold text-primary"
+        >
+          התאמה לפרויקט מפגשים קבועים
+        </button>
+      </Block>
 
       <Block title="לוגו">
         <div className="grid gap-3 sm:grid-cols-2">
