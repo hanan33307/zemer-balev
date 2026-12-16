@@ -64,9 +64,27 @@ import type { MailCampaign } from "@/lib/mail-history";
 import { allowAttempt, LIMITS } from "@/lib/rate-limit";
 import { SITE } from "@/lib/site";
 import { subscribeSchema } from "@/lib/subscribe";
+import {
+  EVENT_META_PREFIX,
+  parseEventMeta,
+  parseSeriesList,
+  seriesIdSchema,
+  seriesInputSchema,
+  SERIES_KEY,
+} from "@/lib/series";
+import type { Series } from "@/lib/series";
 
 // An event row together with its "important update" notice, when one is switched on.
-export type PublicEvent = EventRow & { notice?: string };
+export type PublicEvent = EventRow & {
+  notice?: string;
+  // The project it belongs to, the project's name and picture, and the colour it is shown in
+  // (its own, else the project's). ownAccent is only the event's own, for editing.
+  project?: string;
+  projectName?: string;
+  emblem?: string;
+  accent?: string;
+  ownAccent?: string;
+};
 
 export interface PublicData {
   about: AboutContent;
@@ -97,6 +115,7 @@ export interface AdminData {
   photos: Array<Photo>;
   pinned: Pinned;
   project: Project;
+  series: Array<Series>;
   error: string;
 }
 
@@ -609,18 +628,54 @@ export const saveGallery = createServerFn({ method: "POST" })
     }
   });
 
-async function withNotices(rows: Array<EventRow>): Promise<Array<PublicEvent>> {
+async function readSeries(): Promise<Array<Series>> {
   try {
     const { appDb } = await import("@/lib/db.server");
     const { data, error } = await appDb()
       .from("site_settings")
-      .select("key,value")
-      .like("key", `${NOTICE_PREFIX}%`);
-    if (error !== null) {
+      .select("value")
+      .eq("key", SERIES_KEY)
+      .maybeSingle();
+    return error === null && data !== null ? parseSeriesList(data.value) : [];
+  } catch {
+    return [];
+  }
+}
+
+// Each event row together with its update notice, its project and the colour it is shown in.
+async function withNotices(rows: Array<EventRow>): Promise<Array<PublicEvent>> {
+  try {
+    const { appDb } = await import("@/lib/db.server");
+    const db = appDb();
+    const [noticeRows, metaRows, series] = await Promise.all([
+      db.from("site_settings").select("key,value").like("key", `${NOTICE_PREFIX}%`),
+      db.from("site_settings").select("key,value").like("key", `${EVENT_META_PREFIX}%`),
+      readSeries(),
+    ]);
+    if (noticeRows.error !== null) {
       return rows;
     }
-    const notices = new Map(data.map((row) => [row.key.slice(NOTICE_PREFIX.length), row.value]));
-    return rows.map((row) => ({ ...row, notice: notices.get(row.id) ?? "" }));
+    const notices = new Map(
+      noticeRows.data.map((row) => [row.key.slice(NOTICE_PREFIX.length), row.value]),
+    );
+    const metas = new Map(
+      metaRows.error === null
+        ? metaRows.data.map((row) => [row.key.slice(EVENT_META_PREFIX.length), row.value])
+        : [],
+    );
+    return rows.map((row) => {
+      const meta = parseEventMeta(metas.get(row.id) ?? null);
+      const project = series.find((item) => item.id === meta.project);
+      return {
+        ...row,
+        notice: notices.get(row.id) ?? "",
+        project: project?.id ?? "",
+        projectName: project?.name ?? "",
+        emblem: project?.emblem ?? "",
+        accent: meta.accent.length > 0 ? meta.accent : (project?.accent ?? ""),
+        ownAccent: meta.accent,
+      };
+    });
   } catch {
     return rows;
   }
@@ -1002,6 +1057,7 @@ export const loadAdminData = createServerFn({ method: "GET" }).handler(
       photos: [],
       pinned: DEFAULT_PINNED,
       project: DEFAULT_PROJECT,
+      series: [],
       error: "",
     };
     if (!(await authorized())) {
@@ -1037,6 +1093,7 @@ export const loadAdminData = createServerFn({ method: "GET" }).handler(
         photos: await readGallery(),
         pinned: await readPinned(),
         project: await readProject(),
+        series: await readSeries(),
         error: "",
       };
     } catch {
@@ -1078,6 +1135,17 @@ export const saveEvent = createServerFn({ method: "POST" })
       if (error !== null) {
         return { ok: false, error: failureText(error.message) };
       }
+      const metaKey = `${EVENT_META_PREFIX}${id}`;
+      const meta =
+        data.project.length > 0 || data.accent.length > 0
+          ? await db.from("site_settings").upsert({
+              key: metaKey,
+              value: JSON.stringify({ project: data.project, accent: data.accent }),
+            })
+          : await db.from("site_settings").delete().eq("key", metaKey);
+      if (meta.error !== null) {
+        return { ok: false, error: failureText(meta.error.message) };
+      }
       const key = `${NOTICE_PREFIX}${id}`;
       const noted =
         data.notice.length > 0
@@ -1112,6 +1180,76 @@ export const saveEventPicture = createServerFn({ method: "POST" })
     }
   });
 
+// Saves one project (a new one when it has no id). A new picture is kept as a photo of its own.
+export const saveSeries = createServerFn({ method: "POST" })
+  .validator(seriesInputSchema)
+  .handler(async ({ data }): Promise<ActionResult & { id?: string }> => {
+    if (!(await authorized())) {
+      return { ok: false, error: DENIED };
+    }
+    const { appDb } = await import("@/lib/db.server");
+    try {
+      const db = appDb();
+      const list = await readSeries();
+      const id = data.id ?? newPhotoId();
+      const before = list.find((item) => item.id === id)?.emblem ?? "";
+      let emblem = data.keepEmblem ? before : "";
+      if (data.picture.length > 0) {
+        emblem = newPhotoId();
+        const stored = await db
+          .from("site_settings")
+          .upsert({ key: `${PHOTO_PREFIX}${emblem}`, value: data.picture });
+        if (stored.error !== null) {
+          return { ok: false, error: failureText(stored.error.message) };
+        }
+      }
+      const { keepEmblem: _keep, picture: _picture, ...fields } = data;
+      const one: Series = { ...fields, id, emblem };
+      const next = list.some((item) => item.id === id)
+        ? list.map((item) => (item.id === id ? one : item))
+        : [...list, one];
+      const { error } = await db
+        .from("site_settings")
+        .upsert({ key: SERIES_KEY, value: JSON.stringify(next) });
+      if (error !== null) {
+        return { ok: false, error: failureText(error.message) };
+      }
+      if (before.length > 0 && before !== emblem) {
+        await db.from("site_settings").delete().eq("key", `${PHOTO_PREFIX}${before}`);
+      }
+      return { ok: true, error: "", id };
+    } catch {
+      return { ok: false, error: NOT_READY };
+    }
+  });
+
+// Removes a project. Its events stay, as regular events.
+export const deleteSeries = createServerFn({ method: "POST" })
+  .validator(seriesIdSchema)
+  .handler(async ({ data }): Promise<ActionResult> => {
+    if (!(await authorized())) {
+      return { ok: false, error: DENIED };
+    }
+    const { appDb } = await import("@/lib/db.server");
+    try {
+      const db = appDb();
+      const list = await readSeries();
+      const gone = list.find((item) => item.id === data.id);
+      const { error } = await db
+        .from("site_settings")
+        .upsert({ key: SERIES_KEY, value: JSON.stringify(list.filter((item) => item.id !== data.id)) });
+      if (error !== null) {
+        return { ok: false, error: failureText(error.message) };
+      }
+      if (gone !== undefined && gone.emblem.length > 0) {
+        await db.from("site_settings").delete().eq("key", `${PHOTO_PREFIX}${gone.emblem}`);
+      }
+      return { ok: true, error: "" };
+    } catch {
+      return { ok: false, error: NOT_READY };
+    }
+  });
+
 export const deleteEvent = createServerFn({ method: "POST" })
   .validator(idSchema)
   .handler(async ({ data }): Promise<ActionResult> => {
@@ -1127,7 +1265,11 @@ export const deleteEvent = createServerFn({ method: "POST" })
       await appDb()
         .from("site_settings")
         .delete()
-        .in("key", [`${EVENT_IMAGE_PREFIX}${data.id}`, `${NOTICE_PREFIX}${data.id}`]);
+        .in("key", [
+          `${EVENT_IMAGE_PREFIX}${data.id}`,
+          `${NOTICE_PREFIX}${data.id}`,
+          `${EVENT_META_PREFIX}${data.id}`,
+        ]);
       return { ok: true, error: "" };
     } catch {
       return { ok: false, error: NOT_READY };

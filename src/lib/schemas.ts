@@ -41,6 +41,9 @@ export const eventSchema = z.object({
   note: z.string().trim().max(300),
   published: z.boolean(),
   notice: z.string().trim().max(200, { message: "הודעת העדכון ארוכה מדי" }).default(""),
+  // The project it belongs to (empty for a regular event) and a colour of its own.
+  project: z.string().max(40).default(""),
+  accent: z.union([z.literal(""), z.string().regex(/^#[0-9a-fA-F]{6}$/u)]).default(""),
 });
 
 export type EventInput = z.infer<typeof eventSchema>;

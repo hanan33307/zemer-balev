@@ -5,15 +5,18 @@ import { useTexts } from "@/components/site/design-context";
 import { followPointer } from "@/components/site/effects";
 import { EventActions } from "@/components/site/event-actions";
 import { EventNotice } from "@/components/site/event-notice";
+import { ProjectChip } from "@/components/site/project-chip";
 import { eventPath, isEventId } from "@/lib/event-page";
 import { Reveal, SectionHead } from "@/components/site/stage-decor";
 import { formatShortDate, formatTime } from "@/lib/events";
 import type { ShowEvent } from "@/lib/events";
+import { accentVars } from "@/lib/series";
 
 export function EventRow({ event }: { event: ShowEvent }): ReactElement {
   const t = useTexts();
   return (
     <li
+      style={accentVars(event.accent)}
       onPointerMove={followPointer}
       className="spotlight group relative overflow-hidden rounded-3xl border border-border bg-card p-4 transition-all duration-300 hover:-translate-y-1 hover:border-neon/60 sm:p-6"
     >
@@ -26,6 +29,7 @@ export function EventRow({ event }: { event: ShowEvent }): ReactElement {
         </div>
 
         <div className="min-w-0">
+          <ProjectChip event={event} />
           {event.kicker.length > 0 && (
             <p className="mono-nums text-[11px] tracking-wider text-primary">{event.kicker}</p>
           )}

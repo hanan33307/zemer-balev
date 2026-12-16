@@ -2,6 +2,8 @@ import { DEFAULT_DESIGN } from "@/lib/design";
 import type { Design } from "@/lib/design";
 import { formatDay, timeText, venueText } from "@/lib/events";
 import type { ShowEvent } from "@/lib/events";
+import { photoUrl } from "@/lib/gallery";
+import { HEX } from "@/lib/series";
 import { SITE } from "@/lib/site";
 
 const WIDTH = 1080;
@@ -95,21 +97,31 @@ function loadImage(source: string): Promise<HTMLImageElement | null> {
   });
 }
 
-function drawBackdrop(context: CanvasRenderingContext2D): void {
+// The colour as rgba(), for the soft glows and lines drawn in it.
+function tint(hex: string, alpha: number): string {
+  const [red, green, blue] = [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16));
+  return `rgba(${String(red)}, ${String(green)}, ${String(blue)}, ${String(alpha)})`;
+}
+
+function accentOf(event: ShowEvent): string {
+  return event.accent !== undefined && HEX.test(event.accent) ? event.accent : CYAN;
+}
+
+function drawBackdrop(context: CanvasRenderingContext2D, accent: string): void {
   context.fillStyle = "#0b1118";
   context.fillRect(0, 0, WIDTH, HEIGHT);
   const glow = context.createRadialGradient(WIDTH / 2, 0, 0, WIDTH / 2, 0, 800);
-  glow.addColorStop(0, "rgba(34, 211, 238, 0.28)");
-  glow.addColorStop(1, "rgba(34, 211, 238, 0)");
+  glow.addColorStop(0, tint(accent, 0.28));
+  glow.addColorStop(1, tint(accent, 0));
   context.fillStyle = glow;
   context.fillRect(0, 0, WIDTH, HEIGHT);
 
-  context.fillStyle = "rgba(34, 211, 238, 0.06)";
+  context.fillStyle = tint(accent, 0.06);
   for (let x = 0; x < WIDTH; x += 90) {
     context.fillRect(x, 0, 1, HEIGHT);
   }
 
-  context.strokeStyle = "rgba(34, 211, 238, 0.45)";
+  context.strokeStyle = tint(accent, 0.45);
   context.lineWidth = 3;
   context.strokeRect(30, 30, WIDTH - 60, HEIGHT - 60);
 
@@ -245,7 +257,7 @@ function compose(
     head: layOut(
       context,
       [
-        sized(event.kicker, 40, 700, CYAN, 2, 4),
+        sized(event.kicker, 40, 700, accentOf(event), 2, 4),
         sized(event.lineup.join(" · "), 30, 500, SOFT, 2, 4),
       ],
       wide,
@@ -298,9 +310,9 @@ function drawEvent(
   let y = paint(context, head, top + air);
   y = paint(context, title, head.length > 0 ? y + 12 : y);
   y = paint(context, description, y + air) + air;
-  context.fillStyle = "rgba(34, 211, 238, 0.09)";
+  context.fillStyle = tint(accentOf(event), 0.09);
   context.fillRect(110, y, WIDTH - 220, box);
-  context.strokeStyle = "rgba(34, 211, 238, 0.6)";
+  context.strokeStyle = tint(accentOf(event), 0.6);
   context.lineWidth = 3;
   context.strokeRect(110, y, WIDTH - 220, box);
   paint(context, facts, y + BOX_PAD);
@@ -319,13 +331,18 @@ export async function drawEventImage(
   if (context === null) {
     return null;
   }
+  const accent = accentOf(event);
+  const emblem = event.emblem ?? "";
+  // A project's own picture stands in for the site logo on its invitations.
   const [logo] = await Promise.all([
-    loadImage(design.logo === "" ? "/brand-partial.png" : design.logo),
+    loadImage(
+      emblem.length > 0 ? photoUrl(emblem) : design.logo === "" ? "/brand-partial.png" : design.logo,
+    ),
     globalThis.document.fonts.load('800 76px "Rubik"', event.title).catch(() => null),
     globalThis.document.fonts.load('500 36px "Heebo"', event.title).catch(() => null),
   ]);
 
-  drawBackdrop(context);
+  drawBackdrop(context, accent);
   context.direction = "rtl";
   context.textAlign = "center";
   context.textBaseline = "top";
@@ -337,13 +354,13 @@ export async function drawEventImage(
     context.drawImage(logo, (WIDTH - width) / 2, y, width, height);
     y += height + 16;
   }
-  context.fillStyle = CYAN;
+  context.fillStyle = accent;
   context.fillRect(WIDTH / 2 - 130, y, 260, 4);
   y += 28;
 
   drawEvent(context, event, t["event.entry"], y);
 
-  context.fillStyle = CYAN;
+  context.fillStyle = accent;
   context.fillRect(140, HEIGHT - 238, WIDTH - 280, 104);
   context.fillStyle = "#04222a";
   context.font = '700 32px "Rubik", sans-serif';

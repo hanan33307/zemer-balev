@@ -6,6 +6,7 @@ import { useDesign } from "@/components/site/design-context";
 import { FloatingNotes } from "@/components/site/effects";
 import { EventActions } from "@/components/site/event-actions";
 import { EventNotice } from "@/components/site/event-notice";
+import { ProjectChip } from "@/components/site/project-chip";
 import {
   Container,
   EqualizerBars,
@@ -15,6 +16,7 @@ import {
 } from "@/components/site/stage-decor";
 import { eventDate, formatDay, timeText, venueText } from "@/lib/events";
 import type { ShowEvent } from "@/lib/events";
+import { accentVars } from "@/lib/series";
 
 function Detail({ icon, children }: { icon: ReactNode; children: string }): ReactElement {
   return (
@@ -35,7 +37,11 @@ export function Hero({
   const design = useDesign();
   const t = design.texts;
   return (
-    <section id="top" className="console stage relative overflow-hidden text-hero-foreground">
+    <section
+      id="top"
+      style={accentVars(event.accent)}
+      className="console stage relative overflow-hidden text-hero-foreground"
+    >
       <GridBackdrop />
       <ScanSweep />
       {design.show.heroNotes && <FloatingNotes />}
@@ -80,6 +86,10 @@ export function Hero({
                 {t["hero.onAir"]}
               </span>
             )}
+          </div>
+
+          <div className="mb-3 empty:hidden">
+            <ProjectChip event={event} />
           </div>
 
           {!ended && <EventNotice text={event.notice} />}

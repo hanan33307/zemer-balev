@@ -25,7 +25,9 @@ import { useDesign } from "@/components/site/design-context";
 import { DesignPanel } from "@/components/site/design-panel";
 import { GalleryPanel } from "@/components/site/gallery-panel";
 import { PinnedPanel } from "@/components/site/pinned-panel";
+import { AccentPicker } from "@/components/site/accent-picker";
 import { ProjectPanel } from "@/components/site/project-panel";
+import { SeriesPanel } from "@/components/site/series-panel";
 import { AdminNav, SITE_TABS } from "@/components/site/admin-nav";
 import { PraisePanel } from "@/components/site/praise-panel";
 import { SiteTabs } from "@/components/site/site-tabs";
@@ -66,7 +68,8 @@ import type { MessageRow, SubscriberRow, VideoRow } from "@/lib/db.server";
 import { DEFAULT_NOTICE, eventPath } from "@/lib/event-page";
 import { fromRow } from "@/lib/events";
 import { photoToDataUrl } from "@/lib/image-file";
-import { bumpTitles, fourWeeksLater } from "@/lib/series";
+import { highestNumber, NUMBER_MARK, weeksLater } from "@/lib/series";
+import type { Series } from "@/lib/series";
 import { drawEventImage } from "@/lib/share-image";
 import { bulkEmailSchema, eventSchema, videoSchema } from "@/lib/schemas";
 import { SITE } from "@/lib/site";
@@ -103,6 +106,7 @@ const EMPTY: AdminData = {
   photos: [],
   pinned: DEFAULT_PINNED,
   project: DEFAULT_PROJECT,
+  series: [],
   error: "",
 };
 
@@ -124,6 +128,8 @@ interface EventForm {
   note: string;
   published: boolean;
   notice: string;
+  project: string;
+  accent: string;
 }
 
 const BLANK_EVENT: EventForm = {
@@ -144,6 +150,8 @@ const BLANK_EVENT: EventForm = {
   note: "",
   published: true,
   notice: "",
+  project: "",
+  accent: "",
 };
 
 function runThen(work: Promise<unknown>, after: () => void): void {
@@ -178,6 +186,8 @@ function eventToForm(row: PublicEvent): EventForm {
     note: row.note ?? "",
     published: row.published,
     notice: row.notice ?? "",
+    project: row.project ?? "",
+    accent: row.ownAccent ?? "",
   };
 }
 
@@ -186,23 +196,42 @@ function copyOf(row: PublicEvent): EventForm {
   return { ...eventToForm(row), id: null, labelTouched: false, published: false, notice: "" };
 }
 
-// The next meeting of a regular series: the latest event again, one number higher, four weeks on.
-function nextInSeries(rows: ReadonlyArray<PublicEvent>): EventForm | null {
+// A new meeting of a project: every general detail comes from the project, the number is one
+// above the highest so far, and the date follows the last meeting by the project's interval.
+function fromSeries(item: Series, rows: ReadonlyArray<PublicEvent>): EventForm {
+  const mine = rows.filter((row) => row.project === item.id);
   let last: PublicEvent | null = null;
-  for (const row of rows) {
+  for (const row of mine) {
     if (last === null || new Date(row.starts).getTime() > new Date(last.starts).getTime()) {
       last = row;
     }
   }
-  if (last === null) {
-    return null;
+  let starts = "";
+  if (last !== null) {
+    const day = weeksLater(new Date(last.starts), item.weeks);
+    const [hours, minutes] = item.time.length > 0 ? item.time.split(":").map(Number) : [];
+    if (hours !== undefined && minutes !== undefined) {
+      day.setHours(hours, minutes, 0, 0);
+    }
+    starts = toLocalInput(day.toISOString());
   }
-  const base = copyOf(last);
-  const titles = bumpTitles(base.title, base.kicker);
+  const number = String(highestNumber(mine.map((row) => row.title)) + 1);
   return {
-    ...base,
-    ...titles,
-    starts: toLocalInput(fourWeeksLater(new Date(last.starts)).toISOString()),
+    ...BLANK_EVENT,
+    title: item.title.replaceAll(NUMBER_MARK, number),
+    kicker: item.kicker,
+    description: item.description,
+    starts,
+    timeLabel: item.timeLabel,
+    doors: item.doors,
+    venue: item.venue,
+    address: item.address,
+    city: item.city,
+    price: item.price,
+    lineup: item.lineup,
+    note: item.note,
+    published: false,
+    project: item.id,
   };
 }
 
@@ -401,9 +430,11 @@ function MessagesPanel({
 
 function EventsPanel({
   events,
+  series,
   onChanged,
 }: {
   events: Array<PublicEvent>;
+  series: Array<Series>;
   onChanged: () => void;
 }): ReactElement {
   const design = useDesign();
@@ -438,6 +469,7 @@ function EventsPanel({
     }
   }, [open, form.id]);
 
+  const projectOfForm = series.find((item) => item.id === form.project);
   const preview = {
     id: form.id ?? "preview",
     title: form.title,
@@ -454,6 +486,10 @@ function EventsPanel({
     lineup: form.lineup,
     note: form.note,
     notice: form.notice,
+    project: form.project,
+    projectName: projectOfForm?.name ?? "",
+    emblem: projectOfForm?.emblem ?? "",
+    accent: form.accent.length > 0 ? form.accent : (projectOfForm?.accent ?? ""),
   };
 
   // The picture shown when the event's link is sent. The event is already saved, so a
@@ -505,29 +541,18 @@ function EventsPanel({
           className="inline-flex h-12 items-center justify-center gap-2 justify-self-start rounded-xl bg-primary px-6 font-semibold text-primary-foreground"
         >
           <Plus className="size-4" />
-          הוספת אירוע חדש
+          הוספת אירוע רגיל
         </button>
       )}
-      {!open && events.length > 0 && (
-        <div className="grid gap-1 justify-self-start">
-          <button
-            type="button"
-            onClick={() => {
-              const next = nextInSeries(events);
-              if (next !== null) {
-                show(next);
-              }
-            }}
-            className="inline-flex h-12 items-center justify-center gap-2 justify-self-start rounded-xl border border-primary px-6 font-semibold text-primary"
-          >
-            <Copy className="size-4" />
-            המפגש הבא בסדרה
-          </button>
-          <p className="max-w-md text-sm text-muted-foreground">
-            לוקח את האירוע האחרון, מעלה את מספר המפגש ב-1 ומזיז את התאריך ארבעה שבועות קדימה. נשאר
-            רק לבדוק את התאריך ולפרסם.
-          </p>
-        </div>
+      {!open && (
+        <SeriesPanel
+          series={series}
+          events={events}
+          onChanged={onChanged}
+          onAdd={(item) => {
+            show(fromSeries(item, events));
+          }}
+        />
       )}
       {open && (
         <form
@@ -690,6 +715,35 @@ function EventsPanel({
               />
             </div>
           </fieldset>
+          <fieldset className="mt-5 grid gap-4 rounded-2xl border border-border p-4">
+            <legend className="px-2 font-display font-bold">5. פרויקט ועיצוב</legend>
+            <div className="grid gap-1.5 sm:max-w-sm">
+              <Label htmlFor="ev-project">שייך לפרויקט</Label>
+              <select
+                id="ev-project"
+                value={form.project}
+                onChange={(e) => {
+                  setForm({ ...form, project: e.target.value });
+                }}
+                className="h-11 rounded-md border border-input bg-background px-3 text-sm"
+              >
+                <option value="">אירוע רגיל (לא שייך לפרויקט)</option>
+                {series.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <AccentPicker
+              label="עיצוב מיוחד לאירוע הזה (צבע)"
+              value={form.accent}
+              emptyLabel={form.project.length > 0 ? "הצבע של הפרויקט" : "הצבע הרגיל של האתר"}
+              onChange={(accent) => {
+                setForm({ ...form, accent });
+              }}
+            />
+          </fieldset>
           <div className="mt-4 grid gap-2">
             <label className="flex items-center gap-2 text-sm">
               <input
@@ -777,6 +831,14 @@ function EventsPanel({
             <div className="min-w-0">
               <p className="font-bold">
                 {row.title}
+                {(row.projectName ?? "").length > 0 && (
+                  <span
+                    style={{ backgroundColor: row.accent }}
+                    className="mr-2 rounded-full px-2 py-0.5 text-xs font-bold text-[#04222a]"
+                  >
+                    {row.projectName}
+                  </span>
+                )}
                 {!row.published && (
                   <span className="mr-2 rounded-full bg-secondary px-2 py-0.5 text-xs font-normal">
                     מוסתר
@@ -1726,7 +1788,9 @@ function AdminPage(): ReactElement {
               }}
             />
           )}
-          {tab === "events" && <EventsPanel events={data.events} onChanged={refresh} />}
+          {tab === "events" && (
+            <EventsPanel events={data.events} series={data.series} onChanged={refresh} />
+          )}
           {tab === "videos" && (
             <VideosPanel videos={data.videos} shorts={data.shorts} onChanged={refresh} />
           )}

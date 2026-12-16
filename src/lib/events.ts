@@ -15,6 +15,11 @@ export interface ShowEvent {
   note: string;
   soldOut: boolean;
   notice?: string;
+  // The project the event belongs to, with its name, picture and the colour it is shown in.
+  project?: string;
+  projectName?: string;
+  emblem?: string;
+  accent?: string;
 }
 
 export const EVENTS: Array<ShowEvent> = [
@@ -53,6 +58,10 @@ export interface EventRowLike {
   lineup: string | null;
   note: string | null;
   notice?: string | null;
+  project?: string;
+  projectName?: string;
+  emblem?: string;
+  accent?: string;
 }
 
 export function fromRow(row: EventRowLike): ShowEvent {
@@ -77,6 +86,10 @@ export function fromRow(row: EventRowLike): ShowEvent {
     note: row.note ?? "",
     soldOut: false,
     notice: row.notice ?? "",
+    project: row.project ?? "",
+    projectName: row.projectName ?? "",
+    emblem: row.emblem ?? "",
+    accent: row.accent ?? "",
   };
 }
 
