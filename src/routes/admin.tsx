@@ -66,6 +66,7 @@ import type { MessageRow, SubscriberRow, VideoRow } from "@/lib/db.server";
 import { DEFAULT_NOTICE, eventPath } from "@/lib/event-page";
 import { fromRow } from "@/lib/events";
 import { photoToDataUrl } from "@/lib/image-file";
+import { bumpTitles, fourWeeksLater } from "@/lib/series";
 import { drawEventImage } from "@/lib/share-image";
 import { bulkEmailSchema, eventSchema, videoSchema } from "@/lib/schemas";
 import { SITE } from "@/lib/site";
@@ -183,6 +184,26 @@ function eventToForm(row: PublicEvent): EventForm {
 // A copy to start from: not saved yet, not shown, and the date line follows the new date.
 function copyOf(row: PublicEvent): EventForm {
   return { ...eventToForm(row), id: null, labelTouched: false, published: false, notice: "" };
+}
+
+// The next meeting of a regular series: the latest event again, one number higher, four weeks on.
+function nextInSeries(rows: ReadonlyArray<PublicEvent>): EventForm | null {
+  let last: PublicEvent | null = null;
+  for (const row of rows) {
+    if (last === null || new Date(row.starts).getTime() > new Date(last.starts).getTime()) {
+      last = row;
+    }
+  }
+  if (last === null) {
+    return null;
+  }
+  const base = copyOf(last);
+  const titles = bumpTitles(base.title, base.kicker);
+  return {
+    ...base,
+    ...titles,
+    starts: toLocalInput(fourWeeksLater(new Date(last.starts)).toISOString()),
+  };
 }
 
 function Field({
@@ -486,6 +507,27 @@ function EventsPanel({
           <Plus className="size-4" />
           הוספת אירוע חדש
         </button>
+      )}
+      {!open && events.length > 0 && (
+        <div className="grid gap-1 justify-self-start">
+          <button
+            type="button"
+            onClick={() => {
+              const next = nextInSeries(events);
+              if (next !== null) {
+                show(next);
+              }
+            }}
+            className="inline-flex h-12 items-center justify-center gap-2 justify-self-start rounded-xl border border-primary px-6 font-semibold text-primary"
+          >
+            <Copy className="size-4" />
+            המפגש הבא בסדרה
+          </button>
+          <p className="max-w-md text-sm text-muted-foreground">
+            לוקח את האירוע האחרון, מעלה את מספר המפגש ב-1 ומזיז את התאריך ארבעה שבועות קדימה. נשאר
+            רק לבדוק את התאריך ולפרסם.
+          </p>
+        </div>
       )}
       {open && (
         <form
