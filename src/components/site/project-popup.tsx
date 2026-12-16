@@ -66,7 +66,7 @@ export function ProjectPopup({ project }: { project: Project }): ReactElement | 
         setAsked(true);
         setOpen(true);
       }}
-      className="fixed bottom-4 right-4 z-40 inline-flex min-h-12 max-w-[70vw] items-center gap-2 rounded-full bg-primary px-5 font-bold text-primary-foreground shadow-lg transition-transform hover:scale-105"
+      className="fixed bottom-4 right-4 z-40 inline-flex min-h-11 max-w-[60vw] items-center gap-2 rounded-full bg-primary px-4 text-sm font-bold sm:min-h-12 sm:px-5 sm:text-base text-primary-foreground shadow-lg transition-transform hover:scale-105"
     >
       <Info className="size-5 shrink-0" />
       <span className="min-w-0 truncate">{project.floatLabel}</span>
@@ -84,40 +84,45 @@ export function ProjectPopup({ project }: { project: Project }): ReactElement | 
   return (
     <>
       {launcher}
-    <dialog
-      ref={dialog}
-      aria-label={project.title.length > 0 ? project.title : "על הפרויקט"}
-      onClose={() => {
-        setOpen(false);
-        setAsked(false);
-      }}
-      onClick={(event) => {
-        // A click on the dark area around the window closes it.
-        if (event.target === dialog.current) {
-          close();
-        }
-      }}
-      className="m-auto max-h-[92vh] w-[94vw] max-w-3xl overflow-y-auto rounded-3xl border-0 bg-transparent p-0 text-foreground backdrop:bg-black/70"
-    >
-      <div className="relative">
-        <button
-          type="button"
-          onClick={close}
-          aria-label="סגירה"
-          className="absolute end-3 top-3 z-10 inline-flex size-11 items-center justify-center rounded-full border border-border bg-background shadow"
-        >
-          <X className="size-5" />
-        </button>
-        <ProjectCard project={project} onButton={close} />
-        <button
-          type="button"
-          onClick={close}
-          className="mx-auto mt-3 flex h-12 items-center rounded-full bg-primary px-8 font-bold text-primary-foreground"
-        >
-          המשך לאתר
-        </button>
-      </div>
-    </dialog>
+      <dialog
+        ref={dialog}
+        aria-label={project.title.length > 0 ? project.title : "על הפרויקט"}
+        onClose={() => {
+          setOpen(false);
+          setAsked(false);
+        }}
+        onClick={(event) => {
+          // A click on the dark area around the window closes it.
+          if (event.target === dialog.current) {
+            close();
+          }
+        }}
+        className="m-auto max-h-[92vh] w-[94vw] max-w-3xl overflow-y-auto rounded-3xl border border-border bg-background p-0 text-foreground backdrop:bg-black/70"
+      >
+        <div className="px-3 pb-4 sm:px-4">
+          <div className="sticky top-0 z-10 flex items-center justify-between gap-3 bg-background py-2 ps-2">
+            <p className="min-w-0 truncate text-sm font-semibold text-muted-foreground">
+              {project.floatLabel}
+            </p>
+            <button
+              type="button"
+              onClick={close}
+              aria-label="סגירה"
+              className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border bg-card"
+            >
+              <X className="size-5" />
+            </button>
+          </div>
+          <ProjectCard project={project} onButton={close} />
+          <button
+            type="button"
+            onClick={close}
+            className="mx-auto mt-4 flex h-12 items-center rounded-full border border-border bg-card px-8 font-bold"
+          >
+            המשך לאתר
+          </button>
+        </div>
+      </dialog>
     </>
   );
 }

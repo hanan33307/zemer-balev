@@ -25,13 +25,13 @@ export function EventRow({ event }: { event: ShowEvent }): ReactElement {
           <span dir="ltr" className="mono-nums text-lg font-semibold text-neon">
             {formatShortDate(event)}
           </span>
-          <span className="mono-nums text-[10px] text-hero-foreground/45">{formatTime(event)}</span>
+          <span className="mono-nums text-xs text-hero-foreground/75">{formatTime(event)}</span>
         </div>
 
         <div className="min-w-0">
           <ProjectChip event={event} />
           {event.kicker.length > 0 && (
-            <p className="mono-nums text-[11px] tracking-wider text-primary">{event.kicker}</p>
+            <p className="mono-nums text-xs text-primary">{event.kicker}</p>
           )}
           <h3 className="mt-0.5 font-display text-xl font-bold">{event.title}</h3>
           <EventNotice text={event.notice} />

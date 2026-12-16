@@ -272,7 +272,9 @@ export function PraisePanel({
               <button
                 type="button"
                 onClick={() => {
-                  run(deleteTestimonial({ data: { id: row.id } }));
+                  if (globalThis.confirm(`למחוק את הפירגון של ${row.name}? אי אפשר לבטל מחיקה.`)) {
+                    run(deleteTestimonial({ data: { id: row.id } }));
+                  }
                 }}
                 className={`${PILL} text-destructive hover:bg-destructive/10`}
               >

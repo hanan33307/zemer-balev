@@ -88,7 +88,7 @@ export function HomePage({
     events:
       list.length === 0 && past.length === 0 ? null : (
         <Band>
-          <Timeline past={past} upcoming={list} />
+          <Timeline past={past} upcoming={list} shortNext={shown.includes("next")} />
         </Band>
       ),
     about: (

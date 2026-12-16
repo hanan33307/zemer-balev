@@ -49,7 +49,7 @@ export function Hero({
       <Container className="relative z-10 pt-7 pb-24 sm:pt-20 sm:pb-32">
         <div className="animate-rise-in">
           {t["hero.badge"] !== "" && (
-            <p className="mono-nums inline-flex items-center gap-2 rounded-full border border-neon/30 bg-neon/10 px-3.5 py-1.5 text-[11px] tracking-normal sm:tracking-[0.2em] text-neon">
+            <p className="mono-nums inline-flex items-center gap-2 rounded-full border border-neon/30 bg-neon/10 px-3.5 py-1.5 text-xs tracking-normal sm:tracking-[0.2em] text-neon">
               <span className="animate-glow-pulse size-1.5 shrink-0 rounded-full bg-neon" />
               {t["hero.badge"]}
             </p>
@@ -81,7 +81,7 @@ export function Hero({
               {event.kicker.length > 0 ? event.kicker : t["hero.fallbackKicker"]}
             </p>
             {t["hero.onAir"] !== "" && (
-              <span className="mono-nums flex shrink-0 items-center gap-1.5 text-[11px] text-hero-foreground/50">
+              <span className="mono-nums flex shrink-0 items-center gap-1.5 text-xs text-hero-foreground/70">
                 <span className="animate-glow-pulse size-1.5 shrink-0 rounded-full bg-neon" />
                 {t["hero.onAir"]}
               </span>

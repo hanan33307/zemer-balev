@@ -107,7 +107,7 @@ export function GalleryPanel({
           }`}
         >
           <Upload className="size-4" />
-          העלאת תמונות מהמחשב
+          העלאת תמונות
           <input
             type="file"
             accept="image/png,image/jpeg,image/webp"

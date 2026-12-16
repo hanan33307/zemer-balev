@@ -16,6 +16,13 @@ import type { Series } from "@/lib/series";
 const SMALL =
   "inline-flex h-10 items-center gap-1.5 rounded-xl border border-border px-3 text-sm disabled:opacity-40";
 
+function meetings(count: number): string {
+  if (count === 0) {
+    return "אין עדיין מפגשים";
+  }
+  return count === 1 ? "מפגש אחד" : `${String(count)} מפגשים`;
+}
+
 interface Draft {
   id: string | null;
   emblem: string;
@@ -122,7 +129,7 @@ export function SeriesPanel({
     setNotice(
       applyTo === "none"
         ? "הפרויקט נשמר."
-        : `הפרויקט נשמר, והפרטים הכלליים עודכנו ב-${String(result.changed ?? 0)} מפגשים.`,
+        : `הפרויקט נשמר. הפרטים הכלליים עודכנו: ${meetings(result.changed ?? 0)}.`,
     );
     setApplyTo("none");
     onChanged();
@@ -154,11 +161,10 @@ export function SeriesPanel({
   return (
     <section className="grid gap-4 rounded-3xl border border-border bg-card p-5">
       <div>
-        <h3 className="font-display text-lg font-bold">פרויקטים (סדרות של מפגשים)</h3>
+        <h3 className="font-display text-lg font-bold">פרויקטים (מפגשים קבועים)</h3>
         <p className="mt-1 text-sm text-muted-foreground">
-          מגדירים פרויקט פעם אחת: שם, עיצוב משלו והפרטים הקבועים. אחר כך "הוספת מפגש" פותחת אירוע
-          חדש שכבר מלא בכל הפרטים, עם מספר המפגש הבא והתאריך הבא. האירועים של הפרויקט מוצגים באתר
-          בצבע שלו ועם שמו.
+          מגדירים פעם אחת את הפרטים הקבועים. "הוספת מפגש" פותחת אירוע שכבר מלא בהם, עם המספר והתאריך
+          הבאים. ההסבר לגולשים על הפרויקט נכתב במקום אחר: עריכת האתר ← הסבר על הפרויקט.
         </p>
       </div>
 
@@ -199,7 +205,7 @@ export function SeriesPanel({
               )}
               <div className="min-w-40 flex-1">
                 <p className="font-semibold">{item.name}</p>
-                <p className="text-sm text-muted-foreground">{`${String(count)} מפגשים`}</p>
+                <p className="text-sm text-muted-foreground">{meetings(count)}</p>
               </div>
               <button
                 type="button"

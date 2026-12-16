@@ -169,6 +169,17 @@
     overflow-wrap: anywhere;
   }
 
+  /* By default a fieldset refuses to be narrower than its widest field. */
+  fieldset {
+    min-width: 0;
+  }
+
+  /* A long label next to a checkbox must not squeeze it. */
+  input[type="checkbox"],
+  input[type="radio"] {
+    flex-shrink: 0;
+  }
+
   main :where(input, textarea) {
     min-width: 0;
     font-size: 1rem;
@@ -742,8 +753,10 @@ html.a11y-contrast .band-soft {
   content: counter(section, decimal-leading-zero) " / ";
 }
 
+/* The two :not() stay apart: the stylesheet for old phones turns a list inside one :not() into
+   "either of them", which would also match the dark mode. */
 /* Light mode gets its own stage: the same glow and grid on a pale sky instead of graphite. */
-html:not(.dark, .a11y-contrast) .stage {
+html:not(.dark):not(.a11y-contrast) .stage {
   --hero-foreground: oklch(0.23 0.035 258);
   --neon-soft: var(--neon);
   background:
@@ -763,21 +776,42 @@ html:not(.dark, .a11y-contrast) .stage {
     0 24px 60px -32px color-mix(in oklch, var(--neon) 40%, transparent);
 }
 
-html:not(.dark, .a11y-contrast) .stage .glass-dark {
+html:not(.dark):not(.a11y-contrast) .stage .glass-dark {
   background: color-mix(in oklch, white 74%, transparent);
   box-shadow: 0 24px 50px -28px color-mix(in oklch, var(--neon) 55%, transparent);
 }
 
-html:not(.dark, .a11y-contrast) .stage [class*="bg-white/5"],
-html:not(.dark, .a11y-contrast) .stage [class*="bg-ink/60"] {
+html:not(.dark):not(.a11y-contrast) .stage [class*="bg-white/5"],
+html:not(.dark):not(.a11y-contrast) .stage [class*="bg-ink/60"] {
   background-color: white;
 }
 
 /* Faint captions need more weight on a pale surface. */
-html:not(.dark, .a11y-contrast) .stage [class*="text-hero-foreground/"] {
+html:not(.dark):not(.a11y-contrast) .stage [class*="text-hero-foreground/"] {
   color: color-mix(in oklch, var(--hero-foreground) 76%, transparent);
 }
 
-html:not(.dark, .a11y-contrast) .bg-neon.text-ink {
+html:not(.dark):not(.a11y-contrast) .bg-neon.text-ink {
   color: white;
+}
+
+/* A project's own colour (accentVars in src/lib/series.ts): the bright shade on dark, a deeper
+   one on light. The high-contrast mode keeps its own colours. */
+html:not(.a11y-contrast) [style*="--accent-bright"] {
+  --neon: var(--accent-bright);
+  --neon-soft: var(--accent-bright-soft);
+}
+
+html:not(.dark):not(.a11y-contrast) [style*="--accent-bright"] {
+  --neon: var(--accent-deep);
+  --neon-soft: var(--accent-deep);
+}
+
+/* Dark boxes inside the light mode need the bright shade too. */
+html:not(.dark):not(.a11y-contrast) .bg-ink {
+  --neon: var(--accent-bright, oklch(0.82 0.14 202));
+}
+
+html:not(.dark):not(.a11y-contrast) .bg-ink .bg-neon.text-ink {
+  color: var(--ink);
 }

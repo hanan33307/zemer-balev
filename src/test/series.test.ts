@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   accentVars,
   BLANK_SERIES,
+  contrast,
   highestNumber,
   lighter,
   parseEventMeta,
@@ -57,12 +58,21 @@ describe("projects (series of meetings)", () => {
   });
 
   it("recolours the site only for a valid colour", () => {
-    expect(accentVars("#22d3ee")?.["--neon"]).toBe("#22d3ee");
-    expect(accentVars("#22d3ee")?.["--neon-soft"]).toBe(lighter("#22d3ee"));
+    expect(accentVars("#22d3ee")?.["--accent-bright"]).toBe("#22d3ee");
+    expect(accentVars("#22d3ee")?.["--accent-bright-soft"]).toBe(lighter("#22d3ee"));
+    expect(accentVars("#22d3ee")?.["--accent-bright-rgb"]).toBe("34, 211, 238");
     expect(accentVars("")).toBeUndefined();
     expect(accentVars("red")).toBeUndefined();
     expect(accentVars()).toBeUndefined();
     expect(lighter("#000000")).toBe("#595959");
+  });
+
+  it("keeps every project colour readable on light and on dark", () => {
+    for (const hex of ["#f5b301", "#22d3ee", "#ffff00", "#000000", "#ffffff", "#1e3a8a"]) {
+      const vars = accentVars(hex);
+      expect(contrast(vars?.["--accent-deep"] ?? "", "#ffffff")).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(vars?.["--accent-bright"] ?? "", "#0b1220")).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });
 

@@ -134,7 +134,7 @@ export function TimePicker({
   }
 
   return (
-    <div className="grid content-start gap-1.5">
+    <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-1.5">
       <Label htmlFor="civil-time">שעה</Label>
       <div className="flex gap-2">
         <input

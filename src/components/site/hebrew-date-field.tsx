@@ -144,7 +144,7 @@ export function HebrewDateField({
         תאריך האירוע
       </p>
 
-      <div className="mt-3 grid gap-3 sm:grid-cols-3">
+      <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-3">
         <div className="grid gap-1.5">
           <Label htmlFor="heb-day">יום</Label>
           <select
@@ -200,7 +200,7 @@ export function HebrewDateField({
         </div>
       </div>
 
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+      <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
         <div className="grid gap-1.5">
           <Label htmlFor="civil-date">בחירה מלוח שנה עברי</Label>
           <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>

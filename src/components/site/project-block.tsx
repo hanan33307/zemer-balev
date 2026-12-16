@@ -55,6 +55,9 @@ export function ProjectCard({
   const outside = project.buttonUrl.startsWith("http");
   const steps = project.steps.filter((step) => step.length > 0);
   const look = LOOKS[project.look];
+  // Three steps sit in one row, others in pairs; next to a picture three would be too narrow.
+  const three = steps.length % 3 === 0;
+  const columns = three ? (picture.length > 0 ? "" : "sm:grid-cols-3") : "sm:grid-cols-2";
   const tint = project.look === "color" && project.color.length > 0 ? project.color : "";
   return (
     <div
@@ -75,7 +78,7 @@ export function ProjectCard({
           </p>
         )}
         {steps.length > 0 && (
-          <ol className="mt-5 grid gap-3 sm:grid-cols-2">
+          <ol className={`mt-5 grid gap-3 ${columns}`}>
             {steps.map((step, index) => (
               <li
                 key={`${String(index)}-${step}`}

@@ -143,21 +143,68 @@ export function highestNumber(titles: ReadonlyArray<string>): number {
   return best;
 }
 
-// A lighter shade of the colour, for the soft highlights next to it.
-export function lighter(hex: string): string {
-  const parts = [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16));
-  return `#${parts
+function channels(hex: string): Array<number> {
+  return [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16));
+}
+
+// The colour moved a part of the way (0 to 1) towards black (0) or white (255).
+function mixed(hex: string, towards: 0 | 255, share: number): string {
+  return `#${channels(hex)
     .map((part) =>
-      Math.round(part + (255 - part) * 0.35)
+      Math.round(part + (towards - part) * share)
         .toString(16)
         .padStart(2, "0"),
     )
     .join("")}`;
 }
 
-// Inline style that recolours everything inside that uses the site's highlight colour.
+function luminance(hex: string): number {
+  const [red = 0, green = 0, blue = 0] = channels(hex).map((part) => {
+    const value = part / 255;
+    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+// The WCAG contrast between two colours, from 1 (the same) to 21 (black on white).
+export function contrast(one: string, other: string): number {
+  const a = luminance(one);
+  const b = luminance(other);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
+// The same colour, moved only as far as needed to be readable on the given background.
+function readable(hex: string, background: string, towards: 0 | 255): string {
+  for (let share = 0; share < 1; share += 0.05) {
+    const shade = mixed(hex, towards, share);
+    if (contrast(shade, background) >= 5) {
+      return shade;
+    }
+  }
+  return towards === 0 ? "#000000" : "#ffffff";
+}
+
+// A lighter shade of the colour, for the soft highlights next to it.
+export function lighter(hex: string): string {
+  return mixed(hex, 255, 0.35);
+}
+
+// Inline style that recolours everything inside that uses the site's highlight colour. It
+// carries a shade for dark surfaces and one for light ones; styles.css picks between them.
 export function accentVars(accent?: string): Record<string, string> | undefined {
-  return accent === undefined || !HEX.test(accent)
-    ? undefined
-    : { "--neon": accent, "--neon-soft": lighter(accent) };
+  if (accent === undefined || !HEX.test(accent)) {
+    return undefined;
+  }
+  const bright = readable(accent, "#0b1220", 255);
+  const soft = lighter(bright);
+  const deep = readable(accent, "#ffffff", 0);
+  // The stylesheet for old phones fades colours with rgba(), so it needs the plain numbers too.
+  return {
+    "--accent-bright": bright,
+    "--accent-bright-rgb": channels(bright).join(", "),
+    "--accent-bright-soft": soft,
+    "--accent-bright-soft-rgb": channels(soft).join(", "),
+    "--accent-deep": deep,
+    "--accent-deep-rgb": channels(deep).join(", "),
+  };
 }

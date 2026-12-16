@@ -1,3 +1,4 @@
+import { BookOpen, CalendarPlus, Mail } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
@@ -11,6 +12,13 @@ import { shownQuestions } from "@/lib/faq";
 import { formatDay, fromRow, timeText, upcoming, venueText } from "@/lib/events";
 
 const CARD = "rounded-3xl border border-border bg-card p-5";
+// The things done most often, one press from the first screen.
+const QUICK: Array<{ tab: AdminTab; label: string; icon: typeof Mail }> = [
+  { tab: "events", label: "הוספה ועריכה של מפגש", icon: CalendarPlus },
+  { tab: "project", label: "עריכת ההסבר על הפרויקט", icon: BookOpen },
+  { tab: "subscribers", label: "שליחת הודעה לנרשמים", icon: Mail },
+];
+
 const LINK = "text-sm font-semibold text-primary hover:underline";
 
 function Tile({
@@ -120,7 +128,7 @@ function SignupChart({ weeks }: { weeks: Array<WeekCount> }): ReactElement {
         {weeks.map((week) => (
           <span
             key={week.label}
-            className="mono-nums flex-1 text-center text-[10px] text-muted-foreground"
+            className="mono-nums flex-1 text-center text-xs text-muted-foreground"
           >
             {week.label}
           </span>
@@ -246,6 +254,7 @@ export function AdminDashboard({
   const activity = recentActivity(data, songKind);
   const campaign = mail?.campaign ?? null;
   const lastArchived = mail?.history[0];
+  const weeks = weeklyCounts(data.subscribers, 8, now);
 
   const content: Array<{ tab: AdminTab; label: string; value: number; hint: string }> = [
     {
@@ -276,6 +285,28 @@ export function AdminDashboard({
 
   return (
     <div className="grid gap-5">
+      <div>
+        <h2 className="font-display text-xl font-bold">מה תרצו לעשות?</h2>
+        <div className="mt-3 grid gap-2 sm:grid-cols-3 sm:gap-3">
+          {QUICK.map((action) => {
+            const Icon = action.icon;
+            return (
+              <button
+                key={action.tab}
+                type="button"
+                onClick={() => {
+                  onPick(action.tab);
+                }}
+                className="flex min-h-12 items-center gap-2.5 rounded-2xl border border-border bg-card px-4 text-right font-semibold transition-colors hover:border-neon/60"
+              >
+                <Icon className="size-5 shrink-0 text-primary" />
+                {action.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       <div>
         <h2 className="font-display text-xl font-bold">מחכה לטיפול</h2>
         <div className="mt-3 grid grid-cols-3 gap-2 sm:gap-3">
@@ -334,8 +365,12 @@ export function AdminDashboard({
               {`${String(countSince(data.subscribers, 7, now))} בשבוע האחרון · ${String(countSince(data.subscribers, 30, now))} ב-30 הימים האחרונים`}
             </p>
           </div>
-          <p className="mt-4 mb-1 text-sm font-semibold">הרשמות חדשות ב-8 השבועות האחרונים</p>
-          <SignupChart weeks={weeklyCounts(data.subscribers, 8, now)} />
+          {weeks.some((week) => week.count > 0) && (
+            <>
+              <p className="mt-4 mb-1 text-sm font-semibold">הרשמות חדשות ב-8 השבועות האחרונים</p>
+              <SignupChart weeks={weeks} />
+            </>
+          )}
         </Card>
 
         <Card title="מיילים ואישורי הגעה" action={<Go to="subscribers" onPick={onPick} />}>

@@ -264,7 +264,7 @@ function LogoField({
       <div className="flex flex-wrap gap-2">
         <label className={`${SMALL} cursor-pointer`}>
           <Upload className="size-4" />
-          בחירת תמונה מהמחשב
+          בחירת תמונה
           <input
             type="file"
             accept="image/png,image/jpeg,image/webp"
@@ -603,7 +603,39 @@ export function DesignPanel({ data }: { data: AdminData }): ReactElement {
         ))}
       </Block>
 
-      <div className="sticky bottom-0 z-10 grid gap-2 rounded-3xl border border-border bg-card p-3">
+      <div className="flex flex-wrap gap-2">
+        <PreviewButton title="כך ייראה המייל לנרשמים" label="תצוגה מקדימה של המייל">
+          <DesignContext value={draft}>
+            <EmailPreview
+              subject="ערב שירה בחנוכה"
+              body={"שלום וברכה,\nנשמח לראותכם בערב הקרוב."}
+              withRsvp
+            />
+          </DesignContext>
+        </PreviewButton>
+        <button
+          type="button"
+          onClick={() => {
+            change(saved);
+          }}
+          className="h-11 rounded-xl border border-border bg-card px-4 text-sm font-medium"
+        >
+          ביטול השינויים
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            change(DEFAULT_DESIGN);
+            setMessage('העיצוב המקורי מוכן. לחצו "שמירה" כדי להחזיר אותו לאתר.');
+          }}
+          className="h-11 rounded-xl border border-border bg-card px-4 text-sm font-medium"
+        >
+          החזרת הכול למקור
+        </button>
+      </div>
+
+      {/* The space on the left is for the accessibility button. */}
+      <div className="sticky bottom-0 z-10 grid gap-2 rounded-3xl border border-border bg-card p-3 pl-[4.5rem]">
         {error.length > 0 && (
           <p
             role="alert"
@@ -624,46 +656,21 @@ export function DesignPanel({ data }: { data: AdminData }): ReactElement {
             onClick={() => {
               void save();
             }}
-            className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-6 font-semibold text-primary-foreground disabled:opacity-60"
+            className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-3 font-semibold text-primary-foreground disabled:opacity-60 sm:px-6"
           >
             <Save className="size-4" />
             {busy ? "שומר…" : "שמירה"}
           </button>
-          <PreviewButton title="תצוגה מקדימה של דף הבית">
+          <PreviewButton
+            title="תצוגה מקדימה של דף הבית"
+            className="inline-flex h-11 items-center gap-2 rounded-xl border border-neon/60 px-3 text-sm font-medium text-primary sm:px-5 sm:text-base"
+          >
             <DesignContext value={draft}>
               <div inert>
                 <HomePage data={publicData(data)} preview />
               </div>
             </DesignContext>
           </PreviewButton>
-          <PreviewButton title="כך ייראה המייל לנרשמים" label="תצוגה מקדימה של המייל">
-            <DesignContext value={draft}>
-              <EmailPreview
-                subject="ערב שירה בחנוכה"
-                body={"שלום וברכה,\nנשמח לראותכם בערב הקרוב."}
-                withRsvp
-              />
-            </DesignContext>
-          </PreviewButton>
-          <button
-            type="button"
-            onClick={() => {
-              change(saved);
-            }}
-            className="h-11 rounded-xl border border-border px-4 text-sm font-medium"
-          >
-            ביטול השינויים
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              change(DEFAULT_DESIGN);
-              setMessage('העיצוב המקורי מוכן. לחצו "שמירה" כדי להחזיר אותו לאתר.');
-            }}
-            className="h-11 rounded-xl border border-border px-4 text-sm font-medium"
-          >
-            החזרת הכול למקור
-          </button>
         </div>
       </div>
     </div>

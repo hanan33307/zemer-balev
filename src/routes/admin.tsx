@@ -12,6 +12,7 @@ import {
   Plus,
   RefreshCw,
   RotateCcw,
+  Save,
   Trash2,
   Video as VideoIcon,
   X,
@@ -28,7 +29,7 @@ import { PinnedPanel } from "@/components/site/pinned-panel";
 import { AccentPicker } from "@/components/site/accent-picker";
 import { ProjectPanel } from "@/components/site/project-panel";
 import { SeriesPanel } from "@/components/site/series-panel";
-import { AdminNav, SITE_TABS } from "@/components/site/admin-nav";
+import { AdminMenu, AdminNav, SITE_TABS } from "@/components/site/admin-nav";
 import { PraisePanel } from "@/components/site/praise-panel";
 import { SiteTabs } from "@/components/site/site-tabs";
 import { EmailPreview, EventPreview, VideosPreview } from "@/components/site/admin-previews";
@@ -156,6 +157,22 @@ const BLANK_EVENT: EventForm = {
 
 function runThen(work: Promise<unknown>, after: () => void): void {
   void work.finally(after);
+}
+
+// Deleting cannot be undone, so it always asks first.
+function confirmDelete(question: string): boolean {
+  return globalThis.confirm(`${question} אי אפשר לבטל מחיקה.`);
+}
+
+function whenText(iso: string): string {
+  return new Date(iso).toLocaleString("he-IL", {
+    weekday: "long",
+    day: "numeric",
+    month: "numeric",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 function pad(n: number): string {
@@ -414,7 +431,9 @@ function MessagesPanel({
             <button
               type="button"
               onClick={() => {
-                runThen(deleteMessage({ data: { id: m.id } }), onChanged);
+                if (confirmDelete("למחוק את ההודעה?")) {
+                  runThen(deleteMessage({ data: { id: m.id } }), onChanged);
+                }
               }}
               className="inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-sm font-medium text-destructive hover:bg-destructive/10"
             >
@@ -426,6 +445,109 @@ function MessagesPanel({
       ))}
     </ul>
   );
+}
+
+const ROW_BUTTON =
+  "inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-secondary px-4 text-sm";
+
+// One event in the admin list, with what can be done with it.
+function EventItem({
+  row,
+  onForm,
+  onDelete,
+}: {
+  row: PublicEvent;
+  onForm: (form: EventForm) => void;
+  onDelete: () => void;
+}): ReactElement {
+  const place = [row.venue ?? "", row.city ?? ""].filter((part) => part.length > 0).join(", ");
+  const color = row.accent ?? "";
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4">
+      <div className="min-w-0">
+        <p className="font-bold">{row.title}</p>
+        <p className="text-sm text-muted-foreground">{whenText(row.starts)}</p>
+        {place.length > 0 && <p className="text-sm text-muted-foreground">{place}</p>}
+        <p className="mt-1.5 flex flex-wrap gap-1.5 empty:hidden">
+          {(row.projectName ?? "").length > 0 && (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-2 py-0.5 text-xs">
+              <span
+                aria-hidden="true"
+                style={{ backgroundColor: color.length > 0 ? color : "#22d3ee" }}
+                className="size-3 shrink-0 rounded-full"
+              />
+              {row.projectName}
+            </span>
+          )}
+          {!row.published && (
+            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-950">
+              מוסתר, לא מוצג באתר
+            </span>
+          )}
+        </p>
+      </div>
+      <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
+        <button
+          type="button"
+          onClick={() => {
+            onForm(eventToForm(row));
+          }}
+          className={`${ROW_BUTTON} font-semibold`}
+        >
+          <Pencil className="size-4" />
+          עריכה
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            onForm(copyOf(row));
+          }}
+          className={ROW_BUTTON}
+        >
+          <Copy className="size-4" />
+          שכפול
+        </button>
+        {row.published && (
+          <a
+            href={eventPath(row.id)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={ROW_BUTTON}
+          >
+            <ExternalLink className="size-4" />
+            עמוד האירוע
+          </a>
+        )}
+        <button
+          type="button"
+          onClick={onDelete}
+          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full px-4 text-sm text-destructive hover:bg-destructive/10"
+        >
+          <Trash2 className="size-4" />
+          מחיקה
+        </button>
+      </div>
+    </li>
+  );
+}
+
+function time(row: PublicEvent): number {
+  return new Date(row.starts).getTime();
+}
+
+// The nearest event first; the ones that already took place apart, the latest first.
+interface ByDate {
+  ahead: Array<PublicEvent>;
+  before: Array<PublicEvent>;
+}
+
+function splitByDate(events: ReadonlyArray<PublicEvent>): ByDate {
+  const now = Date.now();
+  const ahead = events.filter((row) => time(row) >= now);
+  const before = events.filter((row) => time(row) < now);
+  ahead.sort((a, b) => time(a) - time(b));
+  before.sort((a, b) => time(b) - time(a));
+  return { ahead, before };
 }
 
 function EventsPanel({
@@ -440,12 +562,16 @@ function EventsPanel({
   const design = useDesign();
   const [form, setForm] = useState<EventForm>(BLANK_EVENT);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
+  const noticeRef = useRef<HTMLParagraphElement>(null);
+  const { ahead, before } = splitByDate(events);
 
   function show(next: EventForm): void {
     setForm(next);
+    setNotice("");
     setError("");
     setOpen(true);
   }
@@ -468,6 +594,13 @@ function EventsPanel({
       formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }, [open, form.id]);
+
+  // The list replaces a long form after saving, so show the message about it.
+  useEffect(() => {
+    if (notice.length > 0) {
+      noticeRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [notice]);
 
   const projectOfForm = series.find((item) => item.id === form.project);
   const preview = {
@@ -527,32 +660,90 @@ function EventsPanel({
     }
     setBusy(false);
     close();
+    setNotice(
+      form.published
+        ? `"${form.title}" נשמר ומוצג באתר.`
+        : `"${form.title}" נשמר, אבל עדיין מוסתר. כדי להציג אותו: עריכה, סימון "מוצג באתר" ושמירה.`,
+    );
     onChanged();
   }
 
+  function list(rows: ReadonlyArray<PublicEvent>): ReactElement {
+    return (
+      <ul className="mt-3 grid gap-3">
+        {rows.map((row) => (
+          <EventItem
+            key={row.id}
+            row={row}
+            onForm={show}
+            onDelete={() => {
+              if (confirmDelete(`למחוק את האירוע "${row.title}"?`)) {
+                runThen(deleteEvent({ data: { id: row.id } }), onChanged);
+              }
+            }}
+          />
+        ))}
+      </ul>
+    );
+  }
+
   return (
-    <div className="grid gap-6">
-      {!open && (
-        <button
-          type="button"
-          onClick={() => {
-            show(BLANK_EVENT);
-          }}
-          className="inline-flex h-12 items-center justify-center gap-2 justify-self-start rounded-xl bg-primary px-6 font-semibold text-primary-foreground"
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
+      {notice.length > 0 && !open && (
+        <p
+          ref={noticeRef}
+          role="status"
+          className="rounded-xl bg-primary/10 px-4 py-3 text-sm font-semibold text-primary"
         >
-          <Plus className="size-4" />
-          הוספת אירוע רגיל
-        </button>
+          {notice}
+        </p>
       )}
       {!open && (
         <SeriesPanel
           series={series}
           events={events}
-          onChanged={onChanged}
+          onChanged={() => {
+            setNotice("");
+            onChanged();
+          }}
           onAdd={(item) => {
             show(fromSeries(item, events));
           }}
         />
+      )}
+      {!open && (
+        <section>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h3 className="font-display text-lg font-bold">
+              {`אירועים קרובים (${String(ahead.length)})`}
+            </h3>
+            <button
+              type="button"
+              onClick={() => {
+                show(BLANK_EVENT);
+              }}
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-primary px-4 text-sm font-semibold text-primary"
+            >
+              <Plus className="size-4" />
+              אירוע רגיל (לא מפרויקט)
+            </button>
+          </div>
+          {ahead.length === 0 ? (
+            <p className="mt-3 rounded-2xl bg-card p-5 text-muted-foreground">
+              אין כרגע אירוע קרוב. אפשר להוסיף מפגש מתוך פרויקט, או אירוע רגיל.
+            </p>
+          ) : (
+            list(ahead)
+          )}
+        </section>
+      )}
+      {!open && before.length > 0 && (
+        <details>
+          <summary className="cursor-pointer font-display text-lg font-bold">
+            {`אירועים שכבר היו (${String(before.length)})`}
+          </summary>
+          {list(before)}
+        </details>
       )}
       {open && (
         <form
@@ -560,7 +751,7 @@ function EventsPanel({
           onSubmit={(e) => {
             void submit(e);
           }}
-          className="rounded-3xl border border-border bg-card p-6"
+          className="rounded-3xl border border-border bg-card p-4 sm:p-6"
         >
           <div className="flex items-center justify-between gap-3">
             <h3 className="font-display text-lg font-bold">
@@ -580,25 +771,25 @@ function EventsPanel({
             <legend className="px-2 font-display font-bold">1. מה האירוע</legend>
             <div className="mt-4 grid gap-4">
               <Field
-                label="כותרת משנה"
-                value={form.kicker}
-                onChange={(v) => {
-                  setForm({ ...form, kicker: v });
-                }}
-                placeholder="ערב פתיחה"
-              />
-              <Field
-                label="כותרת ראשית"
+                label="שם האירוע (כותרת ראשית)"
                 value={form.title}
                 onChange={(v) => {
                   setForm({ ...form, title: v });
                 }}
                 placeholder="ערב שירה וזיצים"
               />
+              <Field
+                label="כותרת משנה (לא חובה)"
+                value={form.kicker}
+                onChange={(v) => {
+                  setForm({ ...form, kicker: v });
+                }}
+                placeholder="ערב פתיחה"
+              />
             </div>
 
             <div className="mt-4 grid gap-1.5">
-              <Label>תיאור האירוע</Label>
+              <Label>תיאור האירוע (לא חובה)</Label>
               <Textarea
                 value={form.description}
                 maxLength={600}
@@ -744,7 +935,24 @@ function EventsPanel({
               }}
             />
           </fieldset>
-          <div className="mt-4 grid gap-2">
+          <fieldset className="mt-5 grid gap-3 rounded-2xl border border-border p-4">
+            <legend className="px-2 font-display font-bold">6. פרסום</legend>
+            <label className="flex items-center gap-2 font-semibold">
+              <input
+                type="checkbox"
+                checked={form.published}
+                onChange={(e) => {
+                  setForm({ ...form, published: e.target.checked });
+                }}
+                className="size-5"
+              />
+              מוצג באתר
+            </label>
+            {!form.published && (
+              <p className="text-sm text-muted-foreground">
+                כל עוד לא מסומן, האירוע נשמר כטיוטה ורק אתם רואים אותו כאן.
+              </p>
+            )}
             <label className="flex items-center gap-2 text-sm">
               <input
                 type="checkbox"
@@ -752,7 +960,7 @@ function EventsPanel({
                 onChange={(e) => {
                   setForm({ ...form, notice: e.target.checked ? DEFAULT_NOTICE : "" });
                 }}
-                className="size-4"
+                className="size-5"
               />
               הצגת הודעת "עדכון חשוב" בולטת (למשל כשהשתנו השעה או המקום)
             </label>
@@ -768,136 +976,46 @@ function EventsPanel({
                 className="bg-background"
               />
             )}
-          </div>
-          <label className="mt-4 flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={form.published}
-              onChange={(e) => {
-                setForm({ ...form, published: e.target.checked });
-              }}
-              className="size-4"
-            />
-            מוצג באתר
-          </label>
+          </fieldset>
+          <button
+            type="button"
+            onClick={resetFields}
+            className="mt-4 inline-flex h-11 items-center gap-2 rounded-xl border border-border px-5 text-sm font-medium"
+          >
+            <RotateCcw className="size-4" />
+            {form.id === null ? "ניקוי כל השדות" : "ביטול השינויים"}
+          </button>
 
-          {error.length > 0 && (
-            <p className="mt-4 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
-              {error}
-            </p>
-          )}
-
-          <div className="mt-5 flex flex-wrap gap-2">
-            <button
-              type="submit"
-              disabled={busy}
-              className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-6 font-semibold text-primary-foreground disabled:opacity-60"
-            >
-              <Plus className="size-4" />
-              {busy ? "שומר…" : "שמירה"}
-            </button>
-            <PreviewButton title="תצוגה מקדימה של האירוע">
-              <EventPreview row={preview} />
-            </PreviewButton>
-            <button
-              type="button"
-              onClick={resetFields}
-              className="inline-flex h-11 items-center gap-2 rounded-xl border border-border px-5 font-medium"
-            >
-              <RotateCcw className="size-4" />
-              איפוס שדות
-            </button>
-            <button
-              type="button"
-              onClick={close}
-              className="h-11 rounded-xl border border-border px-5 font-medium"
-            >
-              סגירה
-            </button>
+          {/* Always in reach while filling a long form; the space on the left is for the
+              accessibility button. */}
+          <div className="sticky bottom-0 z-10 -mx-4 mt-4 -mb-4 grid gap-2 rounded-b-3xl border-t border-border bg-card p-3 pl-[4.5rem] sm:-mx-6 sm:-mb-6 sm:px-6">
+            {error.length > 0 && (
+              <p
+                role="alert"
+                className="rounded-xl bg-destructive/10 px-4 py-2 text-sm text-destructive"
+              >
+                {error}
+              </p>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="submit"
+                disabled={busy}
+                className="inline-flex h-11 items-center gap-2 rounded-xl bg-primary px-3 font-semibold text-primary-foreground disabled:opacity-60 sm:px-6"
+              >
+                <Save className="size-4" />
+                {busy ? "שומר…" : "שמירה"}
+              </button>
+              <PreviewButton
+                title="תצוגה מקדימה של האירוע"
+                className="inline-flex h-11 items-center gap-2 rounded-xl border border-neon/60 px-3 text-sm font-medium text-primary sm:px-5 sm:text-base"
+              >
+                <EventPreview row={preview} />
+              </PreviewButton>
+            </div>
           </div>
         </form>
       )}
-
-      {events.length === 0 && (
-        <p className="rounded-2xl bg-card p-6 text-muted-foreground">אין עדיין אירועים.</p>
-      )}
-
-      <ul className="grid gap-3">
-        {events.map((row) => (
-          <li
-            key={row.id}
-            className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-card p-4"
-          >
-            <div className="min-w-0">
-              <p className="font-bold">
-                {row.title}
-                {(row.projectName ?? "").length > 0 && (
-                  <span
-                    style={{ backgroundColor: row.accent }}
-                    className="mr-2 rounded-full px-2 py-0.5 text-xs font-bold text-[#04222a]"
-                  >
-                    {row.projectName}
-                  </span>
-                )}
-                {!row.published && (
-                  <span className="mr-2 rounded-full bg-secondary px-2 py-0.5 text-xs font-normal">
-                    מוסתר
-                  </span>
-                )}
-              </p>
-              <p className="text-sm text-muted-foreground">
-                {`${new Date(row.starts).toLocaleString("he-IL")} · ${row.venue ?? ""}`}
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {row.published && (
-                <a
-                  href={eventPath(row.id)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-secondary px-4 text-sm"
-                >
-                  <ExternalLink className="size-4" />
-                  עמוד האירוע
-                </a>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  show(copyOf(row));
-                }}
-                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-secondary px-4 text-sm"
-              >
-                <Copy className="size-4" />
-                שכפול
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  show(eventToForm(row));
-                }}
-                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-secondary px-4 text-sm"
-              >
-                <Pencil className="size-4" />
-                עריכה
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (form.id === row.id) {
-                    close();
-                  }
-                  runThen(deleteEvent({ data: { id: row.id } }), onChanged);
-                }}
-                className="inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-sm text-destructive hover:bg-destructive/10"
-              >
-                <Trash2 className="size-4" />
-                מחיקה
-              </button>
-            </div>
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }
@@ -1196,10 +1314,9 @@ function VideosPanel({
             <button
               type="button"
               onClick={() => {
-                if (editing === row.id) {
-                  resetForm();
+                if (confirmDelete(`למחוק את הסרטון "${row.title}"?`)) {
+                  runThen(deleteVideo({ data: { id: row.id } }), onChanged);
                 }
-                runThen(deleteVideo({ data: { id: row.id } }), onChanged);
               }}
               aria-label={`מחיקת ${row.title}`}
               className="shrink-0 rounded-full p-2 text-destructive hover:bg-destructive/10"
@@ -1615,7 +1732,9 @@ function SubscribersPanel({
               <button
                 type="button"
                 onClick={() => {
-                  runThen(deleteSubscriber({ data: { id: r.id } }), onChanged);
+                  if (confirmDelete(`למחוק את ${r.name} מרשימת הנרשמים?`)) {
+                    runThen(deleteSubscriber({ data: { id: r.id } }), onChanged);
+                  }
                 }}
                 className="inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-sm font-medium text-destructive hover:bg-destructive/10"
               >
@@ -1700,7 +1819,7 @@ function AdminPage(): ReactElement {
 
   function pick(next: AdminTab): void {
     setTab(next);
-    // On a phone the menu sits above the content, so move down to what was chosen.
+    // On a phone the menu stays at the top, so start the chosen screen from its beginning.
     if (globalThis.innerWidth < 768) {
       globalThis.requestAnimationFrame(() => {
         content.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1752,21 +1871,22 @@ function AdminPage(): ReactElement {
         </p>
       )}
 
-      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[14rem_minmax(0,1fr)]">
+      <AdminMenu tab={tab} waiting={waiting} onPick={pick} />
+      <div className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-6 md:mt-6 md:grid-cols-[14rem_minmax(0,1fr)]">
         <AdminNav tab={tab} waiting={waiting} onPick={pick} />
         <div ref={content} className="min-w-0 scroll-mt-4">
           {tab === "home" && <AdminDashboard data={data} songKind={SONG_KIND} onPick={pick} />}
           {tab === "messages" && (
             <MessagesPanel
               messages={generalMessages}
-              onChanged={refresh}
+              onChanged={refreshQuietly}
               emptyText="אין עדיין הודעות."
             />
           )}
           {tab === "songs" && (
             <MessagesPanel
               messages={songRequests}
-              onChanged={refresh}
+              onChanged={refreshQuietly}
               emptyText="אין עדיין בקשות שירים."
             />
           )}
@@ -1789,27 +1909,26 @@ function AdminPage(): ReactElement {
             />
           )}
           {tab === "events" && (
-            <EventsPanel events={data.events} series={data.series} onChanged={refresh} />
+            <EventsPanel events={data.events} series={data.series} onChanged={refreshQuietly} />
           )}
           {tab === "videos" && (
-            <VideosPanel videos={data.videos} shorts={data.shorts} onChanged={refresh} />
+            <VideosPanel videos={data.videos} shorts={data.shorts} onChanged={refreshQuietly} />
           )}
           {tab === "gallery" && <GalleryPanel photos={data.photos} onChanged={refreshQuietly} />}
           {tab === "project" && <ProjectPanel saved={data.project} onSaved={refreshQuietly} />}
           {tab === "pinned" && <PinnedPanel saved={data.pinned} onSaved={refreshQuietly} />}
           {tab === "subscribers" && (
-            <SubscribersPanel rows={data.subscribers} onChanged={refresh} />
+            <SubscribersPanel rows={data.subscribers} onChanged={refreshQuietly} />
           )}
           {tab === "testimonials" && (
-            <PraisePanel rows={data.testimonials} seen={data.seenPraise} onChanged={refresh} />
+            <PraisePanel
+              rows={data.testimonials}
+              seen={data.seenPraise}
+              onChanged={refreshQuietly}
+            />
           )}
         </div>
       </div>
-
-      <p className="mt-10 flex items-center justify-center gap-2 text-center text-xs text-muted-foreground">
-        <Mail className="size-3.5" />
-        הודעות מהאתר מגיעות לכאן
-      </p>
     </main>
   );
 }

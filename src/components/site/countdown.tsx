@@ -38,9 +38,7 @@ function Cell({ value, label }: { value: number; label: string }): ReactElement 
       >
         {String(value).padStart(2, "0")}
       </span>
-      <span className="mt-1 text-[10px] tracking-wider text-hero-foreground/45 sm:text-[11px]">
-        {label}
-      </span>
+      <span className="mt-1 text-xs text-hero-foreground/70">{label}</span>
     </div>
   );
 }
@@ -70,9 +68,7 @@ export function Countdown({ target }: { target: Date }): ReactElement | null {
 
   return (
     <div className="min-w-0 w-full sm:w-auto">
-      <p className="mono-nums text-[11px] tracking-[0.18em] text-hero-foreground/45">
-        {t["countdown.title"]}
-      </p>
+      <p className="mono-nums text-sm text-hero-foreground/70">{t["countdown.title"]}</p>
       <div className="mt-2 grid grid-cols-4 gap-1.5 sm:flex sm:gap-2.5" dir="rtl">
         <Cell value={parts.days} label={t["countdown.days"]} />
         <Cell value={parts.hours} label={t["countdown.hours"]} />

@@ -72,7 +72,7 @@ function Slide({
               <CirclePlay className={active ? "size-9" : "size-6"} />
             </span>
           </span>
-          <span className="mono-nums absolute top-2 right-2 rounded-md bg-ink/70 px-1.5 py-0.5 text-[10px] text-neon">
+          <span className="mono-nums absolute top-2 right-2 rounded-md bg-ink/70 px-1.5 py-0.5 text-xs text-neon">
             {String(index + 1).padStart(2, "0")}
           </span>
         </Button>

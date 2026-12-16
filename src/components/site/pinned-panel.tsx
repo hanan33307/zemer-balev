@@ -125,7 +125,7 @@ export function PinnedPanel({
         <div className="flex flex-wrap gap-2">
           <label className={`${SMALL} cursor-pointer`}>
             <Upload className="size-4" />
-            בחירת תמונה מהמחשב
+            בחירת תמונה
             <input
               type="file"
               accept="image/png,image/jpeg,image/webp"

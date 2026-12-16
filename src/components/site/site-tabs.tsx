@@ -1,20 +1,9 @@
-import { BookOpen, CircleHelp, Heart, Images, Info, Palette, Pin, Video } from "lucide-react";
 import type { ReactElement } from "react";
 
+import { SITE_SECTIONS } from "@/components/site/admin-nav";
 import type { AdminTab, Waiting } from "@/components/site/admin-nav";
 
-const SECTIONS: Array<{ id: AdminTab; label: string; icon: typeof Info }> = [
-  { id: "about", label: "אודות", icon: Info },
-  { id: "faq", label: "שאלות נפוצות", icon: CircleHelp },
-  { id: "videos", label: "סרטונים", icon: Video },
-  { id: "gallery", label: "תמונות", icon: Images },
-  { id: "project", label: "הסבר על הפרויקט", icon: BookOpen },
-  { id: "pinned", label: "הודעה מוצמדת", icon: Pin },
-  { id: "testimonials", label: "פירגונים", icon: Heart },
-  { id: "design", label: "עיצוב, טקסטים וסדר", icon: Palette },
-];
-
-// The parts of the public page that are edited under one menu entry.
+// The parts of the public page that are edited under one menu entry. A phone has them in its menu.
 export function SiteTabs({
   tab,
   waiting,
@@ -25,10 +14,10 @@ export function SiteTabs({
   onPick: (tab: AdminTab) => void;
 }): ReactElement {
   return (
-    <div className="mb-5">
+    <div className="mb-5 hidden md:block">
       <h2 className="font-display text-xl font-bold">עריכת האתר</h2>
-      <div className="mt-3 grid grid-cols-2 gap-2 rounded-3xl bg-secondary p-2 sm:grid-cols-3 xl:grid-cols-4">
-        {SECTIONS.map((section) => {
+      <div className="mt-3 grid grid-cols-2 gap-2 rounded-3xl bg-secondary p-2 lg:grid-cols-4">
+        {SITE_SECTIONS.map((section) => {
           const Icon = section.icon;
           const count = waiting[section.id] ?? 0;
           return (

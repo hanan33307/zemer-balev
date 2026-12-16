@@ -29,10 +29,11 @@ export const TEXT_DEFAULTS = {
   "countdown.seconds": "שניות",
   "countdown.now": "האירוע מתקיים עכשיו — מוזמנים להצטרף!",
 
-  "events.label": "הרצף",
+  "events.label": "לוח המפגשים",
   "events.title": "מה היה ומה יהיה",
   "events.subtitle": "כל המפגשים לפי הסדר: מה שכבר היה, ומה שבדרך",
   "events.next": "הקרוב",
+  "events.details": "לכל הפרטים",
   "events.earlier": "להצגת מפגשים קודמים",
   "events.soon": "המפגש הבא יפורסם בקרוב",
 
@@ -249,6 +250,7 @@ export const TEXT_GROUPS: Array<{ title: string; fields: Array<TextField> }> = [
       { key: "events.title", label: "אירועים: כותרת" },
       { key: "events.subtitle", label: "אירועים: שורת הסבר", kind: "optional" },
       { key: "events.next", label: "אירועים: תווית על האירוע הקרוב" },
+      { key: "events.details", label: "אירועים: קישור לפרטי האירוע הקרוב" },
       { key: "events.earlier", label: "אירועים: כפתור מפגשים קודמים" },
       { key: "events.soon", label: "אירועים: כשאין עוד אירוע מתוכנן" },
       { key: "about.label", label: "אודות: תווית קטנה", kind: "optional" },

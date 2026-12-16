@@ -56,7 +56,7 @@ export function SiteFooter({
           })}
         </div>
 
-        <p className="mono-nums mt-8 text-[11px] text-hero-foreground/70">
+        <p className="mono-nums mt-8 text-xs text-hero-foreground/70">
           {`© ${String(new Date().getFullYear())} ${withName(t["footer.copyright"], t["brand.name"])}`}
         </p>
         <a
@@ -72,7 +72,7 @@ export function SiteFooter({
           {t["footer.privacy"]}
         </a>
         {t["footer.credit"] !== "" && (
-          <p className="mt-2 text-[11px] text-hero-foreground/70">{t["footer.credit"]}</p>
+          <p className="mt-2 text-xs text-hero-foreground/70">{t["footer.credit"]}</p>
         )}
         <a
           href="/admin"

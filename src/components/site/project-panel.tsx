@@ -28,6 +28,21 @@ const LOOKS: Array<{ id: Project["look"]; label: string; swatch: string }> = [
 const SMALL =
   "inline-flex h-10 items-center gap-1.5 rounded-xl border border-border px-3 text-sm disabled:opacity-40";
 
+// Says where visitors will actually meet the explanation.
+function savedText(project: Project): string {
+  if (!project.on) {
+    return "נשמר. ההסבר כבוי ולא מוצג באתר.";
+  }
+  const places = [
+    project.inPage ? "בתוך דף הבית" : "",
+    project.floatButton ? "בכפתור צף" : "",
+    project.popup ? "בחלון שקופץ בכניסה" : "",
+  ].filter((place) => place.length > 0);
+  return places.length === 0
+    ? "נשמר, אבל לא נבחר איפה להציג את ההסבר, ולכן הוא לא מופיע באתר."
+    : `נשמר. ההסבר מוצג ${places.join(", ")}.`;
+}
+
 // The explanation of the project at the top of the home page: text, steps, picture, button.
 export function ProjectPanel({
   saved,
@@ -77,7 +92,7 @@ export function ProjectPanel({
       return;
     }
     setPicture("");
-    setMessage(draft.on ? "נשמר. ההסבר מוצג בראש האתר." : "נשמר. ההסבר כבוי ולא מוצג באתר.");
+    setMessage(savedText(draft));
     onSaved();
   }
 
@@ -86,8 +101,8 @@ export function ProjectPanel({
       <div>
         <h3 className="font-display text-lg font-bold">הסבר על הפרויקט</h3>
         <p className="mt-1 text-sm text-muted-foreground">
-          בלוק קבוע בראש דף הבית שמסביר למי שנכנס במה מדובר. אפשר להוסיף כמה שורות קצרות של "איך זה
-          עובד". את המקום שלו בדף אפשר לשנות ב"עיצוב, טקסטים וסדר".
+          כאן כותבים לגולשים במה מדובר, ובוחרים איפה ההסבר יופיע. את התאריכים והפרטים של כל מפגש
+          ממלאים ב"אירועים ופרויקטים".
         </p>
       </div>
 
@@ -181,7 +196,7 @@ export function ProjectPanel({
         <div className="flex flex-wrap gap-2">
           <label className={`${SMALL} cursor-pointer`}>
             <Upload className="size-4" />
-            בחירת תמונה מהמחשב
+            בחירת תמונה
             <input
               type="file"
               accept="image/png,image/jpeg,image/webp"
@@ -297,7 +312,7 @@ export function ProjectPanel({
             }}
             className="size-4"
           />
-          בתוך הדף, בראש האתר
+          בתוך דף הבית (את המקום בדף משנים ב"עיצוב, טקסטים וסדר")
         </label>
         <label className="flex items-center gap-2 text-sm">
           <input
@@ -324,15 +339,7 @@ export function ProjectPanel({
             />
           </div>
         )}
-        {!draft.inPage && !draft.floatButton && !draft.popup && (
-          <p className="rounded-xl bg-amber-100 px-3 py-2 text-sm text-amber-950">
-            כרגע ההסבר לא מופיע בשום מקום באתר. סמנו לפחות אחת מהאפשרויות, או את החלון שקופץ למטה.
-          </p>
-        )}
-      </div>
-
-      <div className="grid gap-3 rounded-2xl border border-border p-3">
-        <label className="flex items-center gap-2 font-semibold">
+        <label className="flex items-center gap-2 text-sm">
           <input
             type="checkbox"
             checked={draft.popup}
@@ -341,7 +348,7 @@ export function ProjectPanel({
             }}
             className="size-4"
           />
-          להציג גם כחלון צף שקופץ לגולשים בכניסה לאתר
+          חלון שקופץ לבד בכניסה לאתר
         </label>
         {draft.popup && (
           <div className="grid gap-4 sm:grid-cols-2">
@@ -382,10 +389,16 @@ export function ProjectPanel({
             </div>
           </div>
         )}
-        <p className="text-xs text-muted-foreground">
-          החלון נסגר בלחיצה על X, על "המשך לאתר" או מחוץ לחלון. הבלוק בראש הדף נשאר כמו שהוא. החלון
-          לא קופץ כאן בניהול, רק לגולשים בדף הבית.
-        </p>
+        {draft.popup && (
+          <p className="text-xs text-muted-foreground">
+            החלון קופץ רק לגולשים בדף הבית, לא כאן בניהול.
+          </p>
+        )}
+        {!draft.inPage && !draft.floatButton && !draft.popup && (
+          <p className="rounded-xl bg-amber-100 px-3 py-2 text-sm text-amber-950">
+            כרגע ההסבר לא מופיע בשום מקום באתר. סמנו לפחות אחת מהאפשרויות.
+          </p>
+        )}
       </div>
 
       {error.length > 0 && (
@@ -411,7 +424,7 @@ export function ProjectPanel({
           <Save className="size-4" />
           {busy ? "שומר…" : "שמירה"}
         </button>
-        <PreviewButton title="כך ייראה ההסבר בראש האתר" label="תצוגה מקדימה">
+        <PreviewButton title="כך ייראה ההסבר באתר" label="תצוגה מקדימה">
           <ProjectBlock project={draft} imageSrc={shownImage} />
         </PreviewButton>
         <button

@@ -58,7 +58,7 @@ export function SiteHeader({
             <span className="font-display text-sm font-extrabold tracking-normal sm:text-lg">
               {t["brand.shortName"]}
             </span>
-            <span className="mono-nums text-[10px] leading-relaxed tracking-normal text-muted-foreground">
+            <span className="mono-nums text-xs leading-normal tracking-normal text-muted-foreground">
               {t["brand.tagline"]}
             </span>
           </span>
