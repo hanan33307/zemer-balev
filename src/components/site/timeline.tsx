@@ -2,9 +2,10 @@ import { ArrowUp, CalendarCheck, CalendarDays, CircleCheck, Clock, MapPin } from
 import { useState } from "react";
 import type { ReactElement } from "react";
 
-import { useTexts } from "@/components/site/design-context";
+import { useDesign, useTexts } from "@/components/site/design-context";
 import { Reveal, SectionHead } from "@/components/site/stage-decor";
 import { ProjectChip } from "@/components/site/project-chip";
+import { TimelineString } from "@/components/site/stage-lights";
 import { EventRow } from "@/components/site/upcoming";
 import { eventPath, isEventId } from "@/lib/event-page";
 import { formatDay, timeText } from "@/lib/events";
@@ -103,6 +104,7 @@ export function Timeline({
   shortNext?: boolean;
 }): ReactElement | null {
   const t = useTexts();
+  const strings = useDesign().show.strings;
   const [all, setAll] = useState(false);
   if (past.length === 0 && upcoming.length === 0) {
     return null;
@@ -138,7 +140,14 @@ export function Timeline({
         </div>
       )}
 
-      <ol className="relative mt-8 grid gap-4 border-s-2 border-border">
+      <ol
+        className={`relative mt-8 grid gap-4 border-s-2 ${strings ? "border-transparent" : "border-border"}`}
+      >
+        {strings && (
+          <li aria-hidden="true" className="absolute top-0 bottom-0 right-0 w-0 translate-x-px">
+            <TimelineString />
+          </li>
+        )}
         {visible.map((event) => (
           <PastRow key={event.id} event={event} />
         ))}

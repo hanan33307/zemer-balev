@@ -12,6 +12,7 @@ import {
   Palette,
   PanelsTopLeft,
   Pin,
+  UserPlus,
   Users,
   Video,
   X,
@@ -26,6 +27,7 @@ export type AdminTab =
   | "gallery"
   | "project"
   | "pinned"
+  | "community"
   | "about"
   | "faq"
   | "messages"
@@ -47,6 +49,7 @@ interface Item {
 export const SITE_SECTIONS: ReadonlyArray<Item> = [
   { id: "project", label: "הסבר על הפרויקט", icon: BookOpen },
   { id: "pinned", label: "הודעה מוצמדת", icon: Pin },
+  { id: "community", label: "חבר מביא חבר", icon: UserPlus },
   { id: "about", label: "אודות", icon: Info },
   { id: "faq", label: "שאלות נפוצות", icon: CircleHelp },
   { id: "videos", label: "סרטונים", icon: Video },

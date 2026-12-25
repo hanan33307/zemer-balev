@@ -6,6 +6,7 @@ import { useDesign } from "@/components/site/design-context";
 import { FloatingNotes } from "@/components/site/effects";
 import { EventActions } from "@/components/site/event-actions";
 import { EventNotice } from "@/components/site/event-notice";
+import { JoinBar } from "@/components/site/join-bar";
 import { ProjectChip } from "@/components/site/project-chip";
 import {
   Container,
@@ -14,6 +15,9 @@ import {
   ScanSweep,
   WaveLine,
 } from "@/components/site/stage-decor";
+import { EnergyBeams, StageLights } from "@/components/site/stage-lights";
+import { stageEnergy } from "@/lib/community";
+import type { PublicCommunity } from "@/lib/community";
 import { eventDate, formatDay, timeText, venueText } from "@/lib/events";
 import type { ShowEvent } from "@/lib/events";
 import { accentVars } from "@/lib/series";
@@ -30,21 +34,28 @@ function Detail({ icon, children }: { icon: ReactNode; children: string }): Reac
 export function Hero({
   event,
   ended = false,
+  community,
 }: {
   event: ShowEvent;
   ended?: boolean;
+  // Left out in previews, where nobody can answer.
+  community?: PublicCommunity;
 }): ReactElement {
   const design = useDesign();
+  const energy = design.show.energy && !ended ? stageEnergy(eventDate(event), new Date()) : 0;
   const t = design.texts;
   return (
     <section
       id="top"
       style={accentVars(event.accent)}
+      data-energy={energy}
       className="console stage relative overflow-hidden text-hero-foreground"
     >
       <GridBackdrop />
       <ScanSweep />
       {design.show.heroNotes && <FloatingNotes />}
+      {energy > 0 && <EnergyBeams energy={energy} />}
+      {design.show.lights && <StageLights />}
 
       <Container className="relative z-10 pt-7 pb-24 sm:pt-20 sm:pb-32">
         <div className="animate-rise-in">
@@ -137,6 +148,10 @@ export function Hero({
               {design.show.countdown ? <Countdown target={eventDate(event)} /> : <span />}
               <EventActions event={event} size="large" />
             </div>
+          )}
+
+          {!ended && community !== undefined && community.event === event.id && (
+            <JoinBar event={event} community={community} />
           )}
 
           {event.note.length > 0 && (

@@ -22,6 +22,7 @@ import {
   TEXT_GROUPS,
 } from "@/lib/design";
 import type { Design, SiteLink, TextField } from "@/lib/design";
+import { NO_COMMUNITY } from "@/lib/community";
 import { shownQuestions } from "@/lib/faq";
 import { shownPinned } from "@/lib/pinned";
 import { shownProject } from "@/lib/project";
@@ -388,6 +389,7 @@ function publicData(data: AdminData): PublicData {
     photos: data.photos.filter((photo) => !photo.hidden),
     pinned: shownPinned(data.pinned, new Date()),
     project: shownProject(data.project),
+    community: NO_COMMUNITY,
     ready: data.ready,
   };
 }

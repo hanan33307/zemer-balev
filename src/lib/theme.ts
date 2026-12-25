@@ -6,6 +6,9 @@ export const THEME_SCRIPT = `(function(){try{var s=localStorage.getItem(${JSON.s
   THEME_KEY,
 )});var d=s==="dark"||(s===null&&window.matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.classList.toggle("dark",d);document.documentElement.style.colorScheme=d?"dark":"light";}catch(e){}})();`;
 
+// Marks the first visit to the home page before anything is painted, for the opening lights.
+export const LIGHTS_SCRIPT = `(function(){try{if(location.pathname==="/"&&localStorage.getItem("zb-lights")===null){localStorage.setItem("zb-lights","1");document.documentElement.classList.add("first-lights");setTimeout(function(){document.documentElement.classList.remove("first-lights");},6000);}}catch(e){}})();`;
+
 export function readTheme(): Theme {
   const stored = globalThis.localStorage.getItem(THEME_KEY);
   if (stored === "dark" || stored === "light") {

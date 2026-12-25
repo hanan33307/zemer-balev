@@ -3,11 +3,12 @@ import type { ReactElement } from "react";
 
 import { useTexts } from "@/components/site/design-context";
 import { Hero } from "@/components/site/hero";
+import { InviteGreeting } from "@/components/site/invite-greeting";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
 import { Band } from "@/components/site/stage-decor";
 import { Subscribe } from "@/components/site/subscribe";
-import { loadDesign, loadPublicEvent } from "@/lib/api";
+import { loadDesign, loadEventCommunity, loadPublicEvent } from "@/lib/api";
 import { DEFAULT_DESIGN } from "@/lib/design";
 import { eventLink, isEventId } from "@/lib/event-page";
 import { eventDate, formatDay, fromRow, timeText, venueText } from "@/lib/events";
@@ -19,14 +20,15 @@ export const Route = createFileRoute("/event/$id")({
     if (!isEventId(params.id)) {
       throw notFound();
     }
-    const [row, design] = await Promise.all([
+    const [row, design, community] = await Promise.all([
       loadPublicEvent({ data: { id: params.id } }),
       loadDesign(),
+      loadEventCommunity({ data: { id: params.id } }),
     ]);
     if (row === null) {
       throw notFound();
     }
-    return { row, design };
+    return { row, design, community };
   },
   // What WhatsApp and Google show for the link: this event's name, time and picture.
   head: ({ loaderData }) => {
@@ -58,14 +60,16 @@ export const Route = createFileRoute("/event/$id")({
 });
 
 function EventPage(): ReactElement {
-  const event = fromRow(Route.useLoaderData().row);
+  const { row, community } = Route.useLoaderData();
+  const event = fromRow(row);
   const t = useTexts();
   const ended = eventDate(event).getTime() < Date.now();
   return (
     <div>
       <SiteHeader elsewhere />
       <main id="main-content" tabIndex={-1} className="grid grid-cols-[minmax(0,1fr)]">
-        <Hero event={event} ended={ended} />
+        <Hero event={event} ended={ended} community={community} />
+        {!ended && <InviteGreeting event={event} />}
         <p className="pt-6 text-center">
           <a
             href="/"

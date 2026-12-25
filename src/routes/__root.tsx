@@ -15,7 +15,7 @@ import { ErrorPage, NotFoundPage } from "@/components/site/page-problem";
 import { Toaster } from "@/components/ui/sonner";
 import { loadDesign } from "@/lib/api";
 import appCss from "../styles.css?url";
-import { LEGACY_STYLES_SCRIPT, THEME_SCRIPT } from "../lib/theme";
+import { LEGACY_STYLES_SCRIPT, LIGHTS_SCRIPT, THEME_SCRIPT } from "../lib/theme";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
@@ -96,6 +96,7 @@ function RootShell({ children }: { children: ReactNode }) {
       <head>
         <HeadContent />
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: LIGHTS_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: LEGACY_STYLES_SCRIPT }} />
       </head>
       <body>

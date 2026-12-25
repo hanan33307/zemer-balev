@@ -52,7 +52,8 @@ describe("editable design", () => {
     expect(ids).toHaveLength(SECTIONS.length);
     expect(ids.indexOf("gallery")).toBe(ids.indexOf("videos") + 1);
     expect(ids.indexOf("past")).toBe(ids.indexOf("gallery") + 1);
-    expect(ids.at(-1)).toBe("subscribe");
+    // The joining meter came later and follows the sign-up box.
+    expect(ids.slice(-2)).toStrictEqual(["subscribe", "meter"]);
   });
 
   it("puts signing up right after the event when no order was saved", () => {

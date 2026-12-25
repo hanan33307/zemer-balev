@@ -37,6 +37,27 @@ export const TEXT_DEFAULTS = {
   "events.earlier": "להצגת מפגשים קודמים",
   "events.soon": "המפגש הבא יפורסם בקרוב",
 
+  "coming.button": "אני מגיע!",
+  "coming.count": "כבר {מספר} מגיעים",
+  "coming.done": "אני מגיע! לכרטיס שלי",
+  "coming.cancel": "לא אוכל להגיע בסוף",
+  "ticket.title": "נתראה שם!",
+  "ticket.stub": "אני מגיע!",
+  "ticket.note": "הכרטיס הוא למזכרת בלבד.",
+  "ticket.invite": "עכשיו מביאים חבר",
+  "invite.button": "הזמנה אישית לחבר",
+  "invite.title": "הזמנה אישית",
+  "invite.to": "למפגש",
+  "invite.greeting": "קיבלת הזמנה",
+  "invite.open": "לכל הפרטים",
+  "meter.title": "חבר מביא חבר",
+  "meter.left": "עוד {מספר} ואנחנו {יעד}!",
+  "meter.done": "הגענו ליעד! תודה לכל מי שהביא חבר.",
+  "meter.button": "גם אני מצטרף",
+  "vote.label": "הצבעה",
+  "vote.subtitle": "בוחרים ניגון אחד בלחיצה",
+  "vote.done": "הבחירה נרשמה. אפשר לשנות אותה בלחיצה על ניגון אחר.",
+
   "about.label": "אודות",
 
   "videos.label": "תיעודים",
@@ -143,6 +164,8 @@ export const TEXT_DEFAULTS = {
     "פירגון: שם, תיאור קצר אם נכתב, ותוכן הפירגון. פירגון שאושר מתפרסם באתר עם השם והתיאור.",
     "הרשמה לעדכונים: שם וכתובת מייל.",
     "אישור הגעה: התשובה שבחרתם בקישור שקיבלתם במייל.",
+    "כפתור 'אני מגיע' והצבעה באתר: התשובה שלכם עם מספר אקראי של המכשיר, בלי שם ובלי פרטים אישיים.",
+    "הזמנה אישית: השמות שנכתבו נמצאים רק בתוך הקישור שיצרתם, ואינם נשמרים אצלנו.",
     "הגנה מפני שימוש לרעה: טביעה מוצפנת של כתובת האינטרנט, לצורך הגבלת מספר הניסיונות בזמן קצר.",
   ].join("\n"),
   "privacy.title2": "לשם מה המידע משמש",
@@ -161,6 +184,7 @@ export const TEXT_DEFAULTS = {
   "privacy.title4": "שמירה במכשיר שלכם",
   "privacy.items4": [
     "בחירת מצב התצוגה והגדרות הנגישות נשמרות בדפדפן שלכם.",
+    "גם המספר האקראי של המכשיר, אישור ההגעה והבחירה בהצבעה נשמרים בדפדפן.",
     "ספק האחסון עשוי להציב עוגייה טכנית לצורכי אבטחה.",
   ].join("\n"),
   "privacy.title5": "הזכויות שלכם",
@@ -168,7 +192,7 @@ export const TEXT_DEFAULTS = {
     "אפשר לבקש לעיין במידע עליכם, לתקן אותו או למחוק אותו, דרך טופס יצירת הקשר באתר.",
     "אפשר להסיר את עצמכם מרשימת העדכונים בכל עת, בקישור שבתחתית המייל.",
   ].join("\n"),
-  "privacy.updated": "המדיניות עודכנה בתאריך 2 בדצמבר 2026.",
+  "privacy.updated": "המדיניות עודכנה בתאריך 25 בדצמבר 2026.",
 
   "access.title": "הצהרת נגישות",
   "access.intro":
@@ -320,6 +344,31 @@ export const TEXT_GROUPS: Array<{ title: string; fields: Array<TextField> }> = [
     ],
   },
   {
+    title: "אני מגיע, הזמנה אישית, מד והצבעה",
+    fields: [
+      { key: "coming.button", label: "אני מגיע: הכפתור" },
+      { key: "coming.count", label: "אני מגיע: המונה ({מספר} מוחלף במספר)" },
+      { key: "coming.done", label: "אני מגיע: הכפתור אחרי לחיצה" },
+      { key: "coming.cancel", label: "אני מגיע: קישור הביטול" },
+      { key: "ticket.title", label: "הכרטיס: כותרת החלון" },
+      { key: "ticket.stub", label: "הכרטיס: החלק שנתלש" },
+      { key: "ticket.note", label: "הכרטיס: הערה", kind: "optional" },
+      { key: "ticket.invite", label: "הכרטיס: כפתור הזמנת חבר" },
+      { key: "invite.button", label: "הזמנה אישית: הכפתור" },
+      { key: "invite.title", label: "הזמנה אישית: כותרת החלון" },
+      { key: "invite.to", label: "הזמנה אישית: לאן מזמינים (אחרי 'משה מזמין אותך')" },
+      { key: "invite.greeting", label: "הזמנה אישית: הכותרת אצל מי שקיבל" },
+      { key: "invite.open", label: "הזמנה אישית: הכפתור אצל מי שקיבל" },
+      { key: "meter.title", label: "המד: כותרת" },
+      { key: "meter.left", label: "המד: כמה נשאר ({מספר} ו-{יעד} מוחלפים)" },
+      { key: "meter.done", label: "המד: כשהגיעו ליעד" },
+      { key: "meter.button", label: "המד: הכפתור" },
+      { key: "vote.label", label: "הצבעה: תווית קטנה", kind: "optional" },
+      { key: "vote.subtitle", label: "הצבעה: שורת הסבר", kind: "optional" },
+      { key: "vote.done", label: "הצבעה: אחרי בחירה" },
+    ],
+  },
+  {
     title: "הרשמה לעדכונים",
     fields: [
       { key: "subscribe.title", label: "כותרת" },
@@ -452,7 +501,9 @@ export type SectionId =
   | "requests"
   | "contact"
   | "subscribe"
-  | "faq";
+  | "faq"
+  | "meter"
+  | "vote";
 
 // The order of the home page until another one is saved in the admin area.
 // Signing up for updates comes right after the event: it is what matters most.
@@ -460,7 +511,9 @@ export const SECTIONS: Array<{ id: SectionId; label: string; anchor: string }> =
   { id: "project", label: "הסבר על הפרויקט", anchor: "#project" },
   { id: "next", label: "ראש הדף והאירוע הקרוב", anchor: "#top" },
   { id: "subscribe", label: "הרשמה לעדכונים", anchor: "#subscribe" },
+  { id: "meter", label: "מד 'חבר מביא חבר'", anchor: "#meter" },
   { id: "events", label: "האירועים: מה היה ומה יהיה", anchor: "#events" },
+  { id: "vote", label: "הצבעה על ניגון", anchor: "#vote" },
   { id: "about", label: "אודות", anchor: "#about" },
   { id: "videos", label: "סרטונים", anchor: "#videos" },
   { id: "gallery", label: "תמונות מאירועים", anchor: "#gallery" },
@@ -472,7 +525,17 @@ export const SECTIONS: Array<{ id: SectionId; label: string; anchor: string }> =
 ];
 
 export type ShowKey =
-  "themeToggle" | "countdown" | "waze" | "map" | "remind" | "share" | "heroNotes" | "footerBadge";
+  | "themeToggle"
+  | "countdown"
+  | "waze"
+  | "map"
+  | "remind"
+  | "share"
+  | "heroNotes"
+  | "footerBadge"
+  | "lights"
+  | "energy"
+  | "strings";
 
 export const SHOW_OPTIONS: Array<{ key: ShowKey; label: string }> = [
   { key: "themeToggle", label: "כפתור מצב כהה / בהיר" },
@@ -483,6 +546,9 @@ export const SHOW_OPTIONS: Array<{ key: ShowKey; label: string }> = [
   { key: "share", label: "כפתור שיתוף" },
   { key: "heroNotes", label: "תווים מרחפים בראש הדף" },
   { key: "footerBadge", label: "הלוגו הגדול בתחתית" },
+  { key: "lights", label: "אנימציה: האורות נדלקים בביקור הראשון" },
+  { key: "energy", label: "אנימציה: הבמה מתעוררת ככל שהאירוע מתקרב" },
+  { key: "strings", label: "אנימציה: קו המפגשים רוטט כמו מיתר" },
 ];
 
 const SHOW_ALL: Record<ShowKey, boolean> = {
@@ -494,6 +560,9 @@ const SHOW_ALL: Record<ShowKey, boolean> = {
   share: true,
   heroNotes: true,
   footerBadge: true,
+  lights: true,
+  energy: true,
+  strings: true,
 };
 
 const SAFE_TARGET = /^(#|\/(?!\/)|https?:\/\/|mailto:|tel:)/u;
@@ -557,6 +626,8 @@ const MEETINGS_ORDER: Array<SectionId> = [
   "next",
   "events",
   "subscribe",
+  "meter",
+  "vote",
   "about",
   "gallery",
   "faq",

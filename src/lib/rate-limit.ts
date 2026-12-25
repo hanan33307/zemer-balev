@@ -20,6 +20,9 @@ export const LIMITS = {
   song: formLimit("song"),
   praise: formLimit("praise"),
   subscribe: formLimit("subscribe"),
+  // A single tap each, and a whole yeshiva can answer from one address on the same evening.
+  coming: { bucket: "coming", perVisitor: 200, total: 800, windowSeconds: HOUR },
+  vote: { bucket: "vote", perVisitor: 200, total: 800, windowSeconds: HOUR },
   // Keeps a flood of submissions from using up the daily email quota.
   notify: { bucket: "notify", perVisitor: 30, total: 30, windowSeconds: DAY },
 } as const satisfies Record<string, Limit>;

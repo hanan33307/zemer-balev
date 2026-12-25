@@ -815,3 +815,372 @@ html:not(.dark):not(.a11y-contrast) .bg-ink {
 html:not(.dark):not(.a11y-contrast) .bg-ink .bg-neon.text-ink {
   color: var(--ink);
 }
+
+/* The ticket for whoever is coming: its stub tears off. At rest it is already torn. */
+.ticket {
+  color: #04222a;
+}
+
+.ticket-main,
+.ticket-stub {
+  background: #fdf3d7;
+}
+
+.ticket-main {
+  padding: 1.25rem;
+  border-radius: 1rem 1rem 0 0;
+  border-bottom: 3px dashed #c9a44c;
+}
+
+.ticket-stub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+  border-radius: 0 0 1rem 1rem;
+  transform: translate(-6px, 14px) rotate(-3deg);
+  transform-origin: 100% 0;
+  animation: ticket-tear 1s 0.7s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+
+@keyframes ticket-tear {
+  0% {
+    transform: none;
+  }
+
+  25% {
+    transform: rotate(-1.5deg);
+  }
+
+  40% {
+    transform: rotate(1deg);
+  }
+
+  100% {
+    transform: translate(-6px, 14px) rotate(-3deg);
+  }
+}
+
+/* The envelope: it opens, a letter rises, and the invitation takes its place. */
+.invite-scene {
+  position: relative;
+  min-height: 15rem;
+}
+
+.invite-card {
+  padding: 1.5rem 1rem;
+  border-radius: 1rem;
+  border: 2px solid #c9a44c;
+  background: #fdf3d7;
+  color: #04222a;
+  text-align: center;
+  animation: invite-out 0.7s 1.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes invite-out {
+  from {
+    opacity: 0;
+    transform: translateY(-1rem) scale(0.7);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.envelope {
+  position: absolute;
+  top: 3.5rem;
+  left: 50%;
+  width: 16rem;
+  height: 10rem;
+  margin-left: -8rem;
+  border-radius: 0.5rem;
+  background: #b98f36;
+  opacity: 0;
+  pointer-events: none;
+  perspective: 600px;
+  animation: envelope-stay 2.3s ease-in both;
+}
+
+@keyframes envelope-stay {
+  0% {
+    opacity: 0;
+    transform: translateY(2rem) scale(0.8);
+  }
+
+  15%,
+  80% {
+    opacity: 1;
+    transform: none;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(3rem);
+  }
+}
+
+.envelope-letter,
+.envelope-front,
+.envelope-flap {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+}
+
+.envelope-letter {
+  right: 0.75rem;
+  left: 0.75rem;
+  top: 0.5rem;
+  background: #fdf3d7;
+  animation: letter-up 0.8s 1.2s ease-out both;
+}
+
+@keyframes letter-up {
+  from {
+    transform: none;
+  }
+
+  to {
+    transform: translateY(-5rem);
+  }
+}
+
+.envelope-front {
+  border-radius: 0.5rem;
+  background: linear-gradient(160deg, #f3d98b, #dcb65a);
+  clip-path: polygon(0 0, 50% 55%, 100% 0, 100% 100%, 0 100%);
+}
+
+.envelope-flap {
+  background: #e8c872;
+  clip-path: polygon(0 0, 100% 0, 50% 62%);
+  transform-origin: 50% 0;
+  animation: flap-open 0.6s 0.7s ease-in both;
+}
+
+@keyframes flap-open {
+  0% {
+    transform: none;
+    opacity: 1;
+  }
+
+  99% {
+    opacity: 1;
+  }
+
+  100% {
+    transform: rotateX(180deg);
+    opacity: 0;
+  }
+}
+
+.envelope-seal {
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: -0.25rem 0 0 -1.375rem;
+  border-radius: 999px;
+  background: #a3262a;
+  color: #fff;
+  font-size: 1.5rem;
+  line-height: 2.75rem;
+  text-align: center;
+  animation: seal-off 0.25s 0.6s ease-in both;
+}
+
+@keyframes seal-off {
+  to {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+/* The joining meter fills up from the right. */
+.meter-fill {
+  min-width: 0.5rem;
+  border-radius: 999px;
+  background: linear-gradient(to left, var(--neon), var(--violet));
+  transform-origin: 100% 50%;
+  animation: meter-grow 1.6s 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes meter-grow {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: none;
+  }
+}
+
+/* The first visit: a dark stage, lit by one spotlight after another. */
+.stage-lights {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 20;
+  overflow: hidden;
+  background: #04070c;
+  opacity: 0;
+  pointer-events: none;
+}
+
+html.first-lights .stage-lights {
+  animation: stage-lights 2.4s linear both;
+}
+
+@keyframes stage-lights {
+  0%,
+  16% {
+    opacity: 1;
+  }
+
+  20%,
+  40% {
+    opacity: 0.88;
+  }
+
+  44%,
+  64% {
+    opacity: 0.66;
+  }
+
+  68%,
+  80% {
+    opacity: 0.4;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+.light-beam {
+  position: absolute;
+  top: -2rem;
+  width: 60%;
+  height: 34rem;
+  background: linear-gradient(to bottom, rgb(255 244 200 / 85%), rgb(255 244 200 / 0%));
+  clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
+  opacity: 0;
+}
+
+html.first-lights .light-beam {
+  animation: beam-on 0.2s linear both;
+}
+
+.light-beam-1 {
+  right: -5%;
+}
+
+.light-beam-2 {
+  left: -5%;
+}
+
+.light-beam-3 {
+  left: 20%;
+}
+
+html.first-lights .light-beam-1 {
+  animation-delay: 0.4s;
+}
+
+html.first-lights .light-beam-2 {
+  animation-delay: 1s;
+}
+
+html.first-lights .light-beam-3 {
+  animation-delay: 1.55s;
+}
+
+@keyframes beam-on {
+  0% {
+    opacity: 0;
+  }
+
+  30% {
+    opacity: 0.9;
+  }
+
+  50% {
+    opacity: 0.2;
+  }
+
+  100% {
+    opacity: 0.8;
+  }
+}
+
+/* The stage wakes up as the event gets nearer. */
+.energy-beam {
+  position: absolute;
+  top: -3rem;
+  width: 14rem;
+  height: 46rem;
+  margin-left: -7rem;
+  background: linear-gradient(to bottom, var(--neon), transparent 85%);
+  clip-path: polygon(47% 0, 53% 0, 100% 100%, 0 100%);
+  opacity: 0.16;
+  transform-origin: 50% 0;
+  animation: beam-swing 7s ease-in-out infinite;
+}
+
+@keyframes beam-swing {
+  0%,
+  100% {
+    transform: rotate(-14deg);
+  }
+
+  50% {
+    transform: rotate(14deg);
+  }
+}
+
+[data-energy="3"] .energy-beam {
+  opacity: 0.22;
+  animation-duration: 5s;
+}
+
+[data-energy="4"] .energy-beam {
+  opacity: 0.3;
+  animation-duration: 3.4s;
+}
+
+[data-energy="2"] .animate-eq-bar {
+  opacity: 0.7 !important;
+}
+
+[data-energy="3"] .animate-eq-bar {
+  opacity: 0.85 !important;
+  animation-duration: 0.9s !important;
+}
+
+[data-energy="4"] .animate-eq-bar {
+  opacity: 1 !important;
+  animation-duration: 0.6s !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticket-stub,
+  .invite-card,
+  .envelope,
+  .envelope-letter,
+  .envelope-flap,
+  .envelope-seal,
+  .meter-fill,
+  .energy-beam,
+  html.first-lights .stage-lights,
+  html.first-lights .light-beam {
+    animation: none;
+  }
+}

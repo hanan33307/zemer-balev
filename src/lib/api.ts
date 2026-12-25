@@ -59,6 +59,21 @@ import {
   videoShortSchema,
 } from "@/lib/schemas";
 
+import {
+  ballotSchema,
+  COMMUNITY_KEY,
+  comingPrefix,
+  comingSchema,
+  communityInputSchema,
+  DEFAULT_COMMUNITY,
+  NO_COMMUNITY,
+  parseCommunity,
+  shownCount,
+  voteIsOpen,
+  votePrefix,
+} from "@/lib/community";
+import type { Community, PublicCommunity, VoteChoice } from "@/lib/community";
+import { fromRow, upcoming } from "@/lib/events";
 import { archiveEntry, HISTORY_PREFIX, newestFirst, parseCampaign } from "@/lib/mail-history";
 import type { MailCampaign } from "@/lib/mail-history";
 import { allowAttempt, LIMITS } from "@/lib/rate-limit";
@@ -96,10 +111,20 @@ export interface PublicData {
   photos: Array<Photo>;
   pinned: Pinned | null;
   project: Project | null;
+  community: PublicCommunity;
   ready: boolean;
 }
 
+// How the answers stand now, for the admin area only.
+export interface CommunityStats {
+  nextTitle: string;
+  coming: number;
+  votes: Partial<Record<string, number>>;
+}
+
 export interface AdminData {
+  community: Community;
+  communityStats: CommunityStats;
   aboutVersions: AboutLibrary;
   seenPraise: Array<string>;
   about: AboutContent;
@@ -681,6 +706,215 @@ async function withNotices(rows: Array<EventRow>): Promise<Array<PublicEvent>> {
   }
 }
 
+// ---- Friend brings friend: coming, the meter and the vote ----
+
+async function readCommunity(): Promise<Community> {
+  try {
+    const { appDb } = await import("@/lib/db.server");
+    const { data, error } = await appDb()
+      .from("site_settings")
+      .select("value")
+      .eq("key", COMMUNITY_KEY)
+      .maybeSingle();
+    return error === null && data !== null ? parseCommunity(data.value) : DEFAULT_COMMUNITY;
+  } catch {
+    return DEFAULT_COMMUNITY;
+  }
+}
+
+// How many answers begin with this name. Only the number leaves the database, not the rows.
+async function countAnswers(prefix: string, value: string): Promise<number> {
+  const { appDb } = await import("@/lib/db.server");
+  const { count, error } = await appDb()
+    .from("site_settings")
+    .select("key", { count: "exact", head: true })
+    .like("key", `${prefix}%`)
+    .eq("value", value);
+  return error === null ? (count ?? 0) : 0;
+}
+
+async function countSubscribers(): Promise<number> {
+  const { appDb } = await import("@/lib/db.server");
+  const { count, error } = await appDb()
+    .from("update_subscribers")
+    .select("id", { count: "exact", head: true });
+  return error === null ? (count ?? 0) : 0;
+}
+
+function countComing(eventId: string): Promise<number> {
+  return eventId.length === 0 ? Promise.resolve(0) : countAnswers(comingPrefix(eventId), "yes");
+}
+
+function nextEvent(rows: ReadonlyArray<EventRow>): { id: string; title: string } | undefined {
+  const [next] = upcoming(
+    rows.flatMap((row) => (row.published ? [fromRow(row)] : [])),
+    new Date(),
+  );
+  return next;
+}
+
+function countVotes(vote: Community["vote"]): Promise<Array<{ id: string; votes: number }>> {
+  return Promise.all(
+    vote.options.map(async ({ id }) => ({
+      id,
+      votes: await countAnswers(votePrefix(vote.round), id),
+    })),
+  );
+}
+
+// The choices as visitors see them; the votes are left out unless the owner shows them.
+async function voteChoices(vote: Community["vote"]): Promise<Array<VoteChoice>> {
+  const counts = vote.results ? await countVotes(vote) : [];
+  return vote.options.map((option) => ({
+    ...option,
+    votes: vote.results ? (counts.find((item) => item.id === option.id)?.votes ?? 0) : null,
+  }));
+}
+
+async function publicCommunity(eventId: string): Promise<PublicCommunity> {
+  try {
+    const { coming, invite, meter, vote } = await readCommunity();
+    const comingNeeded = coming.on || (meter.on && meter.what === "coming");
+    const [comingNow, joined, options] = await Promise.all([
+      comingNeeded ? countComing(eventId) : 0,
+      meter.on && meter.what === "subscribers" ? countSubscribers() : 0,
+      voteIsOpen(vote, new Date()) ? voteChoices(vote) : null,
+    ]);
+    const metered = meter.what === "coming" ? comingNow : joined;
+    return {
+      event: eventId,
+      coming: coming.on,
+      comingCount: coming.on ? shownCount(comingNow, coming.min) : null,
+      invite: invite.on,
+      meter:
+        meter.on && metered >= meter.min
+          ? { what: meter.what, count: metered, goal: meter.goal }
+          : null,
+      vote: options === null ? null : { round: vote.round, question: vote.question, options },
+    };
+  } catch {
+    return NO_COMMUNITY;
+  }
+}
+
+async function readStats(
+  community: Community,
+  rows: ReadonlyArray<EventRow>,
+): Promise<CommunityStats> {
+  const next = nextEvent(rows);
+  const [coming, votes] = await Promise.all([
+    countComing(next?.id ?? ""),
+    community.vote.round.length === 0 ? [] : countVotes(community.vote),
+  ]);
+  return {
+    nextTitle: next?.title ?? "",
+    coming,
+    votes: Object.fromEntries(votes.map((item) => [item.id, item.votes])),
+  };
+}
+
+export const loadEventCommunity = createServerFn({ method: "GET" })
+  .validator(idSchema)
+  .handler(({ data }): Promise<PublicCommunity> => publicCommunity(data.id));
+
+// Saves the choices. When a new vote was started, the answers to the old one are removed.
+export const saveCommunity = createServerFn({ method: "POST" })
+  .validator(communityInputSchema)
+  .handler(async ({ data }): Promise<ActionResult> => {
+    if (!(await authorized())) {
+      return { ok: false, error: DENIED };
+    }
+    const { appDb } = await import("@/lib/db.server");
+    try {
+      const { round } = (await readCommunity()).vote;
+      const { error } = await appDb()
+        .from("site_settings")
+        .upsert({ key: COMMUNITY_KEY, value: JSON.stringify(data) });
+      if (error !== null) {
+        return { ok: false, error: failureText(error.message) };
+      }
+      if (round.length > 0 && round !== data.vote.round) {
+        await appDb()
+          .from("site_settings")
+          .delete()
+          .like("key", `${votePrefix(round)}%`);
+      }
+      return { ok: true, error: "" };
+    } catch {
+      return { ok: false, error: NOT_READY };
+    }
+  });
+
+export interface ComingResult extends ActionResult {
+  count: number | null;
+}
+
+// "I'm coming" from one device, or taking it back. Only for an event that is still ahead.
+export const setComing = createServerFn({ method: "POST" })
+  .validator(comingSchema)
+  .handler(async ({ data }): Promise<ComingResult> => {
+    if (!(await allowed("coming"))) {
+      return { ok: false, error: TOO_MANY, count: null };
+    }
+    const { appDb } = await import("@/lib/db.server");
+    try {
+      const db = appDb();
+      const { coming } = await readCommunity();
+      const found = await db
+        .from("site_events")
+        .select("starts")
+        .eq("id", data.event)
+        .eq("published", true)
+        .maybeSingle();
+      const ahead =
+        found.error === null &&
+        found.data !== null &&
+        new Date(found.data.starts).getTime() > Date.now();
+      if (!coming.on || !ahead) {
+        return { ok: false, error: "אי אפשר לאשר הגעה לאירוע הזה כרגע.", count: null };
+      }
+      const key = `${comingPrefix(data.event)}${data.device}`;
+      const { error } = data.coming
+        ? await db.from("site_settings").upsert({ key, value: "yes" })
+        : await db.from("site_settings").delete().eq("key", key);
+      if (error !== null) {
+        return { ok: false, error: failureText(error.message), count: null };
+      }
+      return { ok: true, error: "", count: shownCount(await countComing(data.event), coming.min) };
+    } catch {
+      return { ok: false, error: NOT_READY, count: null };
+    }
+  });
+
+export interface VoteResult extends ActionResult {
+  options: Array<VoteChoice>;
+}
+
+export const sendVote = createServerFn({ method: "POST" })
+  .validator(ballotSchema)
+  .handler(async ({ data }): Promise<VoteResult> => {
+    if (!(await allowed("vote"))) {
+      return { ok: false, error: TOO_MANY, options: [] };
+    }
+    const { appDb } = await import("@/lib/db.server");
+    try {
+      const { vote } = await readCommunity();
+      const known = vote.options.some((option) => option.id === data.option);
+      if (!voteIsOpen(vote, new Date()) || vote.round !== data.round || !known) {
+        return { ok: false, error: "ההצבעה השתנתה או נסגרה. נא לרענן את העמוד.", options: [] };
+      }
+      const { error } = await appDb()
+        .from("site_settings")
+        .upsert({ key: `${votePrefix(vote.round)}${data.device}`, value: data.option });
+      if (error !== null) {
+        return { ok: false, error: failureText(error.message), options: [] };
+      }
+      return { ok: true, error: "", options: await voteChoices(vote) };
+    } catch {
+      return { ok: false, error: NOT_READY, options: [] };
+    }
+  });
+
 // One published event, for its own page.
 export const loadPublicEvent = createServerFn({ method: "GET" })
   .validator(idSchema)
@@ -752,9 +986,11 @@ export const loadPublicData = createServerFn({ method: "GET" }).handler(
           photos: [],
           pinned: null,
           project: null,
+          community: NO_COMMUNITY,
           ready: false,
         };
       }
+      const next = nextEvent(eventsResult.data);
       return {
         about,
         faq: shownQuestions(faq),
@@ -765,6 +1001,7 @@ export const loadPublicData = createServerFn({ method: "GET" }).handler(
         photos: photos.filter((photo) => !photo.hidden),
         pinned: shownPinned(pinned, new Date()),
         project: shownProject(project),
+        community: await publicCommunity(next?.id ?? ""),
         ready: true,
       };
     } catch {
@@ -778,6 +1015,7 @@ export const loadPublicData = createServerFn({ method: "GET" }).handler(
         photos: [],
         pinned: null,
         project: null,
+        community: NO_COMMUNITY,
         ready: false,
       };
     }
@@ -1045,6 +1283,8 @@ export const loadAdminData = createServerFn({ method: "GET" }).handler(
       about: DEFAULT_ABOUT,
       aboutVersions: singleVersion(DEFAULT_ABOUT),
       seenPraise: [],
+      community: DEFAULT_COMMUNITY,
+      communityStats: { nextTitle: "", coming: 0, votes: {} },
       faq: DEFAULT_FAQ,
       authorized: false,
       ready: false,
@@ -1077,7 +1317,10 @@ export const loadAdminData = createServerFn({ method: "GET" }).handler(
         return { ...empty, authorized: true, error: NOT_READY };
       }
       const about = await readAbout();
+      const community = await readCommunity();
       return {
+        community,
+        communityStats: await readStats(community, events.data),
         about,
         aboutVersions: await readAboutLibrary(about),
         seenPraise: await readSeen(),
@@ -1270,9 +1513,10 @@ export const deleteSeries = createServerFn({ method: "POST" })
       const db = appDb();
       const list = await readSeries();
       const gone = list.find((item) => item.id === data.id);
-      const { error } = await db
-        .from("site_settings")
-        .upsert({ key: SERIES_KEY, value: JSON.stringify(list.filter((item) => item.id !== data.id)) });
+      const { error } = await db.from("site_settings").upsert({
+        key: SERIES_KEY,
+        value: JSON.stringify(list.filter((item) => item.id !== data.id)),
+      });
       if (error !== null) {
         return { ok: false, error: failureText(error.message) };
       }
@@ -1305,6 +1549,10 @@ export const deleteEvent = createServerFn({ method: "POST" })
           `${NOTICE_PREFIX}${data.id}`,
           `${EVENT_META_PREFIX}${data.id}`,
         ]);
+      await appDb()
+        .from("site_settings")
+        .delete()
+        .like("key", `${comingPrefix(data.id)}%`);
       return { ok: true, error: "" };
     } catch {
       return { ok: false, error: NOT_READY };

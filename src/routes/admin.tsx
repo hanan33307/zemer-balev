@@ -23,6 +23,7 @@ import type { ReactElement, SyntheticEvent } from "react";
 import { AdminDashboard } from "@/components/site/admin-dashboard";
 import { AboutPanel } from "@/components/site/about-panel";
 import { useDesign } from "@/components/site/design-context";
+import { CommunityPanel } from "@/components/site/community-panel";
 import { DesignPanel } from "@/components/site/design-panel";
 import { GalleryPanel } from "@/components/site/gallery-panel";
 import { PinnedPanel } from "@/components/site/pinned-panel";
@@ -63,6 +64,7 @@ import { DEFAULT_ABOUT } from "@/lib/about";
 import { singleVersion } from "@/lib/about-versions";
 import { youtubeIdFromUrl, youtubeWatchUrl } from "@/lib/content";
 import { DEFAULT_FAQ } from "@/lib/faq";
+import { DEFAULT_COMMUNITY } from "@/lib/community";
 import { DEFAULT_PINNED } from "@/lib/pinned";
 import { DEFAULT_PROJECT } from "@/lib/project";
 import type { MessageRow, SubscriberRow, VideoRow } from "@/lib/db.server";
@@ -92,6 +94,8 @@ export const Route = createFileRoute("/admin")({
 });
 
 const EMPTY: AdminData = {
+  community: DEFAULT_COMMUNITY,
+  communityStats: { nextTitle: "", coming: 0, votes: {} },
   about: DEFAULT_ABOUT,
   aboutVersions: singleVersion(DEFAULT_ABOUT),
   seenPraise: [],
@@ -1917,6 +1921,14 @@ function AdminPage(): ReactElement {
           {tab === "gallery" && <GalleryPanel photos={data.photos} onChanged={refreshQuietly} />}
           {tab === "project" && <ProjectPanel saved={data.project} onSaved={refreshQuietly} />}
           {tab === "pinned" && <PinnedPanel saved={data.pinned} onSaved={refreshQuietly} />}
+          {tab === "community" && (
+            <CommunityPanel
+              saved={data.community}
+              stats={data.communityStats}
+              subscribers={data.subscribers.length}
+              onSaved={refreshQuietly}
+            />
+          )}
           {tab === "subscribers" && (
             <SubscribersPanel rows={data.subscribers} onChanged={refreshQuietly} />
           )}

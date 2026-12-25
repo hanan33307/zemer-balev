@@ -7,6 +7,7 @@ import { useDesign } from "@/components/site/design-context";
 import { Faq } from "@/components/site/faq";
 import { Gallery } from "@/components/site/gallery";
 import { Hero } from "@/components/site/hero";
+import { JoinMeter } from "@/components/site/join-meter";
 import { PinnedPost } from "@/components/site/pinned-post";
 import { ProjectBlock } from "@/components/site/project-block";
 import { ProjectPopup } from "@/components/site/project-popup";
@@ -17,6 +18,7 @@ import { Band } from "@/components/site/stage-decor";
 import { Subscribe } from "@/components/site/subscribe";
 import { Testimonials } from "@/components/site/testimonials";
 import { Timeline } from "@/components/site/timeline";
+import { TuneVote } from "@/components/site/tune-vote";
 import { Videos } from "@/components/site/videos";
 import type { PublicData } from "@/lib/api";
 import { TESTIMONIALS, VIDEOS } from "@/lib/content";
@@ -62,6 +64,14 @@ export function HomePage({
 
   // The contact section already leaves room above the sign-up box.
   const afterContact = shown[shown.indexOf("subscribe") - 1] === "contact";
+  const { meter, vote } = data.community;
+  // The meter's button leads to where joining is done, when that part is on the page.
+  const joinSection: SectionId = meter?.what === "coming" ? "next" : "subscribe";
+  const joinTarget = shown.includes(joinSection)
+    ? joinSection === "next"
+      ? "#top"
+      : "#subscribe"
+    : null;
   const parts: Record<SectionId, ReactElement | null> = {
     project:
       data.project === null || !data.project.inPage ? null : (
@@ -82,7 +92,7 @@ export function HomePage({
           <p className="mt-4 text-hero-foreground/70">{design.texts["hero.empty"]}</p>
         </section>
       ) : (
-        <Hero event={next} />
+        <Hero event={next} community={data.community} />
       ),
     // One sequence by date: what already took place, the next event, and those after it.
     events:
@@ -117,6 +127,18 @@ export function HomePage({
       data.photos.length === 0 ? null : (
         <Band tone="soft">
           <Gallery photos={data.photos} />
+        </Band>
+      ),
+    meter:
+      meter === null ? null : (
+        <Band className="py-6 sm:py-10">
+          <JoinMeter meter={meter} joinTarget={joinTarget} />
+        </Band>
+      ),
+    vote:
+      vote === null ? null : (
+        <Band tone="soft">
+          <TuneVote key={vote.round} vote={vote} />
         </Band>
       ),
     // The past events are part of the sequence above.
